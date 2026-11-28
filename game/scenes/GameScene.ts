@@ -5,6 +5,27 @@ import { eventBridge } from '../events';
 import { loadProgress, updateAfterRun } from '../progress';
 import { triggerHaptic } from '@/lib/haptics';
 
+interface Obstacle {
+  x: number;
+  baseX: number;
+  z: number;
+  width: number;
+  height: number; // barrier = ~30 (jumpable), block/mover = ~92 (dodgeable)
+  kind: 'barrier' | 'block' | 'mover';
+  moveAmp: number;
+  moveSpeed: number;
+  phase: number;
+  cleared: boolean;
+  closeCallAwarded: boolean;
+}
+
+interface DiamondItem {
+  x: number;
+  y: number;
+  z: number;
+  collected: boolean;
+}
+
 interface TrackSegment {
   zStart: number;
   zEnd: number;
@@ -14,7 +35,11 @@ interface TrackSegment {
   boosterX: number;
   boosterHalfW: number;
   boosterHit: boolean;
-  diamonds: { x: number; z: number; collected: boolean }[];
+  hasBonusPad: boolean;
+  bonusPadX: number;
+  bonusPadHit: boolean;
+  diamonds: DiamondItem[];
+  obstacles: Obstacle[];
 }
 
 interface Pillar {
@@ -33,10 +58,10 @@ interface SpeedParticle {
   vz: number;
   alpha: number;
   color: number;
-  size?: number;
+  size: number;
 }
 
-interface FloatingText {
+interface FloatingTextItem {
   x: number;
   y: number;
   z: number;
@@ -63,55 +88,83 @@ interface ProjectedPoint {
   relZ: number;
 }
 
+const NEAR_CLIP_REL_Z = 58;
+const PILLAR_CLIP_REL_Z = 95;
+const FEVER_THRESHOLD = 4;
+const TEXT_POOL_SIZE = 16;
+
 export class GameScene extends Phaser.Scene {
-  // Game states
+  // Game state flags
   private isPlaying = false;
   private isPaused = false;
   private isDead = false;
-  private hasStartedDragging = false;
+  private runTimeSec = 0;
 
   // Jelly 3D position & physics
-  private jellyX = 0; // Lateral position (-width/2 to +width/2)
-  private jellyY = 0; // Height above runway (0 = on ground, >0 = airborne, <0 = falling)
-  private jellyZ = 0; // Forward distance in world units
+  private jellyX = 0;
+  private jellyY = 0;
+  private jellyZ = 0;
+  private prevJellyZ = 0;
   private jellyTargetX = 0;
-  private jellyVY = 0; // Vertical jump/fall velocity
+  private jellyVY = 0;
   private forwardSpeed: number = GAME_CONFIG.BASE_SPEED;
 
-  // Boosting state
+  // Air, boost, slam & combo state
   private isAirborne = false;
+  private isSlamming = false;
+  private isManualAir = false;
   private canLand = false;
   private isBoosting = false;
   private boostTimer = 0;
   private boostStreak = 0;
+  private bestRunStreak = 0;
+  private feverTimer = 0;
+  private totalBoosts = 0;
+  private closeCalls = 0;
   private squashFactor = 1;
   private stretchFactor = 1;
-  private wobbleAngle = 0;
+  private deathReason = 'Fell into Chasm';
 
-  // Ledge / Coyote Time & Edge Resistance
+  // Coyote time & jump buffer
   private coyoteTimer = 0;
+  private jumpBufferTimer = 0;
   private lastEdgeScrapeTime = 0;
+  private lastGroundPadLeftZ = -9999;
 
-  // Controls & Pointer drag
+  // Input state & cached keyboard bindings (never recreated in update)
   private isDragging = false;
+  private pointerDownX = 0;
+  private pointerDownY = 0;
+  private pointerDownTime = 0;
+  private pointerMaxMove = 0;
   private dragStartX = 0;
   private dragStartJellyX = 0;
 
-  // Track & Level segments
+  private keyLeft?: Phaser.Input.Keyboard.Key;
+  private keyRight?: Phaser.Input.Keyboard.Key;
+  private keyUp?: Phaser.Input.Keyboard.Key;
+  private keyDown?: Phaser.Input.Keyboard.Key;
+  private keyA?: Phaser.Input.Keyboard.Key;
+  private keyD?: Phaser.Input.Keyboard.Key;
+  private keyW?: Phaser.Input.Keyboard.Key;
+  private keyS?: Phaser.Input.Keyboard.Key;
+  private keySpace?: Phaser.Input.Keyboard.Key;
+  private keyEsc?: Phaser.Input.Keyboard.Key;
+
+  // Level generation
   private segments: TrackSegment[] = [];
   private furthestZ = 0;
-  private currentTrackWidth = GAME_CONFIG.TRACK_WIDTH_DEFAULT;
+  private lastBoosterX = 0;
+  private patternIndex = 0;
   private pillars: Pillar[] = [];
 
-  // Diamonds & Score
+  // Score & progression
   private diamondsCollected = 0;
   private totalDiamonds = 0;
   private distanceMeters = 0;
-  private bestDistanceMeters = 0;
-  private totalBoosts = 0;
   private nextMilestone = 100;
 
-  // Environment & Theme
+  // Theme & visuals
   private currentThemeIndex = 0;
   private currentTheme: EnvironmentTheme = GAME_CONFIG.THEMES[0];
   private currentSkyTop: number = GAME_CONFIG.THEMES[0].skyTop;
@@ -119,19 +172,19 @@ export class GameScene extends Phaser.Scene {
   private currentTrackColor: number = GAME_CONFIG.THEMES[0].trackColor;
   private currentTrackEdge: number = GAME_CONFIG.THEMES[0].trackEdgeColor;
   private currentPillarColor: number = GAME_CONFIG.THEMES[0].pillarColor;
-  private themeTransitionAlpha = 0;
 
-  // Visuals, Juice & Particles
   private bgGraphics!: Phaser.GameObjects.Graphics;
   private worldGraphics!: Phaser.GameObjects.Graphics;
   private uiGraphics!: Phaser.GameObjects.Graphics;
+  private textPool: Phaser.GameObjects.Text[] = [];
+
   private particles: SpeedParticle[] = [];
-  private floatingTexts: FloatingText[] = [];
+  private floatingTexts: FloatingTextItem[] = [];
   private shockwaves: Shockwave[] = [];
   private diamondRotation = 0;
   private screenFlashAlpha = 0;
 
-  // Dynamic Camera coordinates (chase camera)
+  // Chase camera
   private camX = 0;
   private camY = GAME_CONFIG.CAMERA_HEIGHT;
   private camZ = -GAME_CONFIG.CAMERA_DISTANCE;
@@ -141,6 +194,11 @@ export class GameScene extends Phaser.Scene {
   private selectedSkin: JellySkin = GAME_CONFIG.JELLY_SKINS[0];
   private rainbowHue = 0;
 
+  // Event cleanup handlers
+  private unsubUICommand?: () => void;
+  private winPointerUpHandler?: () => void;
+  private visibilityHandler?: () => void;
+
   constructor() {
     super({ key: 'GameScene' });
   }
@@ -148,44 +206,66 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.loadSkin();
 
-    // Graphics layers
     this.bgGraphics = this.add.graphics().setDepth(-10);
     this.worldGraphics = this.add.graphics().setDepth(5);
     this.uiGraphics = this.add.graphics().setDepth(20);
 
-    // Initial world generation with long exhilarating warmup
+    // Pre-allocate pooled Phaser Text objects for crisp world-space popups
+    this.textPool = [];
+    for (let i = 0; i < TEXT_POOL_SIZE; i++) {
+      const txt = this.add
+        .text(0, 0, '', {
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          fontSize: '18px',
+          fontStyle: 'bold',
+          color: '#00f0ff',
+          stroke: '#041018',
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5)
+        .setDepth(25)
+        .setVisible(false);
+      this.textPool.push(txt);
+    }
+
+    // Cache keyboard keys once with enableCapture=false so UI modals & Space menu launch never get blocked
+    if (this.input.keyboard) {
+      this.keyLeft = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT, false);
+      this.keyRight = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT, false);
+      this.keyUp = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP, false);
+      this.keyDown = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN, false);
+      this.keyA = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A, false);
+      this.keyD = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D, false);
+      this.keyW = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W, false);
+      this.keyS = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S, false);
+      this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false);
+      this.keyEsc = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC, false);
+
+      this.keyEsc.on('down', () => this.onPause());
+      this.keySpace.on('down', () => this.requestJump());
+      this.keyUp.on('down', () => this.requestJump());
+      this.keyW.on('down', () => this.requestJump());
+      this.keyDown.on('down', () => this.requestSlam());
+      this.keyS.on('down', () => this.requestSlam());
+    }
+
     this.resetWorld();
 
-    // Register Pointer & Touch drag controls
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      this.onPointerDown(pointer);
-    });
-
-    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      this.onPointerMove(pointer);
-    });
-
-    this.input.on('pointerup', () => {
-      this.isDragging = false;
-    });
-
+    // Pointer & touch gesture controls (steer by drag, jump by quick tap, slam by down flick)
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPointerDown(pointer));
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.onPointerMove(pointer));
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => this.onPointerUp(pointer));
     this.input.on('gameout', () => {
       this.isDragging = false;
     });
 
-    // Window-level safety release for mobile browser gesture releases
-    window.addEventListener('pointerup', () => {
+    this.winPointerUpHandler = () => {
       this.isDragging = false;
-    });
-    window.addEventListener('pointercancel', () => {
-      this.isDragging = false;
-    });
+    };
+    window.addEventListener('pointerup', this.winPointerUpHandler);
+    window.addEventListener('pointercancel', this.winPointerUpHandler);
 
-    // Keyboard support for desktop
-    this.input.keyboard?.on('keydown-ESC', () => this.onPause());
-
-    // UI Command Bridge listener
-    eventBridge.onUICommand((cmd) => {
+    this.unsubUICommand = eventBridge.onUICommand((cmd) => {
       switch (cmd.type) {
         case 'startGame':
           this.startGame();
@@ -208,24 +288,35 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // Pause when tab is hidden
-    document.addEventListener('visibilitychange', () => {
+    this.visibilityHandler = () => {
       if (document.hidden && this.isPlaying && !this.isPaused) {
         this.onPause();
       }
-    });
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
 
-    // Notify React that the scene is ready
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanupListeners());
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanupListeners());
+
     eventBridge.emitGameEvent({ type: 'ready' });
+  }
+
+  private cleanupListeners() {
+    this.unsubUICommand?.();
+    if (this.winPointerUpHandler) {
+      window.removeEventListener('pointerup', this.winPointerUpHandler);
+      window.removeEventListener('pointercancel', this.winPointerUpHandler);
+    }
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+    }
   }
 
   private loadSkin(skinId?: string) {
     const progress = loadProgress();
     const id = skinId || progress.selectedSkin;
-    const skin =
+    this.selectedSkin =
       GAME_CONFIG.JELLY_SKINS.find((s) => s.id === id) || GAME_CONFIG.JELLY_SKINS[0];
-    this.selectedSkin = skin;
-    this.bestDistanceMeters = progress.bestDistance;
     this.totalDiamonds = progress.totalDiamonds;
   }
 
@@ -235,241 +326,376 @@ export class GameScene extends Phaser.Scene {
     this.particles = [];
     this.floatingTexts = [];
     this.shockwaves = [];
+    this.hideAllPooledText();
+
     this.jellyX = 0;
     this.jellyY = 0;
     this.jellyZ = 0;
+    this.prevJellyZ = 0;
     this.jellyTargetX = 0;
     this.jellyVY = 0;
     this.forwardSpeed = GAME_CONFIG.BASE_SPEED;
+    this.runTimeSec = 0;
+
     this.isAirborne = false;
+    this.isSlamming = false;
+    this.isManualAir = false;
     this.canLand = false;
     this.isBoosting = false;
     this.boostTimer = 0;
     this.boostStreak = 0;
+    this.bestRunStreak = 0;
+    this.feverTimer = 0;
+    this.totalBoosts = 0;
+    this.closeCalls = 0;
+    this.squashFactor = 1;
+    this.stretchFactor = 1;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.lastGroundPadLeftZ = -9999;
+    this.lastBoosterX = 0;
+    this.patternIndex = 0;
+    this.deathReason = 'Fell into Chasm';
+
     this.diamondsCollected = 0;
     this.distanceMeters = 0;
-    this.totalBoosts = 0;
     this.nextMilestone = 100;
-    this.coyoteTimer = 0;
-    this.hasStartedDragging = false;
     this.currentThemeIndex = 0;
     this.currentTheme = GAME_CONFIG.THEMES[0];
-    this.themeTransitionAlpha = 0;
     this.screenFlashAlpha = 0;
     this.applyTheme(0, true);
 
     const trackW = GAME_CONFIG.TRACK_WIDTH_DEFAULT;
 
-    // 1. Long, exhilarating Warmup Runway (~180m safe zone)
-    // Players collect diamonds, hit 2 practice booster pads on solid ground, and get used to controls with 0 risk of dying!
-    const warmupDiamonds: { x: number; z: number; collected: boolean }[] = [];
-    // Arching diamond trails
-    for (let z = 180; z < 480; z += 55) {
-      warmupDiamonds.push({ x: Math.sin(z * 0.015) * 50, z, collected: false });
+    // 1. Clean ~100m Warmup Runway: slalom + lead-in diamonds into centered booster, no obstacles before first jump
+    const warmupDiamonds: DiamondItem[] = [];
+    for (let z = 180; z <= 420; z += 60) {
+      warmupDiamonds.push({ x: Math.sin((z - 180) * 0.015) * 65, y: 26, z, collected: false });
     }
-    for (let z = 700; z < 1050; z += 60) {
-      warmupDiamonds.push({ x: Math.cos(z * 0.012) * 55, z, collected: false });
-    }
-    for (let z = 1350; z < 1650; z += 60) {
-      warmupDiamonds.push({ x: 0, z, collected: false });
+    for (let z = 540; z <= 780; z += 60) {
+      warmupDiamonds.push({ x: 0, y: 26, z, collected: false });
     }
 
     this.segments.push({
-      zStart: -120,
-      zEnd: 550,
-      width: trackW,
-      isGap: false,
-      hasBooster: false,
-      boosterX: 0,
-      boosterHalfW: GAME_CONFIG.BOOSTER_HALF_WIDTH_EARLY,
-      boosterHit: false,
-      diamonds: warmupDiamonds.filter((d) => d.z < 550),
-    });
-
-    // Practice Booster #1 on solid runway
-    this.segments.push({
-      zStart: 550,
-      zEnd: 1100,
+      zStart: -140,
+      zEnd: 1000,
       width: trackW,
       isGap: false,
       hasBooster: true,
       boosterX: 0,
       boosterHalfW: GAME_CONFIG.BOOSTER_HALF_WIDTH_EARLY,
       boosterHit: false,
-      diamonds: warmupDiamonds.filter((d) => d.z >= 550 && d.z < 1100),
+      hasBonusPad: false,
+      bonusPadX: 0,
+      bonusPadHit: false,
+      diamonds: warmupDiamonds,
+      obstacles: [],
     });
 
-    // Practice Booster #2 on solid runway (slightly offset to encourage steering)
-    this.segments.push({
-      zStart: 1100,
-      zEnd: 1750,
-      width: trackW,
-      isGap: false,
-      hasBooster: true,
-      boosterX: 30,
-      boosterHalfW: GAME_CONFIG.BOOSTER_HALF_WIDTH_EARLY,
-      boosterHit: false,
-      diamonds: warmupDiamonds.filter((d) => d.z >= 1100 && d.z < 1750),
-    });
-
-    // First gap preparation runway with wide centered booster
-    this.segments.push({
-      zStart: 1750,
-      zEnd: 2150,
-      width: trackW,
-      isGap: false,
-      hasBooster: true,
-      boosterX: 0,
-      boosterHalfW: GAME_CONFIG.BOOSTER_HALF_WIDTH_EARLY,
-      boosterHit: false,
-      diamonds: [
-        { x: -20, z: 1850, collected: false },
-        { x: 0, z: 1920, collected: false },
-        { x: 20, z: 1990, collected: false },
-      ],
-    });
-
-    this.furthestZ = 2150;
-
-    // Build initial pillars on both sides
-    for (let z = 0; z < 2400; z += 160) {
-      this.pillars.push({
-        x: -360 - (z % 80),
-        z,
-        width: 75,
-        height: 260 + (z % 100),
-      });
-      this.pillars.push({
-        x: 360 + (z % 80),
-        z,
-        width: 75,
-        height: 260 + (z % 100),
-      });
-    }
-
-    // Pre-generate ahead
+    this.furthestZ = 1000;
+    this.spawnPillarsInRange(0, 2400);
     this.generateTrackAhead(this.jellyZ + GAME_CONFIG.VISIBLE_DISTANCE);
+  }
+
+  private spawnPillarsInRange(zFrom: number, zTo: number) {
+    for (let pz = Math.ceil(zFrom / 200) * 200; pz < zTo; pz += 200) {
+      this.pillars.push({
+        x: -395 - (pz % 80),
+        z: pz,
+        width: 72,
+        height: 250 + (pz % 110),
+      });
+      this.pillars.push({
+        x: 395 + (pz % 80),
+        z: pz,
+        width: 72,
+        height: 250 + (pz % 110),
+      });
+    }
   }
 
   private generateTrackAhead(targetZ: number) {
     while (this.furthestZ < targetZ) {
-      // 1. Chasm Gap between platforms
-      const gapLength = Phaser.Math.Between(
-        GAME_CONFIG.GAP_LENGTH_MIN,
-        GAME_CONFIG.GAP_LENGTH_MAX
-      );
-      this.segments.push({
-        zStart: this.furthestZ,
-        zEnd: this.furthestZ + gapLength,
-        width: this.currentTrackWidth,
-        isGap: true,
-        hasBooster: false,
-        boosterX: 0,
-        boosterHalfW: 0,
-        boosterHit: false,
-        diamonds: [],
-      });
-      this.furthestZ += gapLength;
+      const approxMeters = Math.floor(this.furthestZ / 10);
 
-      // 2. Landing & Connecting Runway Segment
-      const segmentLength = Phaser.Math.Between(
-        GAME_CONFIG.SEGMENT_LENGTH_MIN,
-        GAME_CONFIG.SEGMENT_LENGTH_MAX
-      );
+      // 1. Chasm gap between platforms
+      const minGap = approxMeters < 250 ? 220 : GAME_CONFIG.GAP_LENGTH_MIN;
+      const maxGap = approxMeters < 350 ? 290 : GAME_CONFIG.GAP_LENGTH_MAX;
+      const gapLength = Phaser.Math.Between(minGap, maxGap);
 
-      // Early game: wide boosters for generous steering
-      const boosterHalfW =
-        this.distanceMeters < 500
-          ? GAME_CONFIG.BOOSTER_HALF_WIDTH_EARLY
-          : GAME_CONFIG.BOOSTER_HALF_WIDTH_LATE;
-
-      // Smooth booster placement (never abrupt wild jumps)
-      const maxOffset = this.distanceMeters < 600 ? 50 : 75;
-      const boosterX = Phaser.Math.Between(-maxOffset, maxOffset);
-
-      // Distribute diamonds along the runway
-      const diamonds: { x: number; z: number; collected: boolean }[] = [];
-      const numDiamonds = Phaser.Math.Between(3, 6);
-      const laneCenter = boosterX * 0.7;
-
-      for (let d = 0; d < numDiamonds; d++) {
-        const dZ = this.furthestZ + 200 + d * 85;
-        if (dZ < this.furthestZ + segmentLength - 200) {
-          diamonds.push({
-            x: laneCenter + Math.sin(d * 0.8) * 35,
-            z: dZ,
-            collected: false,
-          });
+      // Aerial sky diamond arc suspended over ~60% of chasms for mid-air reward
+      const gapDiamonds: DiamondItem[] = [];
+      if (Math.random() < 0.72) {
+        const arcX = this.lastBoosterX;
+        for (let i = 0; i < 3; i++) {
+          const frac = (i + 1) / 4;
+          const arcZ = this.furthestZ + gapLength * frac;
+          const arcY = 85 + Math.sin(frac * Math.PI) * 58;
+          gapDiamonds.push({ x: arcX, y: arcY, z: arcZ, collected: false });
         }
       }
 
       this.segments.push({
         zStart: this.furthestZ,
-        zEnd: this.furthestZ + segmentLength,
-        width: this.currentTrackWidth,
+        zEnd: this.furthestZ + gapLength,
+        width: GAME_CONFIG.TRACK_WIDTH_DEFAULT,
+        isGap: true,
+        hasBooster: false,
+        boosterX: 0,
+        boosterHalfW: 0,
+        boosterHit: false,
+        hasBonusPad: false,
+        bonusPadX: 0,
+        bonusPadHit: false,
+        diamonds: gapDiamonds,
+        obstacles: [],
+      });
+      this.furthestZ += gapLength;
+
+      // 2. Solid Platform with structured pattern (prevents hands-off autopilot!)
+      const segLen = Phaser.Math.Between(
+        approxMeters < 350 ? 820 : GAME_CONFIG.SEGMENT_LENGTH_MIN,
+        approxMeters < 350 ? 1120 : GAME_CONFIG.SEGMENT_LENGTH_MAX
+      );
+      const trackWidth =
+        approxMeters >= 320 && this.patternIndex % 4 === 3
+          ? Phaser.Math.Between(230, 265)
+          : GAME_CONFIG.TRACK_WIDTH_DEFAULT;
+
+      const boosterHalfW =
+        approxMeters < 500
+          ? GAME_CONFIG.BOOSTER_HALF_WIDTH_EARLY
+          : GAME_CONFIG.BOOSTER_HALF_WIDTH_LATE;
+
+      // Force alternating off-center boosters so player actively steers to hit pads
+      const sideSign = this.patternIndex % 2 === 0 ? 1 : -1;
+      const maxPadOffset = Math.max(40, trackWidth * 0.5 - boosterHalfW - 22);
+      const boosterX =
+        approxMeters < 180
+          ? sideSign * Phaser.Math.Between(52, Math.round(maxPadOffset))
+          : sideSign * Phaser.Math.Between(Math.round(maxPadOffset * 0.5), Math.round(maxPadOffset));
+      this.lastBoosterX = boosterX;
+
+      // Golden Hyper Pad appears occasionally on risky opposite side (400m+)
+      const hasBonusPad = approxMeters >= 400 && this.patternIndex % 3 === 1 && trackWidth >= 280;
+      const bonusPadX = -Math.sign(boosterX || 1) * Math.round(trackWidth * 0.5 - 52);
+
+      // Build fair, readable hazard obstacles on platform
+      const obstacles: Obstacle[] = [];
+      const diamonds: DiamondItem[] = [];
+      const safeStart = this.furthestZ + 220;
+      const safeEnd = this.furthestZ + segLen - 220;
+
+      if (safeEnd > safeStart + 120) {
+        const pattern = this.patternIndex % 5;
+
+        if (pattern === 0) {
+          // Center Tall Block forcing Left/Right dodge + slalom diamonds around it
+          const blockZ = Math.round((safeStart + safeEnd) * 0.5);
+          obstacles.push({
+            x: 0,
+            baseX: 0,
+            z: blockZ,
+            width: 78,
+            height: 92,
+            kind: 'block',
+            moveAmp: 0,
+            moveSpeed: 0,
+            phase: 0,
+            cleared: false,
+            closeCallAwarded: false,
+          });
+          const guideSide = Math.sign(boosterX || 1) * 78;
+          for (let d = -2; d <= 2; d++) {
+            diamonds.push({
+              x: guideSide * (1 - Math.abs(d) * 0.12),
+              y: 26,
+              z: blockZ + d * 68,
+              collected: false,
+            });
+          }
+        } else if (pattern === 1) {
+          // Partial-width Neon Hurdle (steer around the open lane OR jump over for bonus arch!)
+          const barrierZ = Math.round((safeStart + safeEnd) * 0.48);
+          const barrierW = Math.round(trackWidth * 0.48);
+          const barrierX = -sideSign * Math.round(trackWidth * 0.16);
+          obstacles.push({
+            x: barrierX,
+            baseX: barrierX,
+            z: barrierZ,
+            width: barrierW,
+            height: 30,
+            kind: 'barrier',
+            moveAmp: 0,
+            moveSpeed: 0,
+            phase: 0,
+            cleared: false,
+            closeCallAwarded: false,
+          });
+          for (let d = -2; d <= 2; d++) {
+            diamonds.push({
+              x: barrierX,
+              y: 92 - Math.abs(d) * 16,
+              z: barrierZ + d * 36,
+              collected: false,
+            });
+          }
+        } else if (pattern === 2 && safeEnd - safeStart > 360) {
+          // Twin Slalom Gates (offset block 1 -> opposite block 2)
+          const z1 = safeStart + 90;
+          const z2 = safeEnd - 90;
+          const x1 = -sideSign * 55;
+          const x2 = sideSign * 55;
+          obstacles.push(
+            {
+              x: x1,
+              baseX: x1,
+              z: z1,
+              width: 76,
+              height: 92,
+              kind: 'block',
+              moveAmp: 0,
+              moveSpeed: 0,
+              phase: 0,
+              cleared: false,
+              closeCallAwarded: false,
+            },
+            {
+              x: x2,
+              baseX: x2,
+              z: z2,
+              width: 76,
+              height: 92,
+              kind: 'block',
+              moveAmp: 0,
+              moveSpeed: 0,
+              phase: 0,
+              cleared: false,
+              closeCallAwarded: false,
+            }
+          );
+          diamonds.push(
+            { x: -x1, y: 26, z: z1, collected: false },
+            { x: 0, y: 26, z: (z1 + z2) * 0.5, collected: false },
+            { x: -x2, y: 26, z: z2, collected: false }
+          );
+        } else if (pattern === 3 && approxMeters >= 450) {
+          // Moving Neon Sweeper Gate!
+          const moveZ = Math.round((safeStart + safeEnd) * 0.5);
+          const amp = Math.max(45, trackWidth * 0.5 - 52);
+          obstacles.push({
+            x: 0,
+            baseX: 0,
+            z: moveZ,
+            width: 68,
+            height: 92,
+            kind: 'mover',
+            moveAmp: amp,
+            moveSpeed: 2.3 + Math.min(approxMeters / 1200, 1.4),
+            phase: this.patternIndex * 1.1,
+            cleared: false,
+            closeCallAwarded: false,
+          });
+          for (let d = 0; d < 3; d++) {
+            diamonds.push({
+              x: boosterX * 0.7,
+              y: 26,
+              z: moveZ + (d + 1) * 70,
+              collected: false,
+            });
+          }
+        } else {
+          // Classic S-curve diamond ribbon + side hurdle on half the track
+          const halfZ = Math.round((safeStart + safeEnd) * 0.5);
+          obstacles.push({
+            x: -sideSign * 50,
+            baseX: -sideSign * 50,
+            z: halfZ,
+            width: 110,
+            height: 30,
+            kind: 'barrier',
+            moveAmp: 0,
+            moveSpeed: 0,
+            phase: 0,
+            cleared: false,
+            closeCallAwarded: false,
+          });
+          for (let d = 0; d < 5; d++) {
+            diamonds.push({
+              x: boosterX * (d / 4),
+              y: 26,
+              z: safeStart + d * 75,
+              collected: false,
+            });
+          }
+        }
+      }
+
+      this.segments.push({
+        zStart: this.furthestZ,
+        zEnd: this.furthestZ + segLen,
+        width: trackWidth,
         isGap: false,
         hasBooster: true,
         boosterX,
         boosterHalfW,
         boosterHit: false,
+        hasBonusPad,
+        bonusPadX,
+        bonusPadHit: false,
         diamonds,
+        obstacles,
       });
 
-      // Flanking aesthetic pillars
-      for (let pz = this.furthestZ; pz < this.furthestZ + segmentLength; pz += 180) {
-        this.pillars.push({
-          x: -360 - (pz % 90),
-          z: pz,
-          width: 75,
-          height: 250 + (pz % 120),
-        });
-        this.pillars.push({
-          x: 360 + (pz % 90),
-          z: pz,
-          width: 75,
-          height: 250 + (pz % 120),
-        });
-      }
-
-      this.furthestZ += segmentLength;
+      this.spawnPillarsInRange(this.furthestZ, this.furthestZ + segLen);
+      this.furthestZ += segLen;
+      this.patternIndex++;
     }
 
-    // Clean up segments that are far behind the player
     const minZ = this.jellyZ - 500;
     this.segments = this.segments.filter((s) => s.zEnd > minZ);
     this.pillars = this.pillars.filter((p) => p.z > minZ);
   }
 
   private onPointerDown(pointer: Phaser.Input.Pointer) {
-    if (this.isDead || this.isPaused) return;
-
-    if (!this.isPlaying) {
-      this.startGame();
-    }
+    // Never hijack clicks while Menu, Pause, or Game Over modal is up
+    if (!this.isPlaying || this.isDead || this.isPaused) return;
 
     this.isDragging = true;
-    this.hasStartedDragging = true;
+    this.pointerDownX = pointer.x;
+    this.pointerDownY = pointer.y;
+    this.pointerDownTime = performance.now();
+    this.pointerMaxMove = 0;
     this.dragStartX = pointer.x;
     this.dragStartJellyX = this.jellyTargetX;
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer) {
-    if (!this.isDragging || this.isDead || this.isPaused) return;
+    if (!this.isDragging || !this.isPlaying || this.isDead || this.isPaused) return;
 
-    // Mobile touch sensitivity optimization for effortless one-thumb steering
+    const moveDist = Math.hypot(pointer.x - this.pointerDownX, pointer.y - this.pointerDownY);
+    if (moveDist > this.pointerMaxMove) this.pointerMaxMove = moveDist;
+
+    // Quick downward swipe triggers Slam while airborne
+    const dy = pointer.y - this.pointerDownY;
+    const dtMs = performance.now() - this.pointerDownTime;
+    if (this.isAirborne && !this.isSlamming && dy > 42 && dtMs < 260 && Math.abs(pointer.x - this.pointerDownX) < 40) {
+      this.requestSlam();
+      return;
+    }
+
     const sensitivity =
       this.scale.width < 520
-        ? GAME_CONFIG.DRAG_SENSITIVITY * 1.25
+        ? GAME_CONFIG.DRAG_SENSITIVITY * 1.2
         : GAME_CONFIG.DRAG_SENSITIVITY;
     const deltaX = (pointer.x - this.dragStartX) * sensitivity;
     let target = this.dragStartJellyX + deltaX;
 
-    // Magnetic Edge Resistance: soften pull past track edge
-    const halfW = this.currentTrackWidth * 0.5;
+    const currentSeg = this.segments.find((s) => this.jellyZ >= s.zStart && this.jellyZ <= s.zEnd && !s.isGap);
+    const halfW = (currentSeg ? currentSeg.width : GAME_CONFIG.TRACK_WIDTH_DEFAULT) * 0.5;
     if (Math.abs(target) > halfW - GAME_CONFIG.EDGE_RESISTANCE_ZONE) {
       const over = Math.abs(target) - (halfW - GAME_CONFIG.EDGE_RESISTANCE_ZONE);
-      const sign = Math.sign(target);
-      target = sign * (halfW - GAME_CONFIG.EDGE_RESISTANCE_ZONE + over * 0.4);
+      target = Math.sign(target) * (halfW - GAME_CONFIG.EDGE_RESISTANCE_ZONE + over * 0.45);
     }
 
     this.jellyTargetX = Phaser.Math.Clamp(
@@ -477,6 +703,73 @@ export class GameScene extends Phaser.Scene {
       -GAME_CONFIG.MAX_LATERAL_OFFSET,
       GAME_CONFIG.MAX_LATERAL_OFFSET
     );
+  }
+
+  private onPointerUp(pointer: Phaser.Input.Pointer) {
+    if (!this.isDragging) return;
+    this.isDragging = false;
+    if (!this.isPlaying || this.isDead || this.isPaused) return;
+
+    const elapsed = performance.now() - this.pointerDownTime;
+    const totalMove = Math.max(
+      this.pointerMaxMove,
+      Math.hypot(pointer.x - this.pointerDownX, pointer.y - this.pointerDownY)
+    );
+
+    // Quick tap jumps cleanly without disturbing steering!
+    if (elapsed < 240 && totalMove < 14) {
+      this.requestJump();
+    }
+  }
+
+  private requestJump() {
+    if (!this.isPlaying || this.isDead || this.isPaused) return;
+    this.jumpBufferTimer = GAME_CONFIG.JUMP_BUFFER_SEC;
+  }
+
+  private requestSlam() {
+    if (!this.isPlaying || this.isDead || this.isPaused) return;
+    if (!this.isAirborne || this.isSlamming || this.jellyY <= 12) return;
+
+    this.isSlamming = true;
+    this.jellyVY = Math.min(this.jellyVY, GAME_CONFIG.SLAM_VELOCITY);
+    this.squashFactor = 0.58;
+    this.stretchFactor = 1.6;
+    audioManager.slam();
+  }
+
+  private performManualJump() {
+    const isClutch = this.coyoteTimer > 0;
+    this.isAirborne = true;
+    this.isManualAir = true;
+    this.isSlamming = false;
+    this.canLand = true;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.jellyVY = GAME_CONFIG.MANUAL_JUMP_VELOCITY;
+    this.squashFactor = 0.68;
+    this.stretchFactor = 1.42;
+
+    audioManager.jump();
+    triggerHaptic('light');
+
+    for (let i = 0; i < 8; i++) {
+      this.particles.push({
+        x: this.jellyX + Phaser.Math.Between(-16, 16),
+        y: 3,
+        z: this.jellyZ,
+        vx: Phaser.Math.Between(-40, 40),
+        vy: Phaser.Math.Between(12, 35),
+        vz: -90,
+        alpha: 0.75,
+        color: this.selectedSkin.color,
+        size: 3.5,
+      });
+    }
+
+    if (isClutch) {
+      this.grantBonusDiamonds(2, 'CLUTCH SAVE! +2 💎', '#34d399');
+    }
   }
 
   startGame() {
@@ -513,130 +806,179 @@ export class GameScene extends Phaser.Scene {
     eventBridge.emitGameEvent({ type: 'resume' });
   }
 
-  private triggerBooster(segment: TrackSegment) {
-    segment.boosterHit = true;
-    this.isBoosting = true;
-    this.isAirborne = true;
-    this.canLand = true;
-    this.boostTimer = 0.95;
+  private incrementCombo(label?: string, color = '#00f0ff') {
+    const prevFever = this.boostStreak >= FEVER_THRESHOLD;
     this.boostStreak++;
-    this.totalBoosts++;
-
-    // Find if there is a gap immediately following this segment
-    const nextSegIndex = this.segments.findIndex((s) => s.zStart >= segment.zEnd);
-    let targetLandingZ = this.jellyZ + 750;
-
-    if (nextSegIndex !== -1 && this.segments[nextSegIndex].isGap) {
-      const gapSeg = this.segments[nextSegIndex];
-      // Target landing: comfortably on the runway 180 units past the gap start
-      targetLandingZ = gapSeg.zEnd + 180;
+    if (this.boostStreak > this.bestRunStreak) {
+      this.bestRunStreak = this.boostStreak;
     }
+    this.feverTimer = 4.2;
 
-    // Mathematically guaranteed jump clearance
-    const flightDist = Math.max(700, targetLandingZ - this.jellyZ);
-    const flightTime = 1.05; // Perfect 1.05s air time
-    this.forwardSpeed = flightDist / flightTime;
-    this.jellyVY = (GAME_CONFIG.GRAVITY * flightTime) * 0.5;
+    if (!prevFever && this.boostStreak >= FEVER_THRESHOLD) {
+      audioManager.fever();
+      this.screenFlashAlpha = 0.25;
+      this.pushFloatingText(this.jellyX, 85, this.jellyZ + 90, '🔥 FEVER MAGNET x2!', '#ffd700', 1.45);
+    } else if (label) {
+      this.pushFloatingText(this.jellyX, 65, this.jellyZ + 75, label, color, 1.25);
+    }
+  }
 
-    // Squash & Stretch
-    this.squashFactor = 0.55;
-    this.stretchFactor = 1.55;
-
-    // Audio effect with streak pitch escalation & haptic feedback
-    audioManager.boost(this.boostStreak);
-    triggerHaptic(this.boostStreak >= 3 ? 'success' : 'medium');
-
-    // Camera shake impact juice
-    this.cameras.main.shake(160, 0.007);
-
-    // Spawn speed burst particles & floating combo text
-    this.spawnSpeedBurstParticles();
-
-    // Floating Combo Text Popup
-    let comboLabel = 'BOOST!';
-    if (this.boostStreak === 2) comboLabel = 'DOUBLE BOOST x2!';
-    else if (this.boostStreak === 3) comboLabel = 'SUPER BOOST x3!';
-    else if (this.boostStreak === 4) comboLabel = 'MEGA SURGE x4!';
-    else if (this.boostStreak >= 5) comboLabel = `HYPER BOOST x${this.boostStreak}!`;
-
-    this.floatingTexts.push({
-      x: this.jellyX,
-      y: 60,
-      z: this.jellyZ + 80,
-      text: comboLabel,
-      color: '#00f0ff',
-      alpha: 1,
-      scale: 1.4,
-      vy: 45,
-    });
-
+  private grantBonusDiamonds(amount: number, label: string, color: string) {
+    this.diamondsCollected += amount;
+    this.totalDiamonds += amount;
+    this.pushFloatingText(this.jellyX, 72, this.jellyZ + 70, label, color, 1.25);
     eventBridge.emitGameEvent({
-      type: 'boost',
-      streak: this.boostStreak,
+      type: 'diamond',
+      totalDiamonds: this.totalDiamonds,
     });
   }
 
-  private spawnSpeedBurstParticles() {
-    for (let i = 0; i < 36; i++) {
+  private pushFloatingText(x: number, y: number, z: number, text: string, color: string, scale = 1.15) {
+    this.floatingTexts.push({ x, y, z, text, color, alpha: 1, scale, vy: 42 });
+  }
+
+  private hideAllPooledText() {
+    for (const t of this.textPool) t.setVisible(false);
+  }
+
+  private triggerBooster(segment: TrackSegment, padX: number, isGoldenBonus: boolean) {
+    if (isGoldenBonus) {
+      segment.bonusPadHit = true;
+    } else {
+      segment.boosterHit = true;
+    }
+
+    const distToCenter = Math.abs(this.jellyX - padX);
+    const isPerfect = isGoldenBonus || distToCenter <= GAME_CONFIG.PERFECT_BOOST_RADIUS;
+    const wasSlam = this.isSlamming;
+
+    this.isBoosting = true;
+    this.isAirborne = true;
+    this.isManualAir = false;
+    this.isSlamming = false;
+    this.canLand = true;
+    this.boostTimer = 0.92;
+    this.totalBoosts++;
+
+    // Determine target landing past any gap following this segment
+    const nextSegIndex = this.segments.findIndex((s) => s.zStart >= segment.zEnd);
+    let targetLandingZ = this.jellyZ + 680;
+    if (nextSegIndex !== -1 && this.segments[nextSegIndex].isGap) {
+      const gapSeg = this.segments[nextSegIndex];
+      targetLandingZ = gapSeg.zEnd + (isGoldenBonus ? 210 : 170);
+    }
+
+    const flightDist = Math.max(660, targetLandingZ - this.jellyZ);
+    const flightTime = isGoldenBonus ? 1.05 : 0.96;
+    this.forwardSpeed = flightDist / flightTime;
+    this.jellyVY = GAME_CONFIG.GRAVITY * flightTime * 0.5;
+
+    this.squashFactor = 0.52;
+    this.stretchFactor = 1.6;
+
+    const bonusDiamonds = isGoldenBonus ? 3 : isPerfect ? 2 : wasSlam ? 1 : 0;
+    const label = isGoldenBonus
+      ? `HYPER PAD! +3 💎`
+      : isPerfect
+      ? `PERFECT! +2 💎`
+      : wasSlam
+      ? `SLAM BOOST! +1 💎`
+      : `BOOST x${this.boostStreak + 1}!`;
+    const color = isGoldenBonus || isPerfect ? '#fde047' : '#00f0ff';
+
+    this.incrementCombo(label, color);
+    if (bonusDiamonds > 0) {
+      this.diamondsCollected += bonusDiamonds;
+      this.totalDiamonds += bonusDiamonds;
+      eventBridge.emitGameEvent({ type: 'diamond', totalDiamonds: this.totalDiamonds });
+    }
+
+    audioManager.boost(this.boostStreak, isPerfect || isGoldenBonus);
+    triggerHaptic(isPerfect ? 'success' : 'medium');
+    this.cameras.main.shake(isPerfect ? 180 : 140, isPerfect ? 0.008 : 0.006);
+
+    this.shockwaves.push({
+      x: this.jellyX,
+      z: this.jellyZ,
+      radius: 14,
+      maxRadius: isPerfect ? 95 : 70,
+      alpha: 0.95,
+      color: isGoldenBonus ? 0xfacc15 : this.currentTheme.boosterColor,
+    });
+    this.spawnSpeedBurstParticles(isGoldenBonus ? 0xfacc15 : this.currentTheme.boosterColor);
+
+    eventBridge.emitGameEvent({ type: 'boost', streak: this.boostStreak });
+  }
+
+  private spawnSpeedBurstParticles(tint: number) {
+    for (let i = 0; i < 32; i++) {
       this.particles.push({
-        x: this.jellyX + Phaser.Math.Between(-50, 50),
+        x: this.jellyX + Phaser.Math.Between(-45, 45),
         y: this.jellyY + Phaser.Math.Between(5, 45),
-        z: this.jellyZ + Phaser.Math.Between(-30, 80),
-        vx: Phaser.Math.Between(-60, 60),
-        vy: Phaser.Math.Between(-25, 40),
-        vz: Phaser.Math.Between(-200, -500),
+        z: this.jellyZ + Phaser.Math.Between(-20, 70),
+        vx: Phaser.Math.Between(-65, 65),
+        vy: Phaser.Math.Between(-20, 45),
+        vz: Phaser.Math.Between(-220, -480),
         alpha: 1,
-        color: this.currentTheme.boosterColor,
+        color: tint,
         size: Phaser.Math.Between(3, 7),
       });
     }
   }
 
-  private spawnDiamondCollectBurst(x: number, y: number, z: number) {
-    for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2;
-      const speed = Phaser.Math.Between(40, 90);
+  private spawnDiamondCollectBurst(x: number, y: number, z: number, amount: number) {
+    for (let i = 0; i < 14; i++) {
+      const angle = (i / 14) * Math.PI * 2;
+      const speed = Phaser.Math.Between(40, 85);
       this.particles.push({
         x,
         y,
         z,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed + 30,
-        vz: Phaser.Math.Between(-60, 60),
+        vy: Math.sin(angle) * speed + 25,
+        vz: Phaser.Math.Between(-50, 50),
         alpha: 1,
-        color: 0x00f0ff,
+        color: amount > 1 ? 0xfacc15 : 0x00f0ff,
         size: Phaser.Math.Between(3, 6),
       });
     }
-
-    // Floating "+1 💎" text
-    this.floatingTexts.push({
-      x,
-      y: y + 25,
-      z,
-      text: '+1 💎',
-      color: '#00f0ff',
-      alpha: 1,
-      scale: 1.1,
-      vy: 35,
-    });
+    this.pushFloatingText(x, y + 26, z, `+${amount} 💎`, amount > 1 ? '#fde047' : '#00f0ff', amount > 1 ? 1.2 : 1.05);
   }
 
-  private onFall() {
+  private onCrash(reason: string, isHazard = false) {
     if (this.isDead) return;
     this.isDead = true;
     this.isPlaying = false;
     this.isDragging = false;
+    this.deathReason = reason;
 
-    audioManager.fall();
+    if (isHazard) {
+      audioManager.crash();
+      this.cameras.main.shake(220, 0.012);
+      this.screenFlashAlpha = 0.35;
+      for (let i = 0; i < 24; i++) {
+        this.particles.push({
+          x: this.jellyX,
+          y: this.jellyY + 18,
+          z: this.jellyZ,
+          vx: Phaser.Math.Between(-160, 160),
+          vy: Phaser.Math.Between(20, 140),
+          vz: Phaser.Math.Between(-120, 120),
+          alpha: 1,
+          color: this.selectedSkin.color,
+          size: Phaser.Math.Between(4, 8),
+        });
+      }
+    } else {
+      audioManager.fall();
+    }
     triggerHaptic('warning');
 
-    // Persist progress and calculate game over summary
     const result = updateAfterRun(
       this.distanceMeters,
       this.diamondsCollected,
       this.totalBoosts,
-      this.boostStreak
+      Math.max(this.bestRunStreak, this.boostStreak)
     );
 
     if (result.isNewRecord) {
@@ -649,6 +991,9 @@ export class GameScene extends Phaser.Scene {
       bestDistance: result.progress.bestDistance,
       diamondsCollected: this.diamondsCollected,
       totalDiamonds: result.progress.totalDiamonds,
+      bestStreak: Math.max(this.bestRunStreak, this.boostStreak),
+      closeCalls: this.closeCalls,
+      deathReason: this.deathReason,
       isNewRecord: result.isNewRecord,
       newUnlocks: result.newUnlocks,
     });
@@ -658,7 +1003,6 @@ export class GameScene extends Phaser.Scene {
     const theme = GAME_CONFIG.THEMES[index % GAME_CONFIG.THEMES.length];
     this.currentThemeIndex = index;
     this.currentTheme = theme;
-
     this.currentSkyTop = theme.skyTop;
     this.currentSkyBottom = theme.skyBottom;
     this.currentTrackColor = theme.trackColor;
@@ -667,17 +1011,8 @@ export class GameScene extends Phaser.Scene {
 
     if (!immediate) {
       audioManager.themeShift();
-      this.screenFlashAlpha = 0.45;
-      this.floatingTexts.push({
-        x: 0,
-        y: 80,
-        z: this.jellyZ + 120,
-        text: `ZONE: ${theme.name.toUpperCase()}`,
-        color: '#ffea00',
-        alpha: 1,
-        scale: 1.6,
-        vy: 30,
-      });
+      this.screenFlashAlpha = 0.38;
+      this.pushFloatingText(0, 82, this.jellyZ + 130, `ZONE: ${theme.name.toUpperCase()}`, '#ffea00', 1.45);
     }
   }
 
@@ -686,18 +1021,8 @@ export class GameScene extends Phaser.Scene {
       const milestoneReached = this.nextMilestone;
       audioManager.milestone();
       this.cameras.main.shake(120, 0.005);
-      this.screenFlashAlpha = 0.35;
-
-      this.floatingTexts.push({
-        x: 0,
-        y: 90,
-        z: this.jellyZ + 100,
-        text: `★ ${milestoneReached}m MILESTONE! ★`,
-        color: '#ffd700',
-        alpha: 1,
-        scale: 1.8,
-        vy: 35,
-      });
+      this.screenFlashAlpha = 0.3;
+      this.pushFloatingText(0, 92, this.jellyZ + 110, `★ ${milestoneReached}m MILESTONE! ★`, '#ffd700', 1.6);
 
       eventBridge.emitGameEvent({
         type: 'milestone',
@@ -705,7 +1030,6 @@ export class GameScene extends Phaser.Scene {
         label: `${milestoneReached}m REACHED!`,
       });
 
-      // Next milestone interval (100, 250, 500, 750, 1000, 1250...)
       if (this.nextMilestone === 100) this.nextMilestone = 250;
       else if (this.nextMilestone === 250) this.nextMilestone = 500;
       else this.nextMilestone += 250;
@@ -723,7 +1047,6 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // 3D Perspective Projection Engine (World x,y,z -> Screen x,y,scale)
   private project(
     x: number,
     y: number,
@@ -732,17 +1055,18 @@ export class GameScene extends Phaser.Scene {
     screenH: number
   ): ProjectedPoint | null {
     const relZ = z - this.camZ;
-    if (relZ <= 10) return null;
+    if (relZ <= 12) return null;
 
     const scale = this.camFOV / relZ;
     const horizonY = screenH * GAME_CONFIG.HORIZON_Y_RATIO;
-    const screenX = screenW * 0.5 + (x - this.camX) * scale;
-    const screenY = horizonY + (this.camY - y) * scale;
-
-    return { x: screenX, y: screenY, scale, relZ };
+    return {
+      x: screenW * 0.5 + (x - this.camX) * scale,
+      y: horizonY + (this.camY - y) * scale,
+      scale,
+      relZ,
+    };
   }
 
-  // Helper method to fill a 4-point quad safely
   private fillQuad(
     p1: { x: number; y: number },
     p2: { x: number; y: number },
@@ -761,12 +1085,7 @@ export class GameScene extends Phaser.Scene {
     this.worldGraphics.fillPath();
   }
 
-  // Helper method to fill an arbitrary polygon safely
-  private fillPoly(
-    points: { x: number; y: number }[],
-    color: number,
-    alpha: number
-  ) {
+  private fillPoly(points: { x: number; y: number }[], color: number, alpha: number) {
     if (points.length < 3) return;
     this.worldGraphics.fillStyle(color, alpha);
     this.worldGraphics.beginPath();
@@ -779,251 +1098,327 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    const dt = Math.min(delta / 1000, 0.1);
+    const dt = Math.min(delta / 1000, 0.08);
     const screenW = this.scale.width;
     const screenH = this.scale.height;
 
-    // Rainbow hue animation
     if (this.selectedSkin.id === 'rainbow-cube') {
-      this.rainbowHue = (this.rainbowHue + dt * 90) % 360;
+      this.rainbowHue = (this.rainbowHue + dt * 95) % 360;
     }
-
-    // Diamond gentle rotation
-    this.diamondRotation += dt * 3.5;
-
-    // Screen flash decay
+    this.diamondRotation += dt * 3.8;
     if (this.screenFlashAlpha > 0) {
-      this.screenFlashAlpha = Math.max(0, this.screenFlashAlpha - dt * 2);
-    }
-
-    // Desktop keyboard steering (Arrow keys & A/D)
-    const cursors = this.input.keyboard?.createCursorKeys();
-    const keyA = this.input.keyboard?.addKey('A');
-    const keyD = this.input.keyboard?.addKey('D');
-
-    if (cursors || keyA || keyD) {
-      const leftDown = cursors?.left.isDown || keyA?.isDown;
-      const rightDown = cursors?.right.isDown || keyD?.isDown;
-
-      if (leftDown) {
-        this.jellyTargetX = Math.max(
-          -GAME_CONFIG.MAX_LATERAL_OFFSET,
-          this.jellyTargetX - 440 * dt
-        );
-        this.hasStartedDragging = true;
-      } else if (rightDown) {
-        this.jellyTargetX = Math.min(
-          GAME_CONFIG.MAX_LATERAL_OFFSET,
-          this.jellyTargetX + 440 * dt
-        );
-        this.hasStartedDragging = true;
-      }
+      this.screenFlashAlpha = Math.max(0, this.screenFlashAlpha - dt * 2.2);
     }
 
     if (this.isPlaying && !this.isPaused && !this.isDead) {
-      // 1. Lateral smooth steering towards target
-      this.jellyX += (this.jellyTargetX - this.jellyX) * 16 * dt;
+      this.runTimeSec += dt;
 
-      // 2. Forward movement & speed progression
-      const targetSpeed = Math.min(
-        GAME_CONFIG.MAX_SPEED,
-        GAME_CONFIG.BASE_SPEED + this.distanceMeters * 0.35
-      );
-      if (!this.isBoosting) {
-        this.forwardSpeed += (targetSpeed - this.forwardSpeed) * 3.5 * dt;
+      // Keyboard lateral steering using cached keys
+      const leftDown = Boolean(this.keyLeft?.isDown || this.keyA?.isDown);
+      const rightDown = Boolean(this.keyRight?.isDown || this.keyD?.isDown);
+      if (leftDown !== rightDown) {
+        const dir = rightDown ? 1 : -1;
+        this.jellyTargetX = Phaser.Math.Clamp(
+          this.jellyTargetX + dir * GAME_CONFIG.KEYBOARD_STEER_SPEED * dt,
+          -GAME_CONFIG.MAX_LATERAL_OFFSET,
+          GAME_CONFIG.MAX_LATERAL_OFFSET
+        );
       }
 
+      // Smooth lateral steering & forward speed ramp
+      this.jellyX += (this.jellyTargetX - this.jellyX) * 18 * dt;
+
+      const isFever = this.boostStreak >= FEVER_THRESHOLD;
+      const feverSpeedBonus = isFever ? 45 : 0;
+      const targetSpeed = Math.min(
+        GAME_CONFIG.MAX_SPEED,
+        GAME_CONFIG.BASE_SPEED + this.distanceMeters * 0.42 + feverSpeedBonus
+      );
+      if (!this.isBoosting) {
+        this.forwardSpeed += (targetSpeed - this.forwardSpeed) * 3.8 * dt;
+      }
+
+      this.prevJellyZ = this.jellyZ;
       this.jellyZ += this.forwardSpeed * dt;
       this.distanceMeters = Math.floor(this.jellyZ / 10);
 
-      // Check milestones & themes
+      // Update moving obstacles smoothly
+      for (const seg of this.segments) {
+        for (const obs of seg.obstacles) {
+          if (obs.kind === 'mover') {
+            obs.x = obs.baseX + Math.sin(this.runTimeSec * obs.moveSpeed + obs.phase) * obs.moveAmp;
+          }
+        }
+      }
+
+      // Fever combo timer decay when grounded and idle too long between events
+      if (this.boostStreak > 0 && !this.isAirborne) {
+        this.feverTimer -= dt;
+        if (this.feverTimer <= 0) {
+          this.boostStreak = Math.max(0, this.boostStreak - 1);
+          this.feverTimer = 1.8;
+        }
+      }
+
+      if (this.jumpBufferTimer > 0) this.jumpBufferTimer -= dt;
+      if (this.coyoteTimer > 0) this.coyoteTimer -= dt;
+
       this.checkMilestones();
       this.checkThemeProgression();
 
-      // 3. Boosting & Jump Physics
+      // Boost & Gravity Physics
       if (this.isBoosting) {
         this.boostTimer -= dt;
-        if (this.boostTimer <= 0) {
-          this.isBoosting = false;
-        }
+        if (this.boostTimer <= 0) this.isBoosting = false;
       }
 
       if (this.isAirborne) {
         this.jellyVY -= GAME_CONFIG.GRAVITY * dt;
         this.jellyY += this.jellyVY * dt;
 
-        // Check landing condition (only if jumping from a booster and descending from above)
-        if (this.canLand && this.jellyY <= 0 && this.jellyY >= -30 && this.jellyVY <= 0) {
-          // Find if there is a valid non-gap track segment beneath
-          const currentSeg = this.segments.find(
-            (s) => this.jellyZ >= s.zStart && this.jellyZ <= s.zEnd
-          );
+        // Check coyote-time jump even if just slipped off ledge edge
+        if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0 && !this.canLand) {
+          this.performManualJump();
+        }
 
-          if (currentSeg && !currentSeg.isGap) {
-            // Check lateral boundary with generous landing grace (+20 units)
-            const halfW = currentSeg.width * 0.5 + 20;
-            if (this.jellyX >= -halfW && this.jellyX <= halfW) {
-              // Safe landing!
+        // Check landing onto track
+        if (this.canLand && this.jellyY <= 0 && this.jellyY >= -34 && this.jellyVY <= 0) {
+          const landingSeg = this.segments.find((s) => this.jellyZ >= s.zStart && this.jellyZ <= s.zEnd);
+          if (landingSeg && !landingSeg.isGap) {
+            const halfW = landingSeg.width * 0.5 + 20;
+            if (Math.abs(this.jellyX) <= halfW) {
+              const heavy = this.isSlamming;
               this.jellyY = 0;
               this.jellyVY = 0;
               this.isAirborne = false;
+              this.isSlamming = false;
+              this.isManualAir = false;
               this.canLand = false;
-              this.squashFactor = 1.4;
-              this.stretchFactor = 0.7;
+              this.squashFactor = heavy ? 1.65 : 1.42;
+              this.stretchFactor = heavy ? 0.52 : 0.68;
               this.coyoteTimer = 0;
-              audioManager.land();
-              this.cameras.main.shake(90, 0.0035);
 
-              // Spawn Landing Shockwave Ring
+              audioManager.land(heavy);
+              this.cameras.main.shake(heavy ? 140 : 85, heavy ? 0.0065 : 0.003);
+
               this.shockwaves.push({
                 x: this.jellyX,
                 z: this.jellyZ,
                 radius: 12,
-                maxRadius: 65,
+                maxRadius: heavy ? 90 : 62,
                 alpha: 0.9,
-                color: this.currentTheme.trackEdgeColor,
+                color: heavy ? 0xfacc15 : this.currentTheme.trackEdgeColor,
               });
 
-              // Dust puff particles
-              for (let i = 0; i < 12; i++) {
+              for (let i = 0; i < (heavy ? 18 : 10); i++) {
                 this.particles.push({
                   x: this.jellyX + Phaser.Math.Between(-20, 20),
                   y: 2,
-                  z: this.jellyZ + Phaser.Math.Between(-15, 15),
-                  vx: (i % 2 === 0 ? 1 : -1) * Phaser.Math.Between(40, 90),
-                  vy: Phaser.Math.Between(10, 30),
+                  z: this.jellyZ + Phaser.Math.Between(-14, 14),
+                  vx: (i % 2 === 0 ? 1 : -1) * Phaser.Math.Between(45, 110),
+                  vy: Phaser.Math.Between(10, 36),
                   vz: Phaser.Math.Between(-30, 30),
-                  alpha: 0.8,
-                  color: 0xffffff,
-                  size: 4,
+                  alpha: 0.85,
+                  color: heavy ? 0xfacc15 : 0xffffff,
+                  size: heavy ? 5 : 4,
                 });
+              }
+
+              // Execute buffered jump immediately on touchdown!
+              if (this.jumpBufferTimer > 0) {
+                this.performManualJump();
               }
             }
           }
         }
       } else {
-        // Grounded: verify that the track is still underneath
-        const currentSeg = this.segments.find(
-          (s) => this.jellyZ >= s.zStart && this.jellyZ <= s.zEnd
-        );
-
-        if (!currentSeg || currentSeg.isGap) {
-          // Missed the booster pad and drove off the edge into a bottomless chasm!
-          this.isAirborne = true;
-          this.canLand = false; // Cannot land without boosting!
-          this.jellyVY = -320; // Immediate plunge into the void
+        // Grounded check
+        if (this.jumpBufferTimer > 0) {
+          this.performManualJump();
         } else {
-          this.coyoteTimer = 0;
-          const halfW = currentSeg.width * 0.5;
-
-          // Edge scrape warning & friction particles
-          if (Math.abs(this.jellyX) > halfW - 16) {
-            const now = Date.now();
-            if (now - this.lastEdgeScrapeTime > 300) {
-              audioManager.edgeScrape();
-              this.lastEdgeScrapeTime = now;
+          const currentSeg = this.segments.find((s) => this.jellyZ >= s.zStart && this.jellyZ <= s.zEnd);
+          if (!currentSeg || currentSeg.isGap) {
+            // Track ended! Grant Coyote Time so pressing Jump right at lip can clutch-save!
+            if (this.jellyZ - this.lastGroundPadLeftZ > 24) {
+              this.lastGroundPadLeftZ = this.jellyZ;
             }
-            this.particles.push({
-              x: this.jellyX,
-              y: 2,
-              z: this.jellyZ,
-              vx: (this.jellyX > 0 ? -1 : 1) * Phaser.Math.Between(20, 50),
-              vy: Phaser.Math.Between(10, 30),
-              vz: -80,
-              alpha: 0.9,
-              color: 0xffe600,
-              size: 3,
-            });
-          }
-
-          if (Math.abs(this.jellyX) > halfW + GAME_CONFIG.EDGE_FALL_THRESHOLD) {
-            // Veered too far off the edge into the void!
             this.isAirborne = true;
             this.canLand = false;
-            this.jellyVY = -320;
+            this.coyoteTimer = GAME_CONFIG.COYOTE_TIME_SEC;
+            this.jellyVY = -260;
+            this.deathReason = 'Fell into Chasm';
+          } else {
+            this.coyoteTimer = 0;
+            const halfW = currentSeg.width * 0.5;
+            if (Math.abs(this.jellyX) > halfW - 15) {
+              const now = Date.now();
+              if (now - this.lastEdgeScrapeTime > 280) {
+                audioManager.edgeScrape();
+                this.lastEdgeScrapeTime = now;
+              }
+              this.particles.push({
+                x: this.jellyX,
+                y: 2,
+                z: this.jellyZ,
+                vx: (this.jellyX > 0 ? -1 : 1) * Phaser.Math.Between(25, 55),
+                vy: Phaser.Math.Between(10, 30),
+                vz: -80,
+                alpha: 0.9,
+                color: 0xffe600,
+                size: 3,
+              });
+            }
+
+            if (Math.abs(this.jellyX) > halfW + GAME_CONFIG.EDGE_FALL_THRESHOLD) {
+              this.isAirborne = true;
+              this.canLand = false;
+              this.coyoteTimer = GAME_CONFIG.COYOTE_TIME_SEC;
+              this.jellyVY = -260;
+              this.deathReason = 'Slid Off Track Edge';
+            }
           }
         }
       }
 
-      // Check game over fall threshold
-      if (this.jellyY < -280) {
-        this.onFall();
+      if (this.jellyY < -260) {
+        this.onCrash(this.deathReason, false);
+        return;
       }
 
-      // Check collision with Booster Chevron Pads
+      // Swept Z Collision checks (Booster Pads, Obstacles, Diamonds)
+      const zSweepMin = this.prevJellyZ - 16;
+      const zSweepMax = this.jellyZ + 22;
+
       for (const seg of this.segments) {
-        if (
-          seg.hasBooster &&
-          !seg.boosterHit &&
-          this.jellyZ >= seg.zEnd - 200 &&
-          this.jellyZ <= seg.zEnd - 30
-        ) {
-          // Check lateral hit requiring player steering
-          const distToBooster = Math.abs(this.jellyX - seg.boosterX);
-          if (distToBooster <= seg.boosterHalfW) {
-            this.triggerBooster(seg);
+        if (seg.isGap) continue;
+
+        // 1. Booster Pad & Optional Golden Bonus Pad
+        const padZMin = seg.zEnd - 170;
+        const padZMax = seg.zEnd - 25;
+        if (zSweepMax >= padZMin && zSweepMin <= padZMax && this.jellyY <= 34) {
+          if (seg.hasBooster && !seg.boosterHit && Math.abs(this.jellyX - seg.boosterX) <= seg.boosterHalfW) {
+            this.triggerBooster(seg, seg.boosterX, false);
+            break;
+          }
+          if (seg.hasBonusPad && !seg.bonusPadHit && Math.abs(this.jellyX - seg.bonusPadX) <= 38) {
+            this.triggerBooster(seg, seg.bonusPadX, true);
             break;
           }
         }
-      }
 
-      // Check collision with Cyan Diamonds
-      for (const seg of this.segments) {
-        for (const dia of seg.diamonds) {
-          if (!dia.collected && Math.abs(this.jellyZ - dia.z) < 42) {
-            if (Math.abs(this.jellyX - dia.x) < 45) {
-              dia.collected = true;
-              this.diamondsCollected++;
-              this.totalDiamonds++;
-              audioManager.diamond();
-              this.spawnDiamondCollectBurst(dia.x, 26, dia.z);
+        // 2. Obstacles collision + Hurdle Clear + Near-Miss Close Call detection
+        const jellyHalf = GAME_CONFIG.JELLY_SIZE * 0.42;
+        for (const obs of seg.obstacles) {
+          const obsHalfW = obs.width * 0.5;
+          const obsHalfZ = 20;
 
-              eventBridge.emitGameEvent({
-                type: 'diamond',
-                totalDiamonds: this.totalDiamonds,
-              });
+          if (zSweepMax >= obs.z - obsHalfZ && zSweepMin <= obs.z + obsHalfZ) {
+            const dx = Math.abs(this.jellyX - obs.x);
+            const overlapsX = dx < obsHalfW + jellyHalf;
+            const overlapsY = this.jellyY < obs.height - 4;
+
+            if (overlapsX && overlapsY) {
+              this.onCrash(
+                obs.kind === 'barrier' ? 'Clipped Neon Barrier' : 'Smashed Hazard Block',
+                true
+              );
+              return;
+            }
+
+            // Skimmed close to obstacle edge horizontally without hitting -> CLOSE CALL!
+            if (
+              !obs.closeCallAwarded &&
+              !overlapsX &&
+              dx < obsHalfW + jellyHalf + GAME_CONFIG.NEAR_MISS_MARGIN &&
+              overlapsY
+            ) {
+              obs.closeCallAwarded = true;
+              this.closeCalls++;
+              audioManager.nearMiss();
+              this.incrementCombo('CLOSE CALL! +2 💎', '#f472b6');
+              this.grantBonusDiamonds(2, 'CLOSE CALL! +2 💎', '#f472b6');
+              this.cameras.main.shake(90, 0.004);
+            }
+          }
+
+          // Reward jumping cleanly overhead across a Neon Hurdle Barrier!
+          if (!obs.cleared && obs.kind === 'barrier' && this.prevJellyZ <= obs.z && this.jellyZ > obs.z) {
+            obs.cleared = true;
+            if (this.jellyY >= obs.height - 6 && Math.abs(this.jellyX - obs.x) < obsHalfW + 18) {
+              audioManager.nearMiss();
+              this.incrementCombo('CLEAN HURDLE! +1 💎', '#67e8f9');
+              this.diamondsCollected += 1;
+              this.totalDiamonds += 1;
+              eventBridge.emitGameEvent({ type: 'diamond', totalDiamonds: this.totalDiamonds });
             }
           }
         }
       }
 
-      // Emit continuous ground slime skid particles
-      if (!this.isAirborne && Math.random() < 0.4) {
+      // 3. Diamonds + Fever Magnetic Pull!
+      const magnetActive = isFever;
+      for (const seg of this.segments) {
+        for (const dia of seg.diamonds) {
+          if (dia.collected) continue;
+
+          const dz = dia.z - this.jellyZ;
+          const dx = dia.x - this.jellyX;
+          const dy = dia.y - (this.jellyY + 18);
+          const dist3D = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+          // Magnetize nearby diamonds straight toward cube during Fever Mode!
+          if (magnetActive && dist3D < GAME_CONFIG.MAGNET_RADIUS && dz > -40) {
+            const pull = Math.min(1, dt * 12);
+            dia.x -= dx * pull;
+            dia.y -= dy * pull;
+            dia.z -= dz * pull;
+          }
+
+          if (Math.abs(this.jellyZ - dia.z) < 44 && Math.abs(this.jellyX - dia.x) < 46 && Math.abs((this.jellyY + 18) - dia.y) < 52) {
+            dia.collected = true;
+            const value = isFever ? 2 : 1;
+            this.diamondsCollected += value;
+            this.totalDiamonds += value;
+            audioManager.diamond();
+            this.spawnDiamondCollectBurst(dia.x, dia.y, dia.z, value);
+            eventBridge.emitGameEvent({ type: 'diamond', totalDiamonds: this.totalDiamonds });
+          }
+        }
+      }
+
+      // Trail particles (more intense in Fever Mode)
+      if (!this.isAirborne && Math.random() < (isFever ? 0.85 : 0.45)) {
         this.particles.push({
           x: this.jellyX + Phaser.Math.Between(-12, 12),
-          y: 1,
+          y: 2,
           z: this.jellyZ - 18,
-          vx: Phaser.Math.Between(-15, 15),
-          vy: Phaser.Math.Between(4, 12),
-          vz: -120,
-          alpha: 0.6,
-          color: this.selectedSkin.color,
-          size: 3,
+          vx: Phaser.Math.Between(-18, 18),
+          vy: Phaser.Math.Between(5, 16),
+          vz: -140,
+          alpha: isFever ? 0.85 : 0.6,
+          color: isFever ? 0xfacc15 : this.selectedSkin.color,
+          size: isFever ? 4 : 3,
         });
       }
 
-      // Restore squash / stretch factors smoothly
-      this.squashFactor += (1 - this.squashFactor) * 8 * dt;
-      this.stretchFactor += (1 - this.stretchFactor) * 8 * dt;
+      // Smooth spring settle of jelly squash & stretch
+      this.squashFactor += (1 - this.squashFactor) * 9 * dt;
+      this.stretchFactor += (1 - this.stretchFactor) * 9 * dt;
 
-      // Camera follow with dynamic chase lag & speed stretch (aspect-ratio adaptive for mobile portrait)
+      // Dynamic camera follow
       const baseFOV =
         screenW < 520
           ? Math.max(220, Math.min(GAME_CONFIG.FOV, screenW * 0.68))
           : GAME_CONFIG.FOV;
-      const targetFOV = this.isBoosting ? baseFOV * 1.15 : baseFOV;
+      const targetFOV = this.isBoosting || isFever ? baseFOV * 1.14 : baseFOV;
       this.camFOV += (targetFOV - this.camFOV) * 6 * dt;
-
       this.camZ = this.jellyZ - GAME_CONFIG.CAMERA_DISTANCE;
       this.camX += (this.jellyX * 0.45 - this.camX) * 12 * dt;
-      const targetCamY =
-        Math.max(0, this.jellyY * 0.55) + GAME_CONFIG.CAMERA_HEIGHT;
+      const targetCamY = Math.max(0, this.jellyY * 0.55) + GAME_CONFIG.CAMERA_HEIGHT;
       this.camY += (targetCamY - this.camY) * 9 * dt;
 
-      // Generate more world ahead
       this.generateTrackAhead(this.jellyZ + GAME_CONFIG.VISIBLE_DISTANCE);
 
-      // Emit continuous score update
       eventBridge.emitGameEvent({
         type: 'score',
         distance: this.distanceMeters,
@@ -1031,10 +1426,12 @@ export class GameScene extends Phaser.Scene {
         streak: this.boostStreak,
         theme: this.currentTheme.name,
         isBoosting: this.isBoosting,
+        isFever,
+        feverProgress: Math.min(1, this.boostStreak / FEVER_THRESHOLD),
+        speedMultiplier: Number((this.forwardSpeed / GAME_CONFIG.BASE_SPEED).toFixed(1)),
       });
     }
 
-    // Render 3D World Scene
     this.renderScene(screenW, screenH, dt);
   }
 
@@ -1045,388 +1442,370 @@ export class GameScene extends Phaser.Scene {
 
     const horizonY = screenH * GAME_CONFIG.HORIZON_Y_RATIO;
 
-    // 1. Background Sky & Horizon Haze
+    // 1. Background sky gradient & horizon haze
     const steps = 14;
     for (let i = 0; i < steps; i++) {
       const t = i / steps;
-      const r = Math.round(
-        Phaser.Math.Linear(
-          (this.currentSkyTop >> 16) & 0xff,
-          (this.currentSkyBottom >> 16) & 0xff,
-          t
-        )
-      );
-      const g = Math.round(
-        Phaser.Math.Linear(
-          (this.currentSkyTop >> 8) & 0xff,
-          (this.currentSkyBottom >> 8) & 0xff,
-          t
-        )
-      );
-      const b = Math.round(
-        Phaser.Math.Linear(
-          this.currentSkyTop & 0xff,
-          this.currentSkyBottom & 0xff,
-          t
-        )
-      );
-      const color = (r << 16) | (g << 8) | b;
-      this.bgGraphics.fillStyle(color, 1);
+      const r = Math.round(Phaser.Math.Linear((this.currentSkyTop >> 16) & 0xff, (this.currentSkyBottom >> 16) & 0xff, t));
+      const g = Math.round(Phaser.Math.Linear((this.currentSkyTop >> 8) & 0xff, (this.currentSkyBottom >> 8) & 0xff, t));
+      const b = Math.round(Phaser.Math.Linear(this.currentSkyTop & 0xff, this.currentSkyBottom & 0xff, t));
+      this.bgGraphics.fillStyle((r << 16) | (g << 8) | b, 1);
       this.bgGraphics.fillRect(0, (horizonY / steps) * i, screenW, horizonY / steps + 2);
     }
-
-    // Horizon glow band
     this.bgGraphics.fillStyle(this.currentTheme.fogColor, 0.45);
     this.bgGraphics.fillRect(0, horizonY - 45, screenW, 90);
-
-    // Abyss bottom floor gradient
     this.bgGraphics.fillStyle(this.currentTheme.fogColor, 1);
     this.bgGraphics.fillRect(0, horizonY, screenW, screenH - horizonY);
 
-    // 2. Render Flanking Pillars (depth sorted)
+    // 2. Flanking background pillars (clipped safely away from camera lens)
     for (const p of this.pillars) {
-      if (p.z < this.camZ + 10 || p.z > this.camZ + GAME_CONFIG.VISIBLE_DISTANCE) continue;
+      const relZ = p.z - this.camZ;
+      if (relZ < PILLAR_CLIP_REL_Z || relZ > GAME_CONFIG.VISIBLE_DISTANCE) continue;
 
       const pBottom = this.project(p.x, -p.height, p.z, screenW, screenH);
-      const pTop = this.project(p.x, 80, p.z, screenW, screenH);
-
+      const pTop = this.project(p.x, 85, p.z, screenW, screenH);
       if (!pBottom || !pTop) continue;
 
       const halfW = p.width * 0.5 * pBottom.scale;
-      const alpha = Phaser.Math.Clamp(
-        1.1 - pBottom.relZ / GAME_CONFIG.VISIBLE_DISTANCE,
-        0.1,
-        0.85
-      );
+      const alpha = Phaser.Math.Clamp(1.05 - relZ / GAME_CONFIG.VISIBLE_DISTANCE, 0.1, 0.78);
 
       this.worldGraphics.fillStyle(this.currentPillarColor, alpha);
-      this.worldGraphics.fillRect(
-        pBottom.x - halfW,
-        pTop.y,
-        halfW * 2,
-        pBottom.y - pTop.y
-      );
-
-      // Glowing pillar edge highlight
+      this.worldGraphics.fillRect(pBottom.x - halfW, pTop.y, halfW * 2, pBottom.y - pTop.y);
       this.worldGraphics.lineStyle(1.5, this.currentTrackEdge, alpha * 0.4);
-      this.worldGraphics.strokeRect(
-        pBottom.x - halfW,
-        pTop.y,
-        halfW * 2,
-        pBottom.y - pTop.y
-      );
+      this.worldGraphics.strokeRect(pBottom.x - halfW, pTop.y, halfW * 2, pBottom.y - pTop.y);
     }
 
-    // 3. Render Suspended Runway Segments (Furthest to Nearest for proper depth)
+    // 3. Render track segments furthest to nearest (with near-plane clip preventing giant yellow overflow bars)
     const visibleSegments = this.segments
-      .filter(
-        (s) =>
-          s.zEnd > this.camZ + 10 &&
-          s.zStart < this.camZ + GAME_CONFIG.VISIBLE_DISTANCE
-      )
+      .filter((s) => s.zEnd > this.camZ + NEAR_CLIP_REL_Z && s.zStart < this.camZ + GAME_CONFIG.VISIBLE_DISTANCE)
       .sort((a, b) => b.zStart - a.zStart);
 
+    const nearClipZ = this.camZ + NEAR_CLIP_REL_Z;
+
     for (const seg of visibleSegments) {
-      if (seg.isGap) continue; // Chasms are open air!
+      if (!seg.isGap) {
+        const halfW = seg.width * 0.5;
+        const subStep = 80;
+        const startZ = Math.max(seg.zStart, nearClipZ);
 
-      const halfW = seg.width * 0.5;
-      const subStep = 80;
+        for (let z = startZ; z < seg.zEnd; z += subStep) {
+          const nextZ = Math.min(z + subStep, seg.zEnd);
+          const p1L = this.project(-halfW, 0, z, screenW, screenH);
+          const p1R = this.project(halfW, 0, z, screenW, screenH);
+          const p2L = this.project(-halfW, 0, nextZ, screenW, screenH);
+          const p2R = this.project(halfW, 0, nextZ, screenW, screenH);
+          if (!p1L || !p1R || !p2L || !p2R) continue;
+          if (p1L.y > screenH + 30 && p2L.y > screenH + 30) continue;
 
-      for (let z = Math.max(seg.zStart, this.camZ + 12); z < seg.zEnd; z += subStep) {
-        const nextZ = Math.min(z + subStep, seg.zEnd);
+          const depthAlpha = Phaser.Math.Clamp(1.2 - p1L.relZ / GAME_CONFIG.VISIBLE_DISTANCE, 0.15, 1);
 
-        const p1L = this.project(-halfW, 0, z, screenW, screenH);
-        const p1R = this.project(halfW, 0, z, screenW, screenH);
-        const p2L = this.project(-halfW, 0, nextZ, screenW, screenH);
-        const p2R = this.project(halfW, 0, nextZ, screenW, screenH);
+          this.fillQuad(p1L, p1R, p2R, p2L, this.currentTrackColor, depthAlpha);
 
-        if (!p1L || !p1R || !p2L || !p2R) continue;
-
-        const depthAlpha = Phaser.Math.Clamp(
-          1.2 - p1L.relZ / GAME_CONFIG.VISIBLE_DISTANCE,
-          0.15,
-          1
-        );
-
-        // Track surface quad
-        this.fillQuad(p1L, p1R, p2R, p2L, this.currentTrackColor, depthAlpha);
-
-        // Bevel side edge thickness (depth extrusion)
-        const p1L_Down = this.project(-halfW, -22, z, screenW, screenH);
-        const p2L_Down = this.project(-halfW, -22, nextZ, screenW, screenH);
-        const p1R_Down = this.project(halfW, -22, z, screenW, screenH);
-        const p2R_Down = this.project(halfW, -22, nextZ, screenW, screenH);
-
-        if (p1L_Down && p2L_Down) {
-          this.fillQuad(p1L, p2L, p2L_Down, p1L_Down, 0x0a141b, depthAlpha * 0.8);
-        }
-        if (p1R_Down && p2R_Down) {
-          this.fillQuad(p1R, p2R, p2R_Down, p1R_Down, 0x0a141b, depthAlpha * 0.8);
-        }
-
-        // Glowing neon track edge lines
-        this.worldGraphics.lineStyle(2.5, this.currentTrackEdge, depthAlpha * 0.95);
-        this.worldGraphics.strokeLineShape(
-          new Phaser.Geom.Line(p1L.x, p1L.y, p2L.x, p2L.y)
-        );
-        this.worldGraphics.strokeLineShape(
-          new Phaser.Geom.Line(p1R.x, p1R.y, p2R.x, p2R.y)
-        );
-      }
-
-      // Render Chevron Booster Pads (>>>)
-      if (seg.hasBooster) {
-        const boosterZ = seg.zEnd - 120;
-        const bHalfW = seg.boosterHalfW;
-        const bP1 = this.project(seg.boosterX - bHalfW, 2, boosterZ, screenW, screenH);
-        const bP2 = this.project(seg.boosterX + bHalfW, 2, boosterZ, screenW, screenH);
-        const bP3 = this.project(seg.boosterX + bHalfW, 2, boosterZ + 80, screenW, screenH);
-        const bP4 = this.project(seg.boosterX - bHalfW, 2, boosterZ + 80, screenW, screenH);
-
-        if (bP1 && bP2 && bP3 && bP4) {
-          const boosterAlpha = Phaser.Math.Clamp(
-            1.25 - bP1.relZ / GAME_CONFIG.VISIBLE_DISTANCE,
-            0.2,
-            1
-          );
-
-          // Glowing booster base plate
-          this.fillQuad(bP1, bP2, bP3, bP4, 0x000000, boosterAlpha * 0.6);
-          this.worldGraphics.lineStyle(2, this.currentTheme.boosterColor, boosterAlpha);
-          this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP1.x, bP1.y, bP2.x, bP2.y));
-          this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP2.x, bP2.y, bP3.x, bP3.y));
-          this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP3.x, bP3.y, bP4.x, bP4.y));
-          this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP4.x, bP4.y, bP1.x, bP1.y));
-
-          // Draw 3 Forward Chevrons (>>>)
-          const chevronSpan = bHalfW * 0.7;
-          for (let c = 0; c < 3; c++) {
-            const cz = boosterZ + 15 + c * 24;
-            const cTip = this.project(seg.boosterX, 3, cz + 18, screenW, screenH);
-            const cL = this.project(seg.boosterX - chevronSpan, 3, cz, screenW, screenH);
-            const cR = this.project(seg.boosterX + chevronSpan, 3, cz, screenW, screenH);
-
-            if (cTip && cL && cR) {
-              this.worldGraphics.lineStyle(
-                4 * cTip.scale,
-                this.currentTheme.boosterColor,
-                boosterAlpha
-              );
-              this.worldGraphics.strokeLineShape(
-                new Phaser.Geom.Line(cL.x, cL.y, cTip.x, cTip.y)
-              );
-              this.worldGraphics.strokeLineShape(
-                new Phaser.Geom.Line(cR.x, cR.y, cTip.x, cTip.y)
-              );
+          // Subtle transverse speed rib every ~160z for unmistakable sense of velocity
+          if (Math.floor(z / 160) !== Math.floor(nextZ / 160)) {
+            const ribZ = Math.floor(nextZ / 160) * 160;
+            if (ribZ >= startZ && ribZ <= seg.zEnd) {
+              const rL = this.project(-halfW + 6, 0.5, ribZ, screenW, screenH);
+              const rR = this.project(halfW - 6, 0.5, ribZ, screenW, screenH);
+              if (rL && rR) {
+                this.worldGraphics.lineStyle(1.5, this.currentTrackEdge, depthAlpha * 0.22);
+                this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(rL.x, rL.y, rR.x, rR.y));
+              }
             }
           }
+
+          // Extruded 3D track thickness edges
+          const p1LD = this.project(-halfW, -20, z, screenW, screenH);
+          const p2LD = this.project(-halfW, -20, nextZ, screenW, screenH);
+          const p1RD = this.project(halfW, -20, z, screenW, screenH);
+          const p2RD = this.project(halfW, -20, nextZ, screenW, screenH);
+          if (p1LD && p2LD) this.fillQuad(p1L, p2L, p2LD, p1LD, 0x09131a, depthAlpha * 0.85);
+          if (p1RD && p2RD) this.fillQuad(p1R, p2R, p2RD, p1RD, 0x09131a, depthAlpha * 0.85);
+
+          const edgeColor = this.boostStreak >= FEVER_THRESHOLD ? 0xfacc15 : this.currentTrackEdge;
+          this.worldGraphics.lineStyle(2.5, edgeColor, depthAlpha * 0.95);
+          this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(p1L.x, p1L.y, p2L.x, p2L.y));
+          this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(p1R.x, p1R.y, p2R.x, p2R.y));
+        }
+
+        // Booster Pad & Golden Hyper Pad
+        if (seg.hasBooster) {
+          this.drawBoosterPad(seg.zEnd - 120, seg.boosterX, seg.boosterHalfW, this.currentTheme.boosterColor, screenW, screenH);
+        }
+        if (seg.hasBonusPad) {
+          this.drawBoosterPad(seg.zEnd - 120, seg.bonusPadX, 36, 0xfacc15, screenW, screenH);
+        }
+
+        // Track Obstacles (sorted far to near)
+        const sortedObs = [...seg.obstacles].sort((a, b) => b.z - a.z);
+        for (const obs of sortedObs) {
+          if (obs.z - this.camZ < NEAR_CLIP_REL_Z) continue;
+          this.drawObstacle(obs, screenW, screenH);
         }
       }
 
-      // Render Cyan Diamonds (💎)
+      // Diamonds (ground and aerial arcs!)
       for (const dia of seg.diamonds) {
-        if (dia.collected) continue;
-
-        const dProj = this.project(dia.x, 26, dia.z, screenW, screenH);
-        if (!dProj || dProj.relZ > GAME_CONFIG.VISIBLE_DISTANCE) continue;
-
-        const dSize = GAME_CONFIG.DIAMOND_SIZE * dProj.scale;
-        const diaAlpha = Phaser.Math.Clamp(
-          1.2 - dProj.relZ / GAME_CONFIG.VISIBLE_DISTANCE,
-          0.2,
-          1
-        );
-
-        // Draw glowing octahedron diamond
-        const rot = this.diamondRotation;
-        const dx1 = Math.cos(rot) * dSize;
-        const dy1 = Math.sin(rot) * dSize * 0.3;
-
-        this.fillPoly(
-          [
-            { x: dProj.x, y: dProj.y - dSize * 1.25 },
-            { x: dProj.x + dx1, y: dProj.y + dy1 },
-            { x: dProj.x, y: dProj.y + dSize * 1.25 },
-            { x: dProj.x - dx1, y: dProj.y - dy1 },
-          ],
-          0x00f0ff,
-          diaAlpha * 0.95
-        );
-
-        // Highlight facet
-        this.fillPoly(
-          [
-            { x: dProj.x, y: dProj.y - dSize * 1.25 },
-            { x: dProj.x + dx1 * 0.5, y: dProj.y + dy1 * 0.5 },
-            { x: dProj.x, y: dProj.y },
-          ],
-          0xffffff,
-          diaAlpha * 0.75
-        );
+        if (dia.collected || dia.z - this.camZ < NEAR_CLIP_REL_Z) continue;
+        this.drawDiamond(dia, screenW, screenH);
       }
     }
 
-    // 4. Render Shockwaves on track floor
+    // 4. Landing Target Reticle when airborne (huge 3D depth perception aid!)
+    if (this.isAirborne && this.jellyY > 6) {
+      const targetProj = this.project(this.jellyX, 1, this.jellyZ, screenW, screenH);
+      if (targetProj) {
+        const segUnder = this.segments.find((s) => this.jellyZ >= s.zStart && this.jellyZ <= s.zEnd);
+        const safe = Boolean(segUnder && !segUnder.isGap && Math.abs(this.jellyX) <= segUnder.width * 0.5 + 15);
+        const ringColor = safe ? 0x34d399 : 0xf43f5e;
+        const rSize = 26 * targetProj.scale;
+        this.worldGraphics.lineStyle(2.5, ringColor, 0.9);
+        this.worldGraphics.strokeEllipse(targetProj.x, targetProj.y, rSize * 2, rSize * 0.95);
+        this.worldGraphics.fillStyle(ringColor, 0.25);
+        this.worldGraphics.fillEllipse(targetProj.x, targetProj.y, rSize * 1.4, rSize * 0.65);
+      }
+    }
+
+    // 5. Shockwaves & Speed Particles
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       const sw = this.shockwaves[i];
-      sw.radius += dt * 140;
+      sw.radius += dt * 155;
       sw.alpha -= dt * 2.8;
-
       if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) {
         this.shockwaves.splice(i, 1);
         continue;
       }
-
       const pCenter = this.project(sw.x, 2, sw.z, screenW, screenH);
       if (pCenter) {
         const rx = sw.radius * pCenter.scale;
-        const ry = sw.radius * 0.45 * pCenter.scale;
         this.worldGraphics.lineStyle(2.5, sw.color, sw.alpha);
-        this.worldGraphics.strokeEllipse(pCenter.x, pCenter.y, rx * 2, ry * 2);
+        this.worldGraphics.strokeEllipse(pCenter.x, pCenter.y, rx * 2, rx * 0.9);
       }
     }
 
-    // 5. Render Speed Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.z += p.vz * dt;
-      p.alpha -= dt * 1.9;
-
-      if (p.alpha <= 0 || p.z < this.camZ + 10) {
+      p.alpha -= dt * 2.0;
+      if (p.alpha <= 0 || p.z < nearClipZ) {
         this.particles.splice(i, 1);
         continue;
       }
-
       const pProj = this.project(p.x, p.y, p.z, screenW, screenH);
       if (pProj) {
-        const radius = Math.max(1.5, (p.size || 4) * pProj.scale);
         this.worldGraphics.fillStyle(p.color, p.alpha);
-        this.worldGraphics.fillCircle(pProj.x, pProj.y, radius);
+        this.worldGraphics.fillCircle(pProj.x, pProj.y, Math.max(1.5, p.size * pProj.scale));
       }
     }
 
-    // 6. Render Jelly 3D Cube Character
+    // 6. Jelly Character Cube
     this.renderJellyCube(screenW, screenH);
 
-    // 7. Render Hyperspace Speed Lines during Boost
-    if (this.isBoosting || this.forwardSpeed > 680) {
+    // 7. Hyperspace Speed Lines during Boost / Fever / High Speed
+    if (this.isBoosting || this.boostStreak >= FEVER_THRESHOLD || this.forwardSpeed > 690) {
       this.renderSpeedLines(screenW, screenH);
     }
 
-    // 8. Render Floating Texts in World Space
+    // 8. World Floating Text Popups (actual rendered Phaser text from pool!)
+    this.hideAllPooledText();
+    let poolIdx = 0;
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.y += ft.vy * dt;
-      ft.alpha -= dt * 0.95;
-
+      ft.alpha -= dt * 1.05;
       if (ft.alpha <= 0) {
         this.floatingTexts.splice(i, 1);
         continue;
       }
-
-      const fProj = this.project(ft.x, ft.y, ft.z, screenW, screenH);
-      if (fProj) {
-        const fontSize = Math.max(12, Math.round(18 * fProj.scale * ft.scale));
-        // Use Phaser text rendering or Graphics for floating text
-        // We render a stylish bold banner box
-        const textW = ft.text.length * (fontSize * 0.65);
-        const textH = fontSize * 1.3;
-
-        this.uiGraphics.fillStyle(0x0c2531, ft.alpha * 0.75);
-        this.uiGraphics.fillRoundedRect(
-          fProj.x - textW * 0.5 - 8,
-          fProj.y - textH * 0.5 - 4,
-          textW + 16,
-          textH + 8,
-          8
-        );
-        this.uiGraphics.lineStyle(1.5, this.currentTheme.boosterColor, ft.alpha * 0.9);
-        this.uiGraphics.strokeRoundedRect(
-          fProj.x - textW * 0.5 - 8,
-          fProj.y - textH * 0.5 - 4,
-          textW + 16,
-          textH + 8,
-          8
-        );
+      if (poolIdx < this.textPool.length) {
+        const fProj = this.project(ft.x, ft.y, ft.z, screenW, screenH);
+        if (fProj) {
+          const txt = this.textPool[poolIdx++];
+          txt.setText(ft.text);
+          txt.setColor(ft.color);
+          txt.setPosition(fProj.x, fProj.y);
+          txt.setAlpha(Phaser.Math.Clamp(ft.alpha, 0, 1));
+          const fontPx = Phaser.Math.Clamp(Math.round(16 * fProj.scale * ft.scale), 13, 30);
+          txt.setFontSize(fontPx);
+          txt.setVisible(true);
+        }
       }
     }
 
-    // 9. Full Screen Flash on Milestones / Transitions
     if (this.screenFlashAlpha > 0) {
       this.uiGraphics.fillStyle(0xffffff, this.screenFlashAlpha);
       this.uiGraphics.fillRect(0, 0, screenW, screenH);
     }
   }
 
+  private drawBoosterPad(
+    boosterZ: number,
+    boosterX: number,
+    bHalfW: number,
+    padColor: number,
+    screenW: number,
+    screenH: number
+  ) {
+    if (boosterZ - this.camZ < NEAR_CLIP_REL_Z) return;
+    const bP1 = this.project(boosterX - bHalfW, 2, boosterZ, screenW, screenH);
+    const bP2 = this.project(boosterX + bHalfW, 2, boosterZ, screenW, screenH);
+    const bP3 = this.project(boosterX + bHalfW, 2, boosterZ + 80, screenW, screenH);
+    const bP4 = this.project(boosterX - bHalfW, 2, boosterZ + 80, screenW, screenH);
+    if (!bP1 || !bP2 || !bP3 || !bP4) return;
+
+    const alpha = Phaser.Math.Clamp(1.25 - bP1.relZ / GAME_CONFIG.VISIBLE_DISTANCE, 0.2, 1);
+    this.fillQuad(bP1, bP2, bP3, bP4, 0x051018, alpha * 0.72);
+    this.worldGraphics.lineStyle(2.2, padColor, alpha);
+    this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP1.x, bP1.y, bP2.x, bP2.y));
+    this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP2.x, bP2.y, bP3.x, bP3.y));
+    this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP3.x, bP3.y, bP4.x, bP4.y));
+    this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(bP4.x, bP4.y, bP1.x, bP1.y));
+
+    const span = bHalfW * 0.72;
+    for (let c = 0; c < 3; c++) {
+      const cz = boosterZ + 14 + c * 24;
+      const cTip = this.project(boosterX, 3, cz + 18, screenW, screenH);
+      const cL = this.project(boosterX - span, 3, cz, screenW, screenH);
+      const cR = this.project(boosterX + span, 3, cz, screenW, screenH);
+      if (cTip && cL && cR) {
+        this.worldGraphics.lineStyle(3.8 * cTip.scale, padColor, alpha);
+        this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(cL.x, cL.y, cTip.x, cTip.y));
+        this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(cR.x, cR.y, cTip.x, cTip.y));
+      }
+    }
+  }
+
+  private drawObstacle(obs: Obstacle, screenW: number, screenH: number) {
+    const hw = obs.width * 0.5;
+    const hz = 16;
+    const fBL = this.project(obs.x - hw, 0, obs.z - hz, screenW, screenH);
+    const fBR = this.project(obs.x + hw, 0, obs.z - hz, screenW, screenH);
+    const fTL = this.project(obs.x - hw, obs.height, obs.z - hz, screenW, screenH);
+    const fTR = this.project(obs.x + hw, obs.height, obs.z - hz, screenW, screenH);
+    const bTL = this.project(obs.x - hw, obs.height, obs.z + hz, screenW, screenH);
+    const bTR = this.project(obs.x + hw, obs.height, obs.z + hz, screenW, screenH);
+    if (!fBL || !fBR || !fTL || !fTR || !bTL || !bTR) return;
+
+    const alpha = Phaser.Math.Clamp(1.2 - fBL.relZ / GAME_CONFIG.VISIBLE_DISTANCE, 0.25, 1);
+
+    if (obs.kind === 'barrier') {
+      // Glowing jumpable Neon Laser Hurdle with stanchions & white laser tube
+      this.fillQuad(fBL, fBR, fTR, fTL, 0xff2e7e, alpha * 0.48);
+      this.fillQuad(fTL, fTR, bTR, bTL, 0xff7eb3, alpha * 0.85);
+      this.worldGraphics.lineStyle(2.5, 0xffa6cb, alpha);
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fTL.x, fTL.y, fTR.x, fTR.y));
+      this.worldGraphics.lineStyle(2, 0xff2e7e, alpha);
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fBL.x, fBL.y, fTL.x, fTL.y));
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fBR.x, fBR.y, fTR.x, fTR.y));
+    } else {
+      // Tall glowing crimson/orange Hazard Monolith (Block or Mover)
+      const rimColor = obs.kind === 'mover' ? 0xfbbf24 : 0xff3b6b;
+      const bodyColor = obs.kind === 'mover' ? 0x451a03 : 0x2a0818;
+      const topColor = obs.kind === 'mover' ? 0xf59e0b : 0xf43f5e;
+
+      this.fillQuad(fTL, fTR, bTR, bTL, topColor, alpha * 0.9);
+      this.fillQuad(fBL, fBR, fTR, fTL, bodyColor, alpha * 0.95);
+
+      this.worldGraphics.lineStyle(2.5, rimColor, alpha);
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fBL.x, fBL.y, fTL.x, fTL.y));
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fBR.x, fBR.y, fTR.x, fTR.y));
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fTL.x, fTL.y, fTR.x, fTR.y));
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fBL.x, fBL.y, fBR.x, fBR.y));
+
+      // Diagonal warning chevron X on front face for unmistakable hazard readability
+      this.worldGraphics.lineStyle(2, rimColor, alpha * 0.65);
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fBL.x, fBL.y, fTR.x, fTR.y));
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(fBR.x, fBR.y, fTL.x, fTL.y));
+    }
+  }
+
+  private drawDiamond(dia: DiamondItem, screenW: number, screenH: number) {
+    const dProj = this.project(dia.x, dia.y, dia.z, screenW, screenH);
+    if (!dProj || dProj.relZ > GAME_CONFIG.VISIBLE_DISTANCE) return;
+
+    const dSize = GAME_CONFIG.DIAMOND_SIZE * dProj.scale;
+    const alpha = Phaser.Math.Clamp(1.2 - dProj.relZ / GAME_CONFIG.VISIBLE_DISTANCE, 0.2, 1);
+    const dx1 = Math.cos(this.diamondRotation) * dSize;
+    const dy1 = Math.sin(this.diamondRotation) * dSize * 0.3;
+
+    const mainTint = this.boostStreak >= FEVER_THRESHOLD ? 0xfacc15 : 0x00f0ff;
+    this.fillPoly(
+      [
+        { x: dProj.x, y: dProj.y - dSize * 1.25 },
+        { x: dProj.x + dx1, y: dProj.y + dy1 },
+        { x: dProj.x, y: dProj.y + dSize * 1.25 },
+        { x: dProj.x - dx1, y: dProj.y - dy1 },
+      ],
+      mainTint,
+      alpha * 0.95
+    );
+    this.fillPoly(
+      [
+        { x: dProj.x, y: dProj.y - dSize * 1.25 },
+        { x: dProj.x + dx1 * 0.5, y: dProj.y + dy1 * 0.5 },
+        { x: dProj.x, y: dProj.y },
+      ],
+      0xffffff,
+      alpha * 0.78
+    );
+  }
+
   private renderSpeedLines(screenW: number, screenH: number) {
-    const horizonY = screenH * GAME_CONFIG.HORIZON_Y_RATIO;
     const centerX = screenW * 0.5;
-    const centerY = horizonY;
+    const centerY = screenH * GAME_CONFIG.HORIZON_Y_RATIO;
+    const lineColor = this.boostStreak >= FEVER_THRESHOLD ? 0xfacc15 : this.currentTheme.boosterColor;
+    this.uiGraphics.lineStyle(2, lineColor, 0.42);
 
-    this.uiGraphics.lineStyle(2, this.currentTheme.boosterColor, 0.45);
-    const numLines = 20;
-
+    const numLines = 22;
     for (let i = 0; i < numLines; i++) {
-      const angle = (i / numLines) * Math.PI * 2 + (this.jellyZ * 0.005);
+      const angle = (i / numLines) * Math.PI * 2 + this.jellyZ * 0.005;
       const startDist = 80 + (i % 5) * 30;
-      const endDist = startDist + 180 + (i % 3) * 60;
-
-      const x1 = centerX + Math.cos(angle) * startDist;
-      const y1 = centerY + Math.sin(angle) * startDist * 0.6;
-      const x2 = centerX + Math.cos(angle) * endDist;
-      const y2 = centerY + Math.sin(angle) * endDist * 0.6;
-
-      this.uiGraphics.strokeLineShape(new Phaser.Geom.Line(x1, y1, x2, y2));
+      const endDist = startDist + 185 + (i % 3) * 60;
+      this.uiGraphics.strokeLineShape(
+        new Phaser.Geom.Line(
+          centerX + Math.cos(angle) * startDist,
+          centerY + Math.sin(angle) * startDist * 0.6,
+          centerX + Math.cos(angle) * endDist,
+          centerY + Math.sin(angle) * endDist * 0.6
+        )
+      );
     }
   }
 
   private renderJellyCube(screenW: number, screenH: number) {
     const s = GAME_CONFIG.JELLY_SIZE;
     const halfS = s * 0.5;
-
-    // Apply squash and stretch
     const curW = halfS * this.squashFactor;
     const curH = s * this.stretchFactor;
 
-    // 1. Jelly Shadow on ground (only if not fallen way below)
     if (this.jellyY >= -40) {
       const shadowProj = this.project(this.jellyX, 1, this.jellyZ, screenW, screenH);
       if (shadowProj) {
         const shadowScale = Math.max(0.25, 1 - Math.max(0, this.jellyY) / 260);
-        const shadowW = curW * 2.2 * shadowProj.scale * shadowScale;
-        const shadowH = curW * 1.2 * shadowProj.scale * shadowScale;
-
-        this.worldGraphics.fillStyle(0x000000, 0.4 * shadowScale);
+        this.worldGraphics.fillStyle(0x000000, 0.42 * shadowScale);
         this.worldGraphics.fillEllipse(
           shadowProj.x,
           shadowProj.y,
-          shadowW,
-          shadowH
+          curW * 2.2 * shadowProj.scale * shadowScale,
+          curW * 1.15 * shadowProj.scale * shadowScale
         );
       }
     }
 
-    // 2. 3D Cube Corners with dynamic banking tilt
     const bankTilt = Phaser.Math.Clamp((this.jellyTargetX - this.jellyX) * 0.06, -5, 5);
-    const pFrontBottomL = this.project(this.jellyX - curW, this.jellyY - bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
-    const pFrontBottomR = this.project(this.jellyX + curW, this.jellyY + bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
-    const pFrontTopL = this.project(this.jellyX - curW, this.jellyY + curH - bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
-    const pFrontTopR = this.project(this.jellyX + curW, this.jellyY + curH + bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
+    const pFBL = this.project(this.jellyX - curW, this.jellyY - bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
+    const pFBR = this.project(this.jellyX + curW, this.jellyY + bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
+    const pFTL = this.project(this.jellyX - curW, this.jellyY + curH - bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
+    const pFTR = this.project(this.jellyX + curW, this.jellyY + curH + bankTilt * 0.4, this.jellyZ - halfS, screenW, screenH);
+    const pBTL = this.project(this.jellyX - curW, this.jellyY + curH - bankTilt * 0.4, this.jellyZ + halfS, screenW, screenH);
+    const pBTR = this.project(this.jellyX + curW, this.jellyY + curH + bankTilt * 0.4, this.jellyZ + halfS, screenW, screenH);
+    if (!pFBL || !pFBR || !pFTL || !pFTR || !pBTL || !pBTR) return;
 
-    const pBackTopL = this.project(this.jellyX - curW, this.jellyY + curH - bankTilt * 0.4, this.jellyZ + halfS, screenW, screenH);
-    const pBackTopR = this.project(this.jellyX + curW, this.jellyY + curH + bankTilt * 0.4, this.jellyZ + halfS, screenW, screenH);
-
-    if (!pFrontBottomL || !pFrontBottomR || !pFrontTopL || !pFrontTopR || !pBackTopL || !pBackTopR) {
-      return;
-    }
-
-    // Determine colors
     let mainColor: number = this.selectedSkin.color;
     let topColor: number = this.selectedSkin.topColor;
     let sideColor: number = this.selectedSkin.sideColor;
-
     if (this.selectedSkin.id === 'rainbow-cube') {
       const c = Phaser.Display.Color.HSLToColor(this.rainbowHue / 360, 0.85, 0.6);
       mainColor = c.color;
@@ -1434,85 +1813,43 @@ export class GameScene extends Phaser.Scene {
       sideColor = c.color;
     }
 
-    // Top Face
-    this.fillQuad(pFrontTopL, pFrontTopR, pBackTopR, pBackTopL, topColor, 0.95);
-
-    // Front Face
-    this.fillQuad(pFrontBottomL, pFrontBottomR, pFrontTopR, pFrontTopL, mainColor, 1);
-
-    // Right / Left Side Faces depending on camera angle
-    if (this.camX < this.jellyX) {
-      const pBackBottomL = this.project(this.jellyX - curW, this.jellyY, this.jellyZ + halfS, screenW, screenH);
-      if (pBackBottomL) {
-        this.fillQuad(pFrontBottomL, pBackBottomL, pBackTopL, pFrontTopL, sideColor, 0.95);
-      }
-    } else {
-      const pBackBottomR = this.project(this.jellyX + curW, this.jellyY, this.jellyZ + halfS, screenW, screenH);
-      if (pBackBottomR) {
-        this.fillQuad(pFrontBottomR, pBackBottomR, pBackTopR, pFrontTopR, sideColor, 0.95);
-      }
+    if (this.boostStreak >= FEVER_THRESHOLD && !this.isDead) {
+      const auraCenterX = (pFTL.x + pFBR.x) * 0.5;
+      const auraCenterY = (pFTL.y + pFBR.y) * 0.5;
+      this.worldGraphics.lineStyle(3, 0xfacc15, 0.65);
+      this.worldGraphics.strokeCircle(auraCenterX, auraCenterY, (pFBR.x - pFBL.x) * 0.72);
     }
 
-    // Front Face: Expressive Cyclops Eye
-    const faceCenterX = (pFrontTopL.x + pFrontBottomR.x) * 0.5;
-    const faceCenterY = (pFrontTopL.y + pFrontBottomR.y) * 0.5;
-    const eyeScale = (pFrontBottomR.x - pFrontBottomL.x) * 0.2;
+    this.fillQuad(pFTL, pFTR, pBTR, pBTL, topColor, 0.95);
+    this.fillQuad(pFBL, pFBR, pFTR, pFTL, mainColor, 1);
+
+    if (this.camX < this.jellyX) {
+      const pBBL = this.project(this.jellyX - curW, this.jellyY, this.jellyZ + halfS, screenW, screenH);
+      if (pBBL) this.fillQuad(pFBL, pBBL, pBTL, pFTL, sideColor, 0.95);
+    } else {
+      const pBBR = this.project(this.jellyX + curW, this.jellyY, this.jellyZ + halfS, screenW, screenH);
+      if (pBBR) this.fillQuad(pFBR, pBBR, pBTR, pFTR, sideColor, 0.95);
+    }
+
+    const faceCenterX = (pFTL.x + pFBR.x) * 0.5;
+    const faceCenterY = (pFTL.y + pFBR.y) * 0.5;
+    const eyeScale = (pFBR.x - pFBL.x) * 0.2;
 
     if (!this.isDead) {
-      // Dynamic Eye Tracking: pupil looks in the steering direction
-      const steerDelta = Phaser.Math.Clamp(
-        (this.jellyTargetX - this.jellyX) * 0.08,
-        -eyeScale * 0.4,
-        eyeScale * 0.4
-      );
-
-      // Eye White sclera
+      const steerDelta = Phaser.Math.Clamp((this.jellyTargetX - this.jellyX) * 0.08, -eyeScale * 0.4, eyeScale * 0.4);
       this.worldGraphics.fillStyle(0xffffff, 1);
       this.worldGraphics.fillCircle(faceCenterX, faceCenterY - eyeScale * 0.25, eyeScale);
-
-      // Dark pupil with state-dependent dilation
       const pupilScale = this.isAirborne ? 0.7 : 0.55;
       this.worldGraphics.fillStyle(this.selectedSkin.eyeColor, 1);
-      this.worldGraphics.fillCircle(
-        faceCenterX + steerDelta,
-        faceCenterY - eyeScale * 0.25,
-        eyeScale * pupilScale
-      );
-
-      // Specular highlight sparkle
+      this.worldGraphics.fillCircle(faceCenterX + steerDelta, faceCenterY - eyeScale * 0.25, eyeScale * pupilScale);
       this.worldGraphics.fillStyle(0xffffff, 0.95);
-      this.worldGraphics.fillCircle(
-        faceCenterX + steerDelta - eyeScale * 0.2,
-        faceCenterY - eyeScale * 0.45,
-        eyeScale * 0.22
-      );
+      this.worldGraphics.fillCircle(faceCenterX + steerDelta - eyeScale * 0.2, faceCenterY - eyeScale * 0.45, eyeScale * 0.22);
     } else {
-      // Dead / Sad droopy eyes on game over
       this.worldGraphics.lineStyle(3, this.selectedSkin.eyeColor, 1);
-      this.worldGraphics.strokeLineShape(
-        new Phaser.Geom.Line(
-          faceCenterX - eyeScale,
-          faceCenterY,
-          faceCenterX - eyeScale * 0.2,
-          faceCenterY + eyeScale * 0.5
-        )
-      );
-      this.worldGraphics.strokeLineShape(
-        new Phaser.Geom.Line(
-          faceCenterX + eyeScale,
-          faceCenterY,
-          faceCenterX + eyeScale * 0.2,
-          faceCenterY + eyeScale * 0.5
-        )
-      );
-
-      // Tear droplet
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(faceCenterX - eyeScale, faceCenterY, faceCenterX - eyeScale * 0.2, faceCenterY + eyeScale * 0.5));
+      this.worldGraphics.strokeLineShape(new Phaser.Geom.Line(faceCenterX + eyeScale, faceCenterY, faceCenterX + eyeScale * 0.2, faceCenterY + eyeScale * 0.5));
       this.worldGraphics.fillStyle(0x00f0ff, 0.85);
-      this.worldGraphics.fillCircle(
-        faceCenterX + eyeScale * 0.6,
-        faceCenterY + eyeScale * 0.8,
-        eyeScale * 0.25
-      );
+      this.worldGraphics.fillCircle(faceCenterX + eyeScale * 0.6, faceCenterY + eyeScale * 0.8, eyeScale * 0.25);
     }
   }
 }

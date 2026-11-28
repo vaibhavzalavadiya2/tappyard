@@ -40,7 +40,7 @@ export default function PauseOverlay({
             <span className="text-sm text-cyan-300 ml-1">m</span>
           </div>
           <p className="text-[10px] text-slate-300 mt-1 max-w-[220px] mx-auto leading-tight">
-            Drag to steer the jelly cube. Collect diamonds and hit booster pads to leap the chasms.
+            Drag or A/D to steer • Tap or Space to Jump • S / Down to Slam • Hit speed pads & dodge blocks.
           </p>
         </div>
 

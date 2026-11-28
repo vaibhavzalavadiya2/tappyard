@@ -14,10 +14,15 @@ import GameHUD from './GameHUD';
 import PauseOverlay from './PauseOverlay';
 import GameOverOverlay from './GameOverOverlay';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
+import { addRecentGameId } from '@/lib/highScores';
 
-type GameState = 'menu' | 'playing' | 'paused' | 'gameOver';
+export type GameState = 'menu' | 'playing' | 'paused' | 'gameOver';
 
-export default function GameContainer() {
+interface GameContainerProps {
+  onGameStateChange?: (state: GameState) => void;
+}
+
+export default function GameContainer({ onGameStateChange }: GameContainerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
 
@@ -27,12 +32,26 @@ export default function GameContainer() {
   const [diamonds, setDiamonds] = useState(0);
   const [totalDiamonds, setTotalDiamonds] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [closeCalls, setCloseCalls] = useState(0);
+  const [deathReason, setDeathReason] = useState('Fell into Chasm');
   const [isBoosting, setIsBoosting] = useState(false);
+  const [isFever, setIsFever] = useState(false);
+  const [feverProgress, setFeverProgress] = useState(0);
+  const [speedMultiplier, setSpeedMultiplier] = useState(1.0);
   const [theme, setTheme] = useState('Teal Canyon');
   const [isNewRecord, setIsNewRecord] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [progress, setProgress] = useState<GameProgress | null>(null);
   const [openShopOnMenu, setOpenShopOnMenu] = useState(false);
+
+  const updateGameState = useCallback(
+    (next: GameState) => {
+      setGameState(next);
+      onGameStateChange?.(next);
+    },
+    [onGameStateChange]
+  );
 
   // Load progress on mount & refresh on cloud sync
   useEffect(() => {
@@ -76,14 +95,20 @@ export default function GameContainer() {
     const unsub = eventBridge.onGameEvent((event: GameEvent) => {
       switch (event.type) {
         case 'ready':
-          setGameState('menu');
+          updateGameState('menu');
           break;
         case 'gameStart':
-          setGameState('playing');
+          addRecentGameId('jelly-bounce');
+          updateGameState('playing');
           setDistance(0);
           setDiamonds(0);
           setStreak(0);
+          setBestStreak(0);
+          setCloseCalls(0);
           setIsBoosting(false);
+          setIsFever(false);
+          setFeverProgress(0);
+          setSpeedMultiplier(1.0);
           break;
         case 'score':
           setDistance(event.distance);
@@ -91,21 +116,27 @@ export default function GameContainer() {
           setStreak(event.streak);
           setTheme(event.theme);
           setIsBoosting(event.isBoosting);
+          setIsFever(event.isFever);
+          setFeverProgress(event.feverProgress);
+          setSpeedMultiplier(event.speedMultiplier);
           break;
         case 'diamond':
           setTotalDiamonds(event.totalDiamonds);
           break;
         case 'pause':
-          setGameState('paused');
+          updateGameState('paused');
           break;
         case 'resume':
-          setGameState('playing');
+          updateGameState('playing');
           break;
         case 'gameOver':
-          setGameState('gameOver');
+          updateGameState('gameOver');
           setDistance(event.distance);
           setBestDistance(event.bestDistance);
           setTotalDiamonds(event.totalDiamonds);
+          setBestStreak(event.bestStreak);
+          setCloseCalls(event.closeCalls);
+          setDeathReason(event.deathReason);
           setIsNewRecord(event.isNewRecord);
           setProgress(loadProgress());
           break;
@@ -113,7 +144,7 @@ export default function GameContainer() {
     });
 
     return unsub;
-  }, []);
+  }, [updateGameState]);
 
   const handlePlay = useCallback(() => {
     audioManager.init();
@@ -164,9 +195,9 @@ export default function GameContainer() {
 
   const handleOpenShopFromGameOver = useCallback(() => {
     setOpenShopOnMenu(true);
-    setGameState('menu');
+    updateGameState('menu');
     eventBridge.emitUICommand({ type: 'restartGame' });
-  }, []);
+  }, [updateGameState]);
 
   const handleCloseShop = useCallback(() => {
     setOpenShopOnMenu(false);
@@ -207,6 +238,9 @@ export default function GameContainer() {
           totalDiamonds={totalDiamonds}
           streak={streak}
           isBoosting={isBoosting}
+          isFever={isFever}
+          feverProgress={feverProgress}
+          speedMultiplier={speedMultiplier}
           theme={theme}
           onPause={handlePause}
         />
@@ -228,7 +262,9 @@ export default function GameContainer() {
           bestDistance={bestDistance}
           diamondsCollected={diamonds}
           totalDiamonds={totalDiamonds}
-          streak={streak}
+          streak={bestStreak}
+          closeCalls={closeCalls}
+          deathReason={deathReason}
           isNewRecord={isNewRecord}
           isMuted={isMuted}
           selectedSkin={progress?.selectedSkin}

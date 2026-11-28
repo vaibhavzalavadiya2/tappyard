@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Gem, Trophy, Zap, Pause } from 'lucide-react';
+import { Gem, Trophy, Zap, Pause, Flame } from 'lucide-react';
 
 interface GameHUDProps {
   distance: number;
@@ -10,6 +10,9 @@ interface GameHUDProps {
   totalDiamonds: number;
   streak: number;
   isBoosting: boolean;
+  isFever: boolean;
+  feverProgress: number;
+  speedMultiplier: number;
   theme: string;
   onPause: () => void;
 }
@@ -20,6 +23,9 @@ export default function GameHUD({
   totalDiamonds,
   streak,
   isBoosting,
+  isFever,
+  feverProgress,
+  speedMultiplier,
   theme,
   onPause,
 }: GameHUDProps) {
@@ -28,9 +34,9 @@ export default function GameHUD({
   const [milestoneToast, setMilestoneToast] = useState<string | null>(null);
   const [lastMilestone, setLastMilestone] = useState(0);
 
-  // Auto-hide tutorial once distance starts increasing
+  // Auto-hide tutorial once past warmup hazards
   useEffect(() => {
-    if (distance > 30 && showTutorial) {
+    if (distance > 55 && showTutorial) {
       setShowTutorial(false);
     }
   }, [distance, showTutorial]);
@@ -84,23 +90,36 @@ export default function GameHUD({
             </span>
           </div>
 
-          {/* Underline bar with indicator */}
-          <div className="flex items-center gap-1 mt-1">
-            <div className="w-8 h-1 rounded-full bg-cyan-400/80" />
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <div className="w-8 h-1 rounded-full bg-cyan-400/80" />
+          {/* Fever charge progress bar */}
+          <div className="w-24 sm:w-28 h-1.5 rounded-full bg-slate-900/80 border border-cyan-500/30 overflow-hidden mt-1.5">
+            <div
+              className={`h-full transition-all duration-200 ${
+                isFever
+                  ? 'bg-gradient-to-r from-amber-300 via-yellow-400 to-pink-500'
+                  : 'bg-gradient-to-r from-cyan-400 to-emerald-400'
+              }`}
+              style={{ width: `${Math.round(feverProgress * 100)}%` }}
+            />
           </div>
 
-          {/* Current Canyon Theme badge */}
-          <span className="text-[10px] font-bold text-slate-300/80 uppercase tracking-widest mt-1">
-            {theme}
+          {/* Current Canyon Theme & Live Speed Multiplier */}
+          <span className="text-[10px] font-bold text-slate-300/85 uppercase tracking-widest mt-1">
+            {theme} • <span className="text-cyan-300">{speedMultiplier.toFixed(1)}x</span>
           </span>
 
-          {/* Active Booster Streak with dopamine flair */}
-          {isBoosting && (
-            <div className="mt-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400 text-white font-black text-xs shadow-xl shadow-pink-500/30 animate-bounce-in border border-white/60 flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 fill-white" />
-              <span>BOOST {streak > 1 ? `x${streak}` : ''}!</span>
+          {/* Active Fever or Booster Streak with dopamine flair */}
+          {(isFever || isBoosting) && (
+            <div
+              className={`mt-1.5 px-3.5 py-1 rounded-full text-white font-black text-xs shadow-xl animate-bounce-in border border-white/60 flex items-center gap-1.5 ${
+                isFever
+                  ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 shadow-amber-500/35'
+                  : 'bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400 shadow-pink-500/30'
+              }`}
+            >
+              {isFever ? <Flame className="w-3.5 h-3.5 fill-white" /> : <Zap className="w-3.5 h-3.5 fill-white" />}
+              <span>
+                {isFever ? `FEVER MAGNET x${streak} (2x 💎)` : `BOOST ${streak > 1 ? `x${streak}` : ''}!`}
+              </span>
             </div>
           )}
         </div>
@@ -137,12 +156,12 @@ export default function GameHUD({
         </div>
       )}
 
-      {/* Floating Beginner Steering Tutorial Prompt */}
-      {showTutorial && distance < 25 && (
-        <div className="flex justify-center mt-8 sm:mt-12">
-          <div className="px-4 py-2 rounded-full bg-[#081720]/80 backdrop-blur-md border border-cyan-400/30 text-cyan-200 text-xs font-semibold animate-pulse shadow-lg flex items-center gap-2">
-            <span>⇄</span>
-            <span>Slide thumb or mouse to steer jelly</span>
+      {/* Floating Beginner Steering + Jump Prompt */}
+      {showTutorial && distance < 55 && (
+        <div className="flex justify-center mt-6 sm:mt-10">
+          <div className="px-4 py-2 rounded-full bg-[#081720]/85 backdrop-blur-md border border-cyan-400/35 text-cyan-200 text-[11px] sm:text-xs font-semibold animate-pulse shadow-lg flex items-center gap-2">
+            <span className="sm:hidden">Slide to steer • Tap to Jump</span>
+            <span className="hidden sm:inline">Drag or A/D to steer • Space / Tap to Jump • S to Slam</span>
           </div>
         </div>
       )}

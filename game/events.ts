@@ -7,6 +7,9 @@ export type GameEvent =
       streak: number;
       theme: string;
       isBoosting: boolean;
+      isFever: boolean;
+      feverProgress: number;
+      speedMultiplier: number;
     }
   | {
       type: 'gameOver';
@@ -14,6 +17,9 @@ export type GameEvent =
       bestDistance: number;
       diamondsCollected: number;
       totalDiamonds: number;
+      bestStreak: number;
+      closeCalls: number;
+      deathReason: string;
       isNewRecord: boolean;
       newUnlocks: string[];
     }

@@ -120,18 +120,18 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     canonicalUrl: 'https://tappyard.com/games/jelly-bounce',
     introHeading: 'A free 3D endless runner you can play in your browser',
     introText:
-      'Step into fast-paced running games action with Jump Jelly Jump!, a free 3D endless runner playable directly in your browser. Drag to steer your jelly cube along floating neon tracks, collect cyan diamonds, and hit booster chevron pads to launch across wide chasms across four unique environmental zones.',
+      'Step into fast-paced arcade runner action with Jump Jelly Jump!, a free 3D endless runner playable directly in your browser. Steer left and right, jump over glowing neon hurdles, slam back down onto booster chevron pads, rack up close-call combos, and trigger diamond-magnet Fever Mode across four scenic zones.',
     howToPlay:
-      'Steer your forward-running jelly cube across suspended floating runways. As you sprint forward, chasms appear ahead. Hit the glowing booster chevron pads located along the track to leap over the void and reach the next platform. Collect cyan diamonds along the way to unlock new colorful jelly character skins.',
+      'Guide your forward-sprinting jelly cube along suspended neon runways. Steer around tall hazard blocks, tap or press Space to vault low neon hurdles, swipe down or press S to fast-slam mid-air, and hit glowing chevron booster pads to soar across deep canyon chasms. Chaining pads, clean hurdles, and close calls triggers Fever Mode with magnetized double diamonds.',
     controls: {
-      touch: 'Drag your finger horizontally across the screen to steer the jelly cube left and right.',
-      keyboardMouse: 'Move your mouse or hold the left mouse button while dragging horizontally to steer.',
+      touch: 'Slide your finger horizontally to steer, quick tap anywhere to jump, and flick down mid-air to fast-slam.',
+      keyboardMouse: 'Use A/D or Left/Right Arrows (or click-and-drag) to steer, Space / W / Up Arrow (or click) to jump, and S / Down Arrow to fast-slam.',
     },
     tips: [
-      'Line up your jelly cube with chevron pads early before you reach the edge of the chasm.',
-      'Avoid oversteering near track boundaries; crossing the outer edge bumper causes your cube to plummet.',
-      'Watch for dynamic environmental shifts: Teal Canyon (0m), Golden Desert (400m), Crimson Gorge (900m), and Cyber Horizon (1500m).',
-      'Collect every cyan diamond to unlock premium character skins like Cyan Drop, Emerald Mint, and Rainbow Aura in the menu shop.',
+      'Aim for the dead center of glowing chevron booster pads to earn +2 Perfect Boost diamonds and higher aerial diamond arcs.',
+      'Hop over low neon hurdles with Space or a quick tap for +1 Clean Hurdle bonus, or skim closely past hazard blocks for +2 Close Call diamonds.',
+      'Chain 4 boosts or obstacle clears to activate Fever Magnet Mode — nearby diamonds pull automatically to your cube for 2x payouts.',
+      'Press S, Down Arrow, or swipe down mid-air to fast-slam onto tracks or booster pads for explosive shockwave bounces and clutch saves.',
     ],
     supportingPageLink: {
       href: '/games-like/3d-runner-games',
@@ -140,19 +140,19 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     },
     faqs: [
       {
-        question: 'How do I steer the jelly cube?',
+        question: 'How do I steer, jump, and slam the jelly cube?',
         answer:
-          'Drag horizontally anywhere on your touch screen or click and drag your mouse. The jelly cube responds smoothly to lateral steering with magnetic track boundaries.',
+          'Steer using A/D, Left/Right Arrows, or horizontal drag. Jump anytime over neon barriers or clutch gap lips with Space, Up Arrow, W, or a quick tap. Press S, Down Arrow, or flick down mid-air to slam straight back down.',
       },
       {
-        question: 'What are booster pads and chasms?',
+        question: 'What are booster pads, close calls, and Fever Mode?',
         answer:
-          'Booster pads are glowing chevron pads on the runway that give your jelly cube a powerful forward and upward jump impulse, launching you safely across endless chasms.',
+          'Booster chevron pads launch you over wide canyon chasms — hitting the center gives a Perfect Boost (+2 diamonds). Skimming near hazards awards Close Call diamonds, and a 4x streak triggers Fever Mode with magnetized 2x diamonds.',
       },
       {
         question: 'What are diamonds used for in Jump Jelly Jump!?',
         answer:
-          'Cyan diamonds are collectibles that save to your universal wallet, allowing you to unlock 5 custom character skins (Bubblegum, Cyan Drop, Lemon Cube, Grape Candy, Emerald Mint, and Rainbow Aura) and powerups across all TAPPYARD games.',
+          'Cyan diamonds save straight to your universal TAPPYARD wallet, unlocking 8 custom character skins (Bubblegum, Cyan Drop, Lemon Cube, Grape Candy, Emerald Mint, Rainbow Aura, Golden Comet, and Void Phantom) and powerups across site games.',
       },
       {
         question: 'Can I play Jump Jelly Jump! on mobile phones and tablets?',

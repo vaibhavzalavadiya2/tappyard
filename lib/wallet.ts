@@ -3,7 +3,7 @@
 
 import { loadProgress, saveProgress } from '@/game/progress';
 import { showToast } from '@/lib/toast';
-import { notifyLocalDataChanged } from '@/lib/syncEvents';
+import { DATA_CHANGED_EVENT, PROFILE_SYNCED_EVENT, notifyLocalDataChanged } from '@/lib/syncEvents';
 
 type WalletListener = (diamonds: number) => void;
 const listeners = new Set<WalletListener>();
@@ -120,8 +120,22 @@ export function subscribeWallet(listener: WalletListener): () => void {
   if (typeof window !== 'undefined') {
     listener(getWalletDiamonds());
   }
+
+  const handleExternalChange = () => {
+    listener(getWalletDiamonds());
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener(DATA_CHANGED_EVENT, handleExternalChange);
+    window.addEventListener(PROFILE_SYNCED_EVENT, handleExternalChange);
+  }
+
   return () => {
     listeners.delete(listener);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleExternalChange);
+      window.removeEventListener(PROFILE_SYNCED_EVENT, handleExternalChange);
+    }
   };
 }
 

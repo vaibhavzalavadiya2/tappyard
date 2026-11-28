@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { Gem, Zap } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import CupcakeIllustration from '@/components/games/Cupcake2048/CupcakeIllustration';
 
 interface GameThumbnailProps {
@@ -148,144 +148,816 @@ export default function GameThumbnail({
 
   if (id === 'jelly-bounce') {
     return (
-      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-b from-[#081720] via-[#0d2836] to-[#081720] ${className}`}>
-        {particleLayer}
+      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-b from-[#04111c] via-[#0a2736] to-[#04121b] ${className}`}>
+        {/* Full-bleed neon skyline & grid horizon */}
+        <svg
+          viewBox="0 0 320 240"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-jb-sky`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#04101a" />
+              <stop offset="52%" stopColor="#0a293a" />
+              <stop offset="100%" stopColor="#04131e" />
+            </linearGradient>
+            <radialGradient id={`${uid}-jb-orb`} cx="58%" cy="32%" r="48%">
+              <stop offset="0%" stopColor="#00f0ff" stopOpacity="0.34" />
+              <stop offset="45%" stopColor="#ff4d88" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#04131e" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="240" fill={`url(#${uid}-jb-sky)`} />
+          <rect width="320" height="240" fill={`url(#${uid}-jb-orb)`} />
+          {/* Ambient neon grid / speed lines */}
+          <g stroke="#00f0ff" strokeOpacity="0.12" strokeWidth="1">
+            <line x1="0" y1="90" x2="320" y2="90" />
+            <line x1="0" y1="126" x2="320" y2="126" />
+            <line x1="0" y1="168" x2="320" y2="168" />
+            <line x1="160" y1="54" x2="-10" y2="240" />
+            <line x1="160" y1="54" x2="330" y2="240" />
+          </g>
+          {/* Distant stars */}
+          <circle cx="42" cy="34" r="1.4" fill="#a5f3fc" opacity="0.6" />
+          <circle cx="94" cy="22" r="1.1" fill="#f9a8d4" opacity="0.55" />
+          <circle cx="256" cy="28" r="1.5" fill="#67e8f9" opacity="0.7" />
+          <circle cx="284" cy="54" r="1" fill="#ffffff" opacity="0.5" />
+          <circle cx="28" cy="76" r="1" fill="#ffffff" opacity="0.45" />
+        </svg>
+
         {vignetteOverlay}
 
-        {/* Background perspective runway lines */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-40">
-          <div className="w-48 h-full bg-gradient-to-b from-cyan-900/40 to-transparent transform -skew-x-12" />
-        </div>
+        {/* Centered scalable 3D runway chasm + jumping Pink Jelly Cube */}
+        <svg
+          viewBox="0 0 280 212"
+          preserveAspectRatio="xMidYMid meet"
+          className="relative z-[2] w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.04]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-jb-deck`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#17526c" />
+              <stop offset="100%" stopColor="#092433" />
+            </linearGradient>
+            <linearGradient id={`${uid}-jb-deck-far`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1d6280" />
+              <stop offset="100%" stopColor="#0d3145" />
+            </linearGradient>
+            <linearGradient id={`${uid}-jb-arc`} x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stopColor="#ff4d88" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#00f0ff" stopOpacity="0.9" />
+            </linearGradient>
+            <linearGradient id={`${uid}-jb-gem`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e0ffff" />
+              <stop offset="50%" stopColor="#22d3ee" />
+              <stop offset="100%" stopColor="#0284c7" />
+            </linearGradient>
+          </defs>
 
-        {/* Floating Cyan Diamond in top right */}
-        <div className="absolute top-3 right-4 flex items-center gap-1 text-cyan-300 text-xs font-black animate-pulse drop-shadow-[0_0_8px_rgba(0,240,255,0.8)] z-[2]">
-          <Gem className="w-3.5 h-3.5 text-cyan-300" />
-        </div>
+          {/* Far landing deck after chasm */}
+          <polygon points="136,52 222,52 238,88 122,88" fill={`url(#${uid}-jb-deck-far)`} stroke="#22d3ee" strokeWidth="1.6" />
+          <polygon points="122,88 238,88 238,97 122,97" fill="#061924" stroke="#0891b2" strokeWidth="1.2" />
+          {/* Landing zone target glow */}
+          <ellipse cx="182" cy="70" rx="22" ry="7" fill="#00f0ff" fillOpacity="0.22" stroke="#67e8f9" strokeWidth="1" strokeDasharray="3 2" />
 
-        {/* Glowing Chevrons on runway — animated slide-right on hover */}
-        <div className="absolute bottom-3 inset-x-0 flex justify-center items-center gap-1.5 text-cyan-400 text-sm font-black opacity-80 z-[2] group-hover/card:animate-[chevron-slide_0.8s_ease-in-out_infinite]">
-          <span>❯</span>
-          <span>❯</span>
-          <span>❯</span>
-        </div>
+          {/* Collectible Cyan Diamond floating over landing deck */}
+          <g transform="translate(186, 36)">
+            <ellipse cx="0" cy="24" rx="10" ry="3.5" fill="#00f0ff" fillOpacity="0.32" />
+            <polygon points="0,-16 14,-2 0,14 -14,-2" fill={`url(#${uid}-jb-gem)`} stroke="#ecfeff" strokeWidth="1.3" />
+            <polygon points="0,-16 14,-2 0,-1 -14,-2" fill="#ffffff" fillOpacity="0.38" />
+            <line x1="0" y1="-16" x2="0" y2="14" stroke="#cffafe" strokeOpacity="0.65" strokeWidth="1" />
+            {/* Sparkles */}
+            <path d="M-20,-10 L-18,-5 L-13,-3 L-18,-1 L-20,4 L-22,-1 L-27,-3 L-22,-5 Z" fill="#67e8f9" />
+            <circle cx="20" cy="-12" r="2" fill="#a5f3fc" />
+          </g>
 
-        {/* 3D Cube Jelly character artwork — scales on card hover */}
-        <div className="relative w-22 h-22 sm:w-24 sm:h-24 transition-transform duration-300 group-hover/card:scale-110 drop-shadow-[0_8px_16px_rgba(0,240,255,0.25)] z-[2]">
-          <svg viewBox="0 0 80 80" className="w-full h-full">
-            {/* Top facet */}
-            <polygon points="40,14 66,24 40,34 14,24" fill="#ff7aa8" />
-            {/* Left face */}
-            <polygon points="14,24 40,34 40,64 14,54" fill="#ff4d88" />
-            {/* Right face */}
-            <polygon points="40,34 66,24 66,54 40,64" fill="#cc2960" />
+          {/* Chasm void glow between decks */}
+          <ellipse cx="152" cy="112" rx="68" ry="8" fill="#00f0ff" fillOpacity="0.08" />
 
-            {/* Cyclops Eye on Center Face */}
-            <ellipse cx="32" cy="44" rx="7" ry="7" fill="white" />
-            <ellipse cx="33" cy="44" rx="4" ry="4" fill="#220516" />
-            <ellipse cx="31.5" cy="42" rx="1.5" ry="1.5" fill="white" />
-          </svg>
-        </div>
+          {/* Near launch runway */}
+          <polygon points="64,124 218,124 256,198 24,198" fill={`url(#${uid}-jb-deck)`} stroke="#00f0ff" strokeWidth="2" />
+          <polygon points="24,198 256,198 256,207 24,207" fill="#04151f" stroke="#06b6d4" strokeWidth="1.3" />
+          {/* Runway perspective side stripes */}
+          <line x1="78" y1="126" x2="46" y2="196" stroke="#22d3ee" strokeOpacity="0.45" strokeWidth="2" />
+          <line x1="204" y1="126" x2="234" y2="196" stroke="#22d3ee" strokeOpacity="0.45" strokeWidth="2" />
+          {/* Danger lip glow along jump edge */}
+          <line x1="65" y1="124" x2="217" y2="124" stroke="#f472b6" strokeWidth="2.5" strokeOpacity="0.85" />
+
+          {/* Glowing cyan speed boost chevrons on runway */}
+          <path d="M114,178 L140,162 L166,178" fill="none" stroke="#00f0ff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />
+          <path d="M119,160 L140,147 L161,160" fill="none" stroke="#67e8f9" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.72" />
+          <path d="M124,144 L140,134 L156,144" fill="none" stroke="#cffafe" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+
+          {/* Parabolic leap arc across the chasm */}
+          <path
+            d="M92,132 Q126,56 176,70"
+            fill="none"
+            stroke={`url(#${uid}-jb-arc)`}
+            strokeWidth="3.2"
+            strokeDasharray="6 5"
+            strokeLinecap="round"
+          />
+          <ellipse cx="102" cy="134" rx="18" ry="5" fill="#030d14" fillOpacity="0.55" />
+
+          {/* Hero 3D Isometric Pink Cyclops Jelly Cube mid-leap */}
+          <g transform="translate(114, 86) rotate(-10)">
+            {/* Neon jump aura */}
+            <circle cx="0" cy="4" r="38" fill="#ff4d88" fillOpacity="0.22" />
+            {/* Cube Top Face */}
+            <polygon points="0,-30 33,-16 0,-2 -33,-16" fill="#ff8ab5" stroke="#ffd6e5" strokeWidth="1.2" strokeLinejoin="round" />
+            {/* Cube Front-Left Face */}
+            <polygon points="-33,-16 0,-2 0,32 -33,18" fill="#ff4284" stroke="#ff9dc2" strokeWidth="1" strokeLinejoin="round" />
+            {/* Cube Right Shadow Face */}
+            <polygon points="0,-2 33,-16 33,18 0,32" fill="#be1853" stroke="#f43f7d" strokeWidth="1" strokeLinejoin="round" />
+            {/* Glossy top highlight */}
+            <ellipse cx="-3" cy="-16" rx="12" ry="4.5" fill="#ffffff" fillOpacity="0.32" />
+            {/* Cyclops Eye looking toward landing pad & diamond */}
+            <circle cx="-13" cy="11" r="10.5" fill="#ffffff" stroke="#881337" strokeWidth="1" />
+            <circle cx="-10.5" cy="10.5" r="5.5" fill="#1e0412" />
+            <circle cx="-13" cy="8.5" r="2.2" fill="#ffffff" />
+            {/* Subtle cute cheek glint */}
+            <ellipse cx="-24" cy="15" rx="3.2" ry="1.8" fill="#fda4af" fillOpacity="0.7" />
+          </g>
+        </svg>
       </div>
     );
   }
 
   if (id === '2048-puzzle' || id === '2048') {
+    const gridTiles: Array<{
+      r: number;
+      c: number;
+      val?: number;
+      bg?: string;
+      border?: string;
+      text?: string;
+      crown?: boolean;
+      merging?: boolean;
+    }> = [
+      { r: 0, c: 0, val: 32, bg: `url(#${uid}-n-32)`, border: '#f9a8d4', text: '#ffffff' },
+      { r: 0, c: 1, val: 256, bg: `url(#${uid}-n-256)`, border: '#c4b5fd', text: '#ffffff' },
+      { r: 0, c: 2, val: 1024, bg: `url(#${uid}-n-1024)`, border: '#67e8f9', text: '#ffffff' },
+      { r: 0, c: 3, val: 2048, bg: `url(#${uid}-n-2048)`, border: '#fef08a', text: '#422006', crown: true },
+
+      { r: 1, c: 0, val: 512, bg: `url(#${uid}-n-512)`, border: '#93c5fd', text: '#ffffff', merging: true },
+      { r: 1, c: 1, val: 512, bg: `url(#${uid}-n-512)`, border: '#93c5fd', text: '#ffffff', merging: true },
+      { r: 1, c: 2, val: 128, bg: `url(#${uid}-n-128)`, border: '#7dd3fc', text: '#ffffff' },
+      { r: 1, c: 3, val: 16, bg: `url(#${uid}-n-16)`, border: '#fdba74', text: '#ffffff' },
+
+      { r: 2, c: 0, val: 64, bg: `url(#${uid}-n-64)`, border: '#fda4af', text: '#ffffff' },
+      { r: 2, c: 1 },
+      { r: 2, c: 2, val: 8, bg: `url(#${uid}-n-8)`, border: '#fed7aa', text: '#ffffff' },
+      { r: 2, c: 3, val: 4, bg: `url(#${uid}-n-4)`, border: '#5eead4', text: '#f0fdfa' },
+
+      { r: 3, c: 0, val: 16, bg: `url(#${uid}-n-16)`, border: '#fdba74', text: '#ffffff' },
+      { r: 3, c: 1 },
+      { r: 3, c: 2, val: 4, bg: `url(#${uid}-n-4)`, border: '#5eead4', text: '#f0fdfa' },
+      { r: 3, c: 3, val: 2, bg: `url(#${uid}-n-2)`, border: '#bae6fd', text: '#e0f2fe' },
+    ];
+
     return (
-      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#071822] via-[#0b2837] to-[#05131b] ${className}`}>
-        {particleLayer}
+      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#04141e] via-[#0a2d40] to-[#04111a] ${className}`}>
+        {/* Full-bleed neon circuit background */}
+        <svg
+          viewBox="0 0 320 240"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-n-bg`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#041521" />
+              <stop offset="50%" stopColor="#0b2f42" />
+              <stop offset="100%" stopColor="#05131d" />
+            </linearGradient>
+            <radialGradient id={`${uid}-n-glow`} cx="50%" cy="48%" r="55%">
+              <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.28" />
+              <stop offset="55%" stopColor="#06b6d4" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#04111a" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="240" fill={`url(#${uid}-n-bg)`} />
+          <rect width="320" height="240" fill={`url(#${uid}-n-glow)`} />
+          <g stroke="#22d3ee" strokeOpacity="0.09" strokeWidth="1">
+            <line x1="0" y1="60" x2="320" y2="60" />
+            <line x1="0" y1="120" x2="320" y2="120" />
+            <line x1="0" y1="180" x2="320" y2="180" />
+            <line x1="80" y1="0" x2="80" y2="240" />
+            <line x1="160" y1="0" x2="160" y2="240" />
+            <line x1="240" y1="0" x2="240" y2="240" />
+          </g>
+        </svg>
+
         {vignetteOverlay}
 
-        <div className="absolute inset-0 bg-radial from-amber-500/15 via-transparent to-transparent pointer-events-none" />
-        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 p-2 sm:p-2.5 bg-[#05151f]/80 rounded-2xl border border-amber-500/40 shadow-xl shadow-amber-950/60 backdrop-blur-xs z-[2]">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#063345] to-cyan-500 text-white font-black text-xs sm:text-sm flex items-center justify-center shadow-md border border-cyan-300 transition-transform duration-300 group-hover/card:scale-110">
-            1024
-          </div>
-          {/* 2048 tile with shimmer on hover */}
-          <div
-            className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-500 to-yellow-300 text-amber-950 font-black text-xs sm:text-sm flex items-center justify-center shadow-lg border border-yellow-100 ring-2 ring-amber-400/60 animate-pulse overflow-hidden transition-transform duration-300 group-hover/card:scale-110"
-          >
-            <span className="relative z-[1]">2048</span>
-            {/* Shimmer overlay */}
-            <div
-              className="absolute inset-0 opacity-0 group-hover/card:opacity-100 transition-opacity duration-300"
-              style={{
-                background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%)',
-                backgroundSize: '200% 100%',
-                animation: 'shimmer 1.5s ease-in-out infinite',
-              }}
-            />
-          </div>
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-950 to-blue-700 text-blue-100 font-black text-xs sm:text-sm flex items-center justify-center shadow-md border border-blue-400/70 transition-transform duration-300 group-hover/card:scale-110">
-            512
-          </div>
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-purple-950 to-violet-700 text-violet-100 font-black text-xs sm:text-sm flex items-center justify-center shadow-md border border-violet-400/70 transition-transform duration-300 group-hover/card:scale-110">
-            256
-          </div>
-        </div>
+        {/* Full 4x4 Neon Fusion Board */}
+        <svg
+          viewBox="0 0 280 212"
+          preserveAspectRatio="xMidYMid meet"
+          className="relative z-[2] w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.04]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-n-2048`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fef08a" />
+              <stop offset="50%" stopColor="#fbbf24" />
+              <stop offset="100%" stopColor="#d97706" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-1024`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#22d3ee" />
+              <stop offset="100%" stopColor="#0e7490" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-512`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#60a5fa" />
+              <stop offset="100%" stopColor="#1d4ed8" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-256`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#a78bfa" />
+              <stop offset="100%" stopColor="#5b21b6" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-128`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#38bdf8" />
+              <stop offset="100%" stopColor="#0369a1" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-64`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fb7185" />
+              <stop offset="100%" stopColor="#be123c" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-32`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#f472b6" />
+              <stop offset="100%" stopColor="#9d174d" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-16`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fb923c" />
+              <stop offset="100%" stopColor="#c2410c" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-8`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-4`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#14b8a6" />
+              <stop offset="100%" stopColor="#0f766e" />
+            </linearGradient>
+            <linearGradient id={`${uid}-n-2`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0284c7" />
+              <stop offset="100%" stopColor="#0c4a6e" />
+            </linearGradient>
+          </defs>
+
+          {/* Outer board shadow & glow (174x174 balanced away from edge badges) */}
+          <rect x="53" y="16" width="174" height="174" rx="16" fill="#020b12" fillOpacity="0.88" stroke="#f59e0b" strokeOpacity="0.5" strokeWidth="1.8" />
+          <rect x="56" y="19" width="168" height="168" rx="13" fill="#061926" />
+
+          {/* 4x4 grid cells */}
+          {gridTiles.map((tile) => {
+            const tx = 62.5 + tile.c * 40;
+            const ty = 25.5 + tile.r * 40;
+            if (!tile.val) {
+              return (
+                <rect
+                  key={`${tile.r}-${tile.c}`}
+                  x={tx}
+                  y={ty}
+                  width="35"
+                  height="35"
+                  rx="7.5"
+                  fill="#0b2434"
+                  stroke="#164e63"
+                  strokeOpacity="0.55"
+                  strokeWidth="1.1"
+                />
+              );
+            }
+
+            const digits = String(tile.val).length;
+            const fontSize = digits >= 4 ? 11.2 : digits === 3 ? 12.8 : 15;
+
+            return (
+              <g key={`${tile.r}-${tile.c}`}>
+                {tile.crown && (
+                  <rect
+                    x={tx - 2.2}
+                    y={ty - 2.2}
+                    width="39.4"
+                    height="39.4"
+                    rx="9.5"
+                    fill="none"
+                    stroke="#facc15"
+                    strokeOpacity="0.75"
+                    strokeWidth="2.2"
+                  />
+                )}
+                {tile.merging && (
+                  <rect
+                    x={tx - 1.4}
+                    y={ty - 1.4}
+                    width="37.8"
+                    height="37.8"
+                    rx="8.5"
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeOpacity="0.55"
+                    strokeWidth="1.6"
+                  />
+                )}
+                <rect
+                  x={tx}
+                  y={ty}
+                  width="35"
+                  height="35"
+                  rx="7.5"
+                  fill={tile.bg}
+                  stroke={tile.border}
+                  strokeWidth="1.2"
+                />
+                {/* Gloss top strip */}
+                <rect
+                  x={tx + 2.5}
+                  y={ty + 2.5}
+                  width="30"
+                  height="7"
+                  rx="3.5"
+                  fill="#ffffff"
+                  fillOpacity={tile.crown ? 0.36 : 0.16}
+                />
+                <text
+                  x={tx + 17.5}
+                  y={ty + 18.5}
+                  fill={tile.text}
+                  fontSize={fontSize}
+                  fontWeight="900"
+                  fontFamily="system-ui, -apple-system, sans-serif"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  letterSpacing="-0.5"
+                >
+                  {tile.val}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Active merge chevron between the two 512 tiles */}
+          <g transform="translate(100, 83)">
+            <circle cx="0" cy="0" r="8" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.6" />
+            <path d="M2.8,-3.2 L-2.2,0 L2.8,3.2" fill="none" stroke="#fef08a" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+
+          {/* 2048 sparkle accents around top-right crown tile */}
+          <path d="M219,20 L221,25 L226,27 L221,29 L219,34 L217,29 L212,27 L217,25 Z" fill="#fef08a" />
+          <circle cx="177" cy="22" r="2" fill="#fde047" />
+        </svg>
       </div>
     );
   }
 
   if (id === 'color-zen' || id === 'block-zen') {
+    const placedCells: Array<[number, number, string, string]> = [
+      // Keep top-left (0,0)-(0,1) clear for card badges; Cyan 2x2 placed clearly at (1,1)-(2,2)
+      [1, 1, '#22d3ee', '#a5f3fc'],
+      [1, 2, '#22d3ee', '#a5f3fc'],
+      [2, 1, '#22d3ee', '#a5f3fc'],
+      [2, 2, '#22d3ee', '#a5f3fc'],
+      // Amber L-piece (top-mid)
+      [0, 4, '#fbbf24', '#fde68a'],
+      [0, 5, '#fbbf24', '#fde68a'],
+      [1, 4, '#fbbf24', '#fde68a'],
+      [2, 4, '#fbbf24', '#fde68a'],
+      // Violet corner block (top-right)
+      [0, 7, '#a855f7', '#e9d5ff'],
+      [1, 7, '#a855f7', '#e9d5ff'],
+      [2, 7, '#a855f7', '#e9d5ff'],
+      [2, 6, '#a855f7', '#e9d5ff'],
+      // Rose 1x1 / 2x1 accent
+      [1, 6, '#fb7185', '#fecdd3'],
+      [2, 0, '#fb7185', '#fecdd3'],
+      // Row 3: FULL COMPLETED ROW clearing with bright mint-cyan burst!
+      [3, 0, '#5eead4', '#ffffff'],
+      [3, 1, '#5eead4', '#ffffff'],
+      [3, 2, '#5eead4', '#ffffff'],
+      [3, 3, '#5eead4', '#ffffff'],
+      [3, 4, '#5eead4', '#ffffff'],
+      [3, 5, '#5eead4', '#ffffff'],
+      [3, 6, '#5eead4', '#ffffff'],
+      [3, 7, '#5eead4', '#ffffff'],
+      // Lower blocks leaving an exact 3-cell emerald L gap at (5,3),(6,3),(6,4)
+      [5, 0, '#60a5fa', '#bfdbfe'],
+      [5, 1, '#60a5fa', '#bfdbfe'],
+      [6, 0, '#60a5fa', '#bfdbfe'],
+      [6, 1, '#60a5fa', '#bfdbfe'],
+      [5, 6, '#f472b6', '#fbcfe8'],
+      [5, 7, '#f472b6', '#fbcfe8'],
+      [7, 2, '#fb923c', '#fed7aa'],
+      [7, 3, '#fb923c', '#fed7aa'],
+      [7, 4, '#fb923c', '#fed7aa'],
+    ];
+
+    const cellMap = new Map<string, [string, string]>();
+    placedCells.forEach(([r, c, fill, rim]) => {
+      cellMap.set(`${r}-${c}`, [fill, rim]);
+    });
+
+    const ghostSet = new Set(['5-3', '6-3', '6-4']);
+
     return (
-      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#041419] via-[#07242c] to-[#030e13] ${className}`}>
-        {particleLayer}
+      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#031419] via-[#072a33] to-[#030f14] ${className}`}>
+        <svg
+          viewBox="0 0 320 240"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id={`${uid}-cz-glow`} cx="50%" cy="42%" r="55%">
+              <stop offset="0%" stopColor="#14b8a6" stopOpacity="0.28" />
+              <stop offset="65%" stopColor="#0891b2" stopOpacity="0.1" />
+              <stop offset="100%" stopColor="#030f14" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="240" fill="#04151b" />
+          <rect width="320" height="240" fill={`url(#${uid}-cz-glow)`} />
+          <g stroke="#2dd4bf" strokeOpacity="0.08" strokeWidth="1">
+            <line x1="0" y1="80" x2="320" y2="80" />
+            <line x1="0" y1="160" x2="320" y2="160" />
+            <line x1="106" y1="0" x2="106" y2="240" />
+            <line x1="214" y1="0" x2="214" y2="240" />
+          </g>
+        </svg>
+
         {vignetteOverlay}
 
-        <div className="absolute inset-0 bg-radial from-teal-500/20 via-transparent to-transparent pointer-events-none" />
-        <div className="grid grid-cols-3 gap-1.5 p-2.5 bg-[#051821]/80 rounded-2xl border border-teal-500/40 shadow-xl shadow-teal-950/60 z-[2]">
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-gradient-to-br from-cyan-400 to-blue-500 shadow-sm border border-cyan-300 transition-transform duration-300 group-hover/card:scale-110" />
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-gradient-to-br from-emerald-400 to-teal-500 shadow-sm border border-emerald-300 transition-transform duration-300 group-hover/card:scale-110" />
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-gradient-to-br from-amber-400 to-yellow-500 shadow-sm border border-amber-300 transition-transform duration-300 group-hover/card:scale-110" />
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-gradient-to-br from-purple-400 to-indigo-500 shadow-sm border border-purple-300 transition-transform duration-300 group-hover/card:scale-110" />
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-gradient-to-br from-fuchsia-400 to-pink-500 shadow-sm border border-fuchsia-300 animate-pulse transition-transform duration-300 group-hover/card:scale-110" />
-          <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-md bg-[#08222e]/40 border border-teal-500/10 transition-transform duration-300 group-hover/card:scale-110" />
-        </div>
+        {/* Full 8x8 Zen Board + Piece Tray */}
+        <svg
+          viewBox="0 0 280 212"
+          preserveAspectRatio="xMidYMid meet"
+          className="relative z-[2] w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.04]"
+          aria-hidden="true"
+        >
+          {/* 8x8 Board Container (136x136 at x=72, y=10) */}
+          <rect x="72" y="10" width="136" height="136" rx="14" fill="#041820" stroke="#2dd4bf" strokeOpacity="0.5" strokeWidth="1.8" />
+
+          {Array.from({ length: 8 }).map((_, r) =>
+            Array.from({ length: 8 }).map((__, c) => {
+              const bx = 77.5 + c * 15.75;
+              const by = 15.5 + r * 15.75;
+              const tile = cellMap.get(`${r}-${c}`);
+              const isGhost = ghostSet.has(`${r}-${c}`);
+              const isClearing = r === 3;
+
+              if (tile) {
+                return (
+                  <g key={`${r}-${c}`}>
+                    <rect
+                      x={bx}
+                      y={by}
+                      width="13.75"
+                      height="13.75"
+                      rx="3"
+                      fill={tile[0]}
+                      stroke={tile[1]}
+                      strokeWidth={isClearing ? '1.3' : '0.9'}
+                    />
+                    <rect
+                      x={bx + 1.8}
+                      y={by + 1.5}
+                      width="10.15"
+                      height="3.2"
+                      rx="1.5"
+                      fill="#ffffff"
+                      fillOpacity={isClearing ? 0.55 : 0.25}
+                    />
+                  </g>
+                );
+              }
+
+              return (
+                <rect
+                  key={`${r}-${c}`}
+                  x={bx}
+                  y={by}
+                  width="13.75"
+                  height="13.75"
+                  rx="3"
+                  fill={isGhost ? '#10b981' : '#092631'}
+                  fillOpacity={isGhost ? '0.22' : '0.95'}
+                  stroke={isGhost ? '#34d399' : '#0f3c4c'}
+                  strokeWidth={isGhost ? '1.2' : '0.8'}
+                  strokeDasharray={isGhost ? '3 2' : undefined}
+                />
+              );
+            }),
+          )}
+
+          {/* Horizontal Line Clear Energy Beam across row 3 */}
+          <rect x="68" y="62.5" width="144" height="14" rx="7" fill="#ffffff" fillOpacity="0.22" />
+          <path d="M60,64 L64,68 L68,70 L64,72 L60,76 L56,72 L52,70 L56,68 Z" fill="#a7f3d0" />
+          <path d="M220,59 L223,63 L227,65 L223,67 L220,71 L217,67 L213,65 L217,63 Z" fill="#fef08a" />
+
+          {/* Piece Selection Tray below board */}
+          <rect x="48" y="153" width="184" height="42" rx="12" fill="#051c24" fillOpacity="0.92" stroke="#14b8a6" strokeOpacity="0.4" strokeWidth="1.4" />
+
+          {/* Left Tray Piece: Amber 2x2 square */}
+          <g transform="translate(67, 163.5)">
+            <rect x="0" y="0" width="9.5" height="9.5" rx="2" fill="#fbbf24" stroke="#fde68a" strokeWidth="0.9" />
+            <rect x="11.5" y="0" width="9.5" height="9.5" rx="2" fill="#fbbf24" stroke="#fde68a" strokeWidth="0.9" />
+            <rect x="0" y="11.5" width="9.5" height="9.5" rx="2" fill="#fbbf24" stroke="#fde68a" strokeWidth="0.9" />
+            <rect x="11.5" y="11.5" width="9.5" height="9.5" rx="2" fill="#fbbf24" stroke="#fde68a" strokeWidth="0.9" />
+          </g>
+
+          {/* Center Tray Piece (Active Hero Emerald L-piece ready to place) */}
+          <g transform="translate(127, 159)">
+            <rect x="-4" y="-3.5" width="32" height="32" rx="7.5" fill="#10b981" fillOpacity="0.22" />
+            <rect x="0" y="0" width="11.5" height="11.5" rx="2.5" fill="#10b981" stroke="#a7f3d0" strokeWidth="1.1" />
+            <rect x="0" y="13" width="11.5" height="11.5" rx="2.5" fill="#10b981" stroke="#a7f3d0" strokeWidth="1.1" />
+            <rect x="13" y="13" width="11.5" height="11.5" rx="2.5" fill="#10b981" stroke="#a7f3d0" strokeWidth="1.1" />
+          </g>
+
+          {/* Dashed placement trajectory guide into open L-slot */}
+          <path d="M139,155 L139,124" fill="none" stroke="#6ee7b7" strokeWidth="2.1" strokeDasharray="3.5 3" strokeLinecap="round" />
+          <path d="M134,129 L139,122 L144,129" fill="none" stroke="#6ee7b7" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Right Tray Piece: Violet 3x1 horizontal bar */}
+          <g transform="translate(182, 169)">
+            <rect x="0" y="0" width="9.5" height="9.5" rx="2" fill="#a855f7" stroke="#e9d5ff" strokeWidth="0.9" />
+            <rect x="11.5" y="0" width="9.5" height="9.5" rx="2" fill="#a855f7" stroke="#e9d5ff" strokeWidth="0.9" />
+            <rect x="23" y="0" width="9.5" height="9.5" rx="2" fill="#a855f7" stroke="#e9d5ff" strokeWidth="0.9" />
+          </g>
+        </svg>
       </div>
     );
   }
 
   if (id === 'quick-tap' || id === 'cyber-dash') {
+    const gates = [
+      { x: 34, w: 24, topH: 50, botY: 122, color: '#00f0ff', fill: '#083344' },
+      { x: 146, w: 28, topH: 72, botY: 146, color: '#c084fc', fill: '#2e1065' },
+      { x: 228, w: 26, topH: 36, botY: 110, color: '#f472b6', fill: '#500724' },
+    ];
+
     return (
-      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#0c0314] via-[#1c0827] to-[#08020e] ${className}`}>
-        {particleLayer}
+      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#050b18] via-[#130829] to-[#050a14] ${className}`}>
+        {/* Full-bleed starry neon cyber tunnel backdrop */}
+        <svg
+          viewBox="0 0 320 240"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-cd-bg`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#040d1a" />
+              <stop offset="50%" stopColor="#14092d" />
+              <stop offset="100%" stopColor="#050b16" />
+            </linearGradient>
+            <radialGradient id={`${uid}-cd-glow`} cx="45%" cy="50%" r="55%">
+              <stop offset="0%" stopColor="#a855f7" stopOpacity="0.28" />
+              <stop offset="50%" stopColor="#00f0ff" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#050b16" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="240" fill={`url(#${uid}-cd-bg)`} />
+          <rect width="320" height="240" fill={`url(#${uid}-cd-glow)`} />
+          {/* Speed streak stars */}
+          <line x1="20" y1="42" x2="64" y2="42" stroke="#00f0ff" strokeOpacity="0.25" strokeWidth="1.2" />
+          <line x1="210" y1="54" x2="274" y2="54" stroke="#e879f9" strokeOpacity="0.22" strokeWidth="1.2" />
+          <line x1="88" y1="184" x2="146" y2="184" stroke="#00f0ff" strokeOpacity="0.2" strokeWidth="1" />
+          <circle cx="72" cy="28" r="1.4" fill="#e0f2fe" opacity="0.7" />
+          <circle cx="194" cy="22" r="1.2" fill="#f5d0fe" opacity="0.6" />
+          <circle cx="290" cy="148" r="1.5" fill="#67e8f9" opacity="0.7" />
+          <circle cx="34" cy="198" r="1.3" fill="#ffffff" opacity="0.5" />
+        </svg>
+
         {vignetteOverlay}
 
-        <div className="absolute inset-0 bg-radial from-purple-500/20 via-transparent to-transparent pointer-events-none" />
-        {/* Top & Bottom Laser Gate Pillars */}
-        <div className="absolute top-0 right-8 w-5 h-9 bg-gradient-to-b from-purple-950 to-purple-800 border border-purple-400/80 shadow-[0_0_12px_rgba(168,85,247,0.7)]" />
-        <div className="absolute bottom-0 right-8 w-5 h-9 bg-gradient-to-t from-purple-950 to-purple-800 border border-purple-400/80 shadow-[0_0_12px_rgba(168,85,247,0.7)]" />
-        {/* Flying Cyber Ship — scales on card hover */}
-        <div className="relative flex items-center gap-1.5 z-10 transition-transform duration-300 group-hover/card:scale-110">
-          <div className="w-6 h-0.5 bg-gradient-to-r from-transparent to-cyan-400 shadow-[0_0_8px_#00f0ff]" />
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-400 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-cyan-500/50 transform -rotate-12 animate-pulse border border-white/40">
-            <Zap className="w-4 h-4 text-white" />
-          </div>
-        </div>
+        {/* Foreground Cyber Dash Dart Ship + Full-Height Laser Gate Obstacles */}
+        <svg
+          viewBox="0 0 280 212"
+          preserveAspectRatio="xMidYMid meet"
+          className="relative z-[2] w-full h-full overflow-visible pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.04]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-cd-trail`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#00f0ff" stopOpacity="0.05" />
+              <stop offset="60%" stopColor="#22d3ee" stopOpacity="0.75" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.95" />
+            </linearGradient>
+            <linearGradient id={`${uid}-cd-ship`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#a855f7" />
+              <stop offset="45%" stopColor="#00f0ff" />
+              <stop offset="100%" stopColor="#e0ffff" />
+            </linearGradient>
+          </defs>
+
+          {/* Laser Gate Pairs extending past outer viewBox so 1:1 square cards never show detached pillar tops/bottoms */}
+          {gates.map((g, idx) => (
+            <g key={idx}>
+              {/* Top Pillar */}
+              <rect
+                x={g.x}
+                y="-56"
+                width={g.w}
+                height={g.topH + 56}
+                rx="2"
+                fill={g.fill}
+                fillOpacity="0.78"
+                stroke={g.color}
+                strokeWidth="1.6"
+              />
+              {/* Top Laser Endcap */}
+              <rect x={g.x - 2} y={g.topH - 5} width={g.w + 4} height="6" rx="2.5" fill={g.color} />
+              <rect x={g.x + 2} y={g.topH - 4} width={g.w - 4} height="2.5" rx="1" fill="#ffffff" fillOpacity="0.85" />
+
+              {/* Bottom Pillar */}
+              <rect
+                x={g.x}
+                y={g.botY}
+                width={g.w}
+                height={268 - g.botY}
+                rx="2"
+                fill={g.fill}
+                fillOpacity="0.78"
+                stroke={g.color}
+                strokeWidth="1.6"
+              />
+              {/* Bottom Laser Endcap */}
+              <rect x={g.x - 2} y={g.botY} width={g.w + 4} height="6" rx="2.5" fill={g.color} />
+              <rect x={g.x + 2} y={g.botY + 1.5} width={g.w - 4} height="2.5" rx="1" fill="#ffffff" fillOpacity="0.85" />
+            </g>
+          ))}
+
+          {/* Target collectible cyan diamond floating in Gate 3 gap */}
+          <g transform="translate(241, 73)">
+            <circle cx="0" cy="0" r="14" fill="#00f0ff" fillOpacity="0.18" />
+            <polygon points="0,-10 9,0 0,10 -9,0" fill="#22d3ee" stroke="#ecfeff" strokeWidth="1.2" />
+            <polygon points="0,-10 9,0 0,0 -9,0" fill="#ffffff" fillOpacity="0.4" />
+          </g>
+
+          {/* Sine-wave plasma flight trail threading Gate 1 and aiming into Gate 2 */}
+          <path
+            d="M-24,108 C12,82 34,82 52,88 C74,96 86,124 106,112"
+            fill="none"
+            stroke="#00f0ff"
+            strokeOpacity="0.3"
+            strokeWidth="10"
+            strokeLinecap="round"
+          />
+          <path
+            d="M-24,108 C12,82 34,82 52,88 C74,96 86,124 106,112"
+            fill="none"
+            stroke={`url(#${uid}-cd-trail)`}
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+
+          {/* Tap boost shockwave ring behind ship */}
+          <ellipse cx="94" cy="117" rx="8" ry="14" fill="none" stroke="#38bdf8" strokeOpacity="0.55" strokeWidth="1.5" transform="rotate(-14 94 117)" />
+
+          {/* Authentic Cyber Dash Dart Ship */}
+          <g transform="translate(114, 108) rotate(-14)">
+            {/* Ship outer cyan/magenta glow */}
+            <circle cx="0" cy="0" r="24" fill="#00f0ff" fillOpacity="0.24" />
+            {/* Sleek Triangle Dart Body matching CyberDashClient canvas */}
+            <polygon
+              points="24,0 -18,-16 -7,0 -18,16"
+              fill={`url(#${uid}-cd-ship)`}
+              stroke="#ffffff"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            {/* Glowing cockpit orb */}
+            <circle cx="4" cy="0" r="5" fill="#ffffff" />
+            {/* Thruster spark */}
+            <polygon points="-9,-4 -22,0 -9,4" fill="#f0abfc" />
+          </g>
+
+          {/* Dashed upcoming flight projection into Gate 2 & Gate 3 */}
+          <path
+            d="M140,102 Q168,108 222,78"
+            fill="none"
+            stroke="#67e8f9"
+            strokeOpacity="0.5"
+            strokeWidth="1.8"
+            strokeDasharray="4 4"
+            strokeLinecap="round"
+          />
+        </svg>
       </div>
     );
   }
 
   if (id === 'cupcake-2048' || id === 'cupcake') {
+    const tiles: Array<{
+      value: number;
+      bg: string;
+      border: string;
+      badgeBg: string;
+      badgeText: string;
+      spotlight?: boolean;
+    } | null> = [
+      { value: 2, bg: 'from-amber-100 to-orange-100', border: 'border-amber-300/90', badgeBg: '#f59e0b', badgeText: '#ffffff' },
+      { value: 4, bg: 'from-pink-100 to-rose-200', border: 'border-pink-300/90', badgeBg: '#ec4899', badgeText: '#ffffff' },
+      { value: 16, bg: 'from-emerald-100 to-teal-200', border: 'border-teal-300/90', badgeBg: '#0d9488', badgeText: '#ffffff' },
+      { value: 64, bg: 'from-orange-200 to-amber-300', border: 'border-orange-400/90', badgeBg: '#c2410c', badgeText: '#ffffff' },
+      {
+        value: 2048,
+        bg: 'from-yellow-200 via-pink-200 to-cyan-200',
+        border: 'border-white ring-2 ring-amber-300/80',
+        badgeBg: '#d97706',
+        badgeText: '#ffffff',
+        spotlight: true,
+      },
+      { value: 128, bg: 'from-violet-200 to-purple-300', border: 'border-violet-400/90', badgeBg: '#6d28d9', badgeText: '#ffffff' },
+      { value: 256, bg: 'from-rose-700 to-red-900', border: 'border-rose-400/90', badgeBg: '#fb7185', badgeText: '#4c0519' },
+      { value: 512, bg: 'from-fuchsia-700 to-purple-950', border: 'border-fuchsia-300/90', badgeBg: '#f0abfc', badgeText: '#3b0764' },
+      null,
+    ];
+
     return (
-      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#220c2b] via-[#361344] to-[#16061c] ${className}`}>
-        {particleLayer}
+      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#2b0d38] via-[#4a1659] to-[#1e0728] ${className}`}>
+        {/* Full-bleed bakery awning stripes + warm glow + sugar sprinkles */}
+        <svg
+          viewBox="0 0 320 240"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-ck-bg`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#351046" />
+              <stop offset="50%" stopColor="#581a66" />
+              <stop offset="100%" stopColor="#260a32" />
+            </linearGradient>
+            <radialGradient id={`${uid}-ck-glow`} cx="50%" cy="47%" r="55%">
+              <stop offset="0%" stopColor="#f472b6" stopOpacity="0.45" />
+              <stop offset="55%" stopColor="#f59e0b" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#260a32" stopOpacity="0" />
+            </radialGradient>
+            <pattern id={`${uid}-ck-stripes`} width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+              <rect width="18" height="36" fill="#ffffff" fillOpacity="0.035" />
+            </pattern>
+          </defs>
+          <rect width="320" height="240" fill={`url(#${uid}-ck-bg)`} />
+          <rect width="320" height="240" fill={`url(#${uid}-ck-stripes)`} />
+          <rect width="320" height="240" fill={`url(#${uid}-ck-glow)`} />
+          {/* Decorative sugar sprinkles & bakery confetti */}
+          <rect x="26" y="42" width="10" height="3.8" rx="1.9" fill="#fde047" transform="rotate(-24 26 42)" opacity="0.75" />
+          <rect x="282" y="44" width="10" height="3.8" rx="1.9" fill="#f472b6" transform="rotate(32 282 44)" opacity="0.8" />
+          <rect x="34" y="190" width="10" height="3.8" rx="1.9" fill="#67e8f9" transform="rotate(18 34 190)" opacity="0.75" />
+          <rect x="276" y="184" width="10" height="3.8" rx="1.9" fill="#a7f3d0" transform="rotate(-35 276 184)" opacity="0.75" />
+          <circle cx="42" cy="116" r="3" fill="#fbcfe8" opacity="0.45" />
+          <circle cx="282" cy="118" r="3.5" fill="#fde68a" opacity="0.5" />
+          <path d="M276,84 L278,89 L283,91 L278,93 L276,98 L274,93 L269,91 L274,89 Z" fill="#fef08a" opacity="0.75" />
+        </svg>
+
         {vignetteOverlay}
 
-        <div className="absolute inset-0 bg-radial from-pink-500/20 via-transparent to-transparent pointer-events-none" />
-        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 p-2 sm:p-2.5 bg-[#1f0d27]/80 rounded-2xl border border-pink-500/40 shadow-xl shadow-pink-950/60 backdrop-blur-xs z-[2]">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center border border-amber-300 shadow-sm transition-transform duration-300 group-hover/card:scale-110">
-            <CupcakeIllustration value={2} className="w-6 h-6 sm:w-7 sm:h-7" />
-          </div>
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-pink-100 to-rose-200 flex items-center justify-center border border-pink-300 shadow-sm transition-transform duration-300 group-hover/card:scale-110">
-            <CupcakeIllustration value={4} className="w-6 h-6 sm:w-7 sm:h-7" />
-          </div>
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-rose-800 to-red-950 flex items-center justify-center border border-rose-400 shadow-sm transition-transform duration-300 group-hover/card:scale-110">
-            <CupcakeIllustration value={256} className="w-6 h-6 sm:w-7 sm:h-7" />
-          </div>
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-fuchsia-400 to-pink-400 flex items-center justify-center border border-white shadow-lg ring-2 ring-pink-400/60 animate-pulse transition-transform duration-300 group-hover/card:scale-110">
-            <CupcakeIllustration value={2048} className="w-6 h-6 sm:w-7 sm:h-7" />
-          </div>
+        {/* Proportional 3x3 Frosted Bakery Tray sized to leave room for Hero CTA & card badges */}
+        <div className="relative z-[2] h-[74%] -translate-y-[3%] aspect-square rounded-[14%] p-[4.5%] bg-[#2d103c]/90 border border-pink-300/45 shadow-[0_12px_30px_rgba(236,72,153,0.45)] grid grid-cols-3 grid-rows-3 gap-[4%] transition-transform duration-300 group-hover/card:scale-[1.04]">
+          {tiles.map((tile, idx) =>
+            tile ? (
+              <div
+                key={idx}
+                className={`relative rounded-[18%] bg-gradient-to-br ${tile.bg} ${tile.border} border flex items-center justify-center shadow-md overflow-hidden`}
+              >
+                <CupcakeIllustration
+                  value={tile.value}
+                  className="w-[80%] h-[80%] -translate-y-[5%] drop-shadow-sm"
+                />
+                {tile.spotlight && (
+                  <div className="absolute inset-0 bg-radial from-white/30 via-transparent to-transparent pointer-events-none" />
+                )}
+                <svg
+                  viewBox="0 0 42 18"
+                  className="absolute bottom-[4%] right-[5%] h-[23%] w-auto pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <rect width="42" height="18" rx="9" fill={tile.badgeBg} fillOpacity="0.92" />
+                  <text
+                    x="21"
+                    y="9.5"
+                    fill={tile.badgeText}
+                    fontSize={tile.value >= 1000 ? '10.5' : '11.5'}
+                    fontWeight="900"
+                    fontFamily="system-ui, -apple-system, sans-serif"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                  >
+                    {tile.value}
+                  </text>
+                </svg>
+              </div>
+            ) : (
+              <div
+                key={idx}
+                className="rounded-[18%] bg-[#1a0724]/80 border border-pink-400/20 shadow-inner flex items-center justify-center"
+              >
+                <div className="w-[34%] h-[34%] rounded-full bg-pink-300/10" />
+              </div>
+            ),
+          )}
         </div>
       </div>
     );

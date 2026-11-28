@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { GAME_CONFIG } from '@/game/config';
 import type { GameProgress } from '@/game/progress';
 import { audioManager } from '@/game/audio';
@@ -39,11 +40,56 @@ export default function MainMenu({
   onCloseSkins,
 }: MainMenuProps) {
   const [showSkins, setShowSkins] = useState(initialShowSkins);
+  const [mounted, setMounted] = useState(false);
 
-  const handleCloseModal = () => {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
     setShowSkins(false);
     onCloseSkins?.();
-  };
+    requestAnimationFrame(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
+  }, [onCloseSkins]);
+
+  // Allow pressing Space or Enter on the start menu to launch, or Escape to close shop
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
+      if (showSkins) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          handleCloseModal();
+        }
+        return;
+      }
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLAnchorElement
+      ) {
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        e.stopPropagation();
+        onPlay();
+      } else if (
+        e.code === 'Enter' &&
+        !(e.target instanceof HTMLButtonElement)
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        onPlay();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [showSkins, onPlay, handleCloseModal]);
 
   const activeSkin =
     GAME_CONFIG.JELLY_SKINS.find((s) => s.id === progress?.selectedSkin) ||
@@ -54,21 +100,32 @@ export default function MainMenu({
   const activeEyeHex = '#' + activeSkin.eyeColor.toString(16).padStart(6, '0');
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none p-3 sm:p-6 pt-5 sm:pt-8 select-none overflow-hidden">
+    <div className="absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-auto p-3 sm:p-6 pt-4 sm:pt-6 select-none overflow-hidden">
       {/* Soft atmospheric background overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#081720]/80 via-[#0e2f3d]/60 to-[#081720]/85 backdrop-blur-[2px]" />
 
       {/* Main Menu Container */}
-      <div className="relative flex flex-col items-center gap-2 sm:gap-3.5 pointer-events-auto w-full max-w-sm px-3 max-h-[calc(100vh-60px)] justify-center my-auto">
-        {/* Diamond Counter Top Bar */}
-        <div className="flex items-center gap-1.5 sm:gap-2 bg-[#0c2733]/90 backdrop-blur-md rounded-2xl px-3.5 py-1.5 sm:px-4 sm:py-2 border border-cyan-500/30 shadow-lg shadow-cyan-950/40">
-          <Gem className="w-4 h-4 text-cyan-400 drop-shadow-[0_0_8px_rgba(0,240,255,0.6)]" />
-          <span className="text-white font-black text-xs sm:text-sm tracking-wide">
-            {progress?.totalDiamonds ?? 0}
-          </span>
-          <span className="text-[9px] sm:text-[10px] text-cyan-300/80 font-bold uppercase tracking-wider ml-1">
-            Diamonds
-          </span>
+      <div className="relative flex flex-col items-center gap-2 sm:gap-3.5 pointer-events-auto w-full max-w-sm px-3 max-h-[calc(100dvh-64px)] justify-center my-auto">
+        {/* Top Counters: Diamonds + Best Distance */}
+        <div className="flex items-center gap-2 flex-wrap justify-center">
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-[#0c2733]/90 backdrop-blur-md rounded-2xl px-3.5 py-1.5 sm:px-4 sm:py-2 border border-cyan-500/30 shadow-lg shadow-cyan-950/40">
+            <Gem className="w-4 h-4 text-cyan-400 drop-shadow-[0_0_8px_rgba(0,240,255,0.6)]" />
+            <span className="text-white font-black text-xs sm:text-sm tracking-wide">
+              {progress?.totalDiamonds ?? 0}
+            </span>
+            <span className="text-[9px] sm:text-[10px] text-cyan-300/80 font-bold uppercase tracking-wider ml-1">
+              Diamonds
+            </span>
+          </div>
+
+          {bestScore > 0 && (
+            <div className="flex items-center gap-1.5 bg-[#0c2733]/90 backdrop-blur-md rounded-2xl px-3.5 py-1.5 sm:py-2 border border-amber-500/30 shadow-lg">
+              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-amber-300 font-black text-xs sm:text-sm">
+                {bestScore}m
+              </span>
+            </div>
+          )}
         </div>
 
         {/* 3D Block Typography Title: JUMP JELLY JUMP! */}
@@ -108,7 +165,7 @@ export default function MainMenu({
 
         {/* Instruction Note */}
         <div className="text-[11px] sm:text-xs font-semibold text-cyan-200 bg-[#0c2733]/85 px-4 py-2 rounded-2xl border border-cyan-500/30 text-center max-w-xs leading-snug">
-          Drag to steer the jelly cube. Collect diamonds and hit booster pads to leap the chasms.
+          Drag or A/D to steer • Tap or Space to Jump • S / Down to Slam • Chain pads to trigger Fever!
         </div>
 
         {/* Big PLAY Button */}
@@ -130,6 +187,10 @@ export default function MainMenu({
             style={{ background: 'linear-gradient(135deg, #00f0ff 0%, #74b9ff 100%)' }}
           />
         </button>
+
+        <div className="hidden sm:block text-[10px] text-slate-400">
+          Press <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">Space</kbd> to start
+        </div>
 
         {/* Bottom controls row */}
         <div className="flex items-center gap-2.5 sm:gap-3 w-full justify-center mt-0.5 sm:mt-1">
@@ -159,108 +220,128 @@ export default function MainMenu({
         </div>
       </div>
 
-      {/* 3D Cube Skins Shop Modal */}
-      {showSkins && progress && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm pointer-events-auto animate-fade-in">
-          <div
-            className="relative bg-gradient-to-b from-[#0f2c3a] to-[#0a1b24] rounded-3xl shadow-2xl p-5 sm:p-6 w-full max-w-sm
-              border border-cyan-500/40 animate-slide-up flex flex-col gap-4 max-h-[90dvh] overflow-y-auto text-white"
-          >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-cyan-500/20">
-              <div>
-                <h3 className="font-black text-white text-lg">Character Skins</h3>
-                <p className="text-xs text-slate-400">Unlock with collected diamonds</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-cyan-400 text-xs font-black bg-[#061820] px-2.5 py-1 rounded-full border border-cyan-500/30 flex items-center gap-1">
-                  <Gem className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>{progress.totalDiamonds}</span>
-                </span>
-                <button
-                  onClick={handleCloseModal}
-                  className="w-8 h-8 rounded-full bg-[#123646] hover:bg-[#1a4a5f] text-slate-300 flex items-center justify-center font-bold text-sm active:scale-90 transition-all cursor-pointer"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Skins Grid */}
-            <div className="grid grid-cols-3 gap-3">
-              {GAME_CONFIG.JELLY_SKINS.map((skin) => {
-                const isUnlocked = progress.unlockedSkins.includes(skin.id);
-                const isSelected = progress.selectedSkin === skin.id;
-                const canAfford = progress.totalDiamonds >= skin.unlockCost;
-                const colorHex = '#' + skin.color.toString(16).padStart(6, '0');
-
-                return (
-                  <button
-                    key={skin.id}
-                    onClick={() => {
-                      if (isUnlocked) {
-                        audioManager.buttonClick();
-                        onSelectSkin(skin.id);
-                      } else if (canAfford && onUnlockSkin) {
-                        audioManager.boost();
-                        onUnlockSkin(skin.id);
-                      }
-                    }}
-                    className={`relative flex flex-col items-center gap-1.5 p-3 rounded-2xl transition-all cursor-pointer ${
-                      isSelected
-                        ? 'ring-2 ring-cyan-400 bg-cyan-950/60 shadow-lg scale-102 border border-cyan-400/50'
-                        : isUnlocked
-                        ? 'bg-[#0e2531] hover:bg-[#153545] active:scale-95 border border-slate-700/60'
-                        : canAfford
-                        ? 'bg-[#0e2531]/80 hover:bg-[#194052] border border-amber-500/40 active:scale-95'
-                        : 'bg-[#08151c]/60 opacity-60 border border-slate-800'
-                    }`}
-                  >
-                    {/* 3D Cube Icon */}
-                    <div
-                      className="w-11 h-11 rounded-xl shadow-inner border border-white/20 flex items-center justify-center"
-                      style={{ background: colorHex }}
-                    >
-                      {skin.id === 'rainbow-cube' && (
-                        <Sparkles className="w-4 h-4 text-white" />
-                      )}
-                    </div>
-
-                    <span className="text-[11px] font-bold text-slate-200 text-center truncate max-w-full">
-                      {skin.name}
-                    </span>
-
-                    {/* Status / Cost badge */}
-                    {isSelected ? (
-                      <span className="text-[9px] font-black text-cyan-300 uppercase">
-                        Active
-                      </span>
-                    ) : isUnlocked ? (
-                      <span className="text-[9px] font-semibold text-slate-400 uppercase">
-                        Owned
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-black text-amber-300 flex items-center gap-1">
-                        <Gem className="w-3 h-3 text-amber-300" />
-                        <span>{skin.unlockCost}</span>
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Modal Close Button */}
-            <button
-              onClick={handleCloseModal}
-              className="w-full py-2.5 rounded-2xl bg-[#123646] hover:bg-[#184457] text-white font-bold text-xs active:scale-98 transition-all cursor-pointer mt-1 border border-cyan-500/30"
+      {/* 3D Cube Skins Shop Modal rendered via portal above sticky header */}
+      {showSkins &&
+        progress &&
+        mounted &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-sm pointer-events-auto overflow-y-auto animate-fade-in">
+            <div
+              className="relative my-auto bg-gradient-to-b from-[#0f2c3a] to-[#0a1b24] rounded-3xl shadow-2xl p-4 sm:p-6 w-full max-w-md
+                border border-cyan-500/40 animate-slide-up flex flex-col gap-3.5 max-h-[92dvh] overflow-y-auto text-white"
             >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+              {/* Modal Header */}
+              <div className="flex items-center justify-between pb-2.5 border-b border-cyan-500/20">
+                <div>
+                  <h3 className="font-black text-white text-base sm:text-lg">Character Skins</h3>
+                  <p className="text-xs text-slate-400">Unlock with collected diamonds</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-cyan-400 text-xs font-black bg-[#061820] px-2.5 py-1 rounded-full border border-cyan-500/30 flex items-center gap-1">
+                    <Gem className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>{progress.totalDiamonds}</span>
+                  </span>
+                  <button
+                    onClick={handleCloseModal}
+                    className="w-8 h-8 rounded-full bg-[#123646] hover:bg-[#1a4a5f] text-slate-300 flex items-center justify-center font-bold text-sm active:scale-90 transition-all cursor-pointer"
+                    aria-label="Close"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Skins Grid (full unclipped skin names + 3D cube previews) */}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                {GAME_CONFIG.JELLY_SKINS.map((skin) => {
+                  const isUnlocked = progress.unlockedSkins.includes(skin.id);
+                  const isSelected = progress.selectedSkin === skin.id;
+                  const canAfford = progress.totalDiamonds >= skin.unlockCost;
+                  const topHex = '#' + skin.topColor.toString(16).padStart(6, '0');
+                  const faceHex = '#' + skin.color.toString(16).padStart(6, '0');
+                  const sideHex = '#' + skin.sideColor.toString(16).padStart(6, '0');
+                  const eyeHex = '#' + skin.eyeColor.toString(16).padStart(6, '0');
+
+                  return (
+                    <button
+                      key={skin.id}
+                      onClick={() => {
+                        if (isUnlocked) {
+                          audioManager.buttonClick();
+                          onSelectSkin(skin.id);
+                        } else if (canAfford && onUnlockSkin) {
+                          audioManager.boost();
+                          onUnlockSkin(skin.id);
+                        }
+                      }}
+                      className={`relative flex flex-col items-center justify-between gap-1 p-2.5 sm:p-3 rounded-2xl transition-all cursor-pointer ${
+                        isSelected
+                          ? 'ring-2 ring-cyan-400 bg-cyan-950/60 shadow-lg border border-cyan-400/50'
+                          : isUnlocked
+                          ? 'bg-[#0e2531] hover:bg-[#153545] active:scale-95 border border-slate-700/60'
+                          : canAfford
+                          ? 'bg-[#0e2531]/85 hover:bg-[#194052] border border-amber-500/40 active:scale-95'
+                          : 'bg-[#08151c]/65 opacity-65 border border-slate-800'
+                      }`}
+                    >
+                      <div
+                        className="relative w-11 h-11 rounded-xl flex items-center justify-center"
+                        style={
+                          skin.id === 'rainbow-cube'
+                            ? {
+                                background:
+                                  'linear-gradient(135deg, #ff5e7e 0%, #feca57 35%, #1dd1a1 70%, #54a0ff 100%)',
+                              }
+                            : undefined
+                        }
+                      >
+                        <svg viewBox="0 0 80 80" className="w-10 h-10 drop-shadow-md">
+                          <polygon points="40,12 66,22 40,32 14,22" fill={topHex} />
+                          <polygon points="14,22 40,32 40,62 14,52" fill={faceHex} />
+                          <polygon points="40,32 66,22 66,52 40,62" fill={sideHex} />
+                          <ellipse cx="32" cy="42" rx="7" ry="7" fill="white" />
+                          <ellipse cx="33" cy="42" rx="4" ry="4" fill={eyeHex} />
+                          <ellipse cx="31" cy="40" rx="1.5" ry="1.5" fill="white" />
+                        </svg>
+                        {skin.id === 'rainbow-cube' && (
+                          <Sparkles className="w-3.5 h-3.5 text-white absolute top-0.5 right-0.5 drop-shadow" />
+                        )}
+                      </div>
+
+                      <span className="text-[10px] sm:text-[11px] font-bold text-slate-200 text-center leading-tight">
+                        {skin.name}
+                      </span>
+
+                      {isSelected ? (
+                        <span className="text-[9px] font-black text-cyan-300 uppercase">
+                          Active
+                        </span>
+                      ) : isUnlocked ? (
+                        <span className="text-[9px] font-semibold text-slate-400 uppercase">
+                          Owned
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-black text-amber-300 flex items-center gap-1">
+                          <Gem className="w-3 h-3 text-amber-300" />
+                          <span>{skin.unlockCost}</span>
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Modal Close Button */}
+              <button
+                onClick={handleCloseModal}
+                className="w-full py-2.5 rounded-2xl bg-[#123646] hover:bg-[#184457] text-white font-bold text-xs active:scale-98 transition-all cursor-pointer border border-cyan-500/30"
+              >
+                Done
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

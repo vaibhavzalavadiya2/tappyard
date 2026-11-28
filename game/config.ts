@@ -6,38 +6,46 @@ export const GAME_CONFIG = {
   CAMERA_DISTANCE: 210,
   HORIZON_Y_RATIO: 0.38, // Horizon line relative to canvas height
 
-  // Speeds & Movement (tuned for exhilarating yet fair arcade feel)
-  BASE_SPEED: 460, // Smooth base forward units / sec
-  MAX_SPEED: 950,
-  SPEED_ACCELERATION: 1.0, // Gradual progression with distance
-  BOOST_SPEED: 900, // Burst speed when hitting a chevron pad
-  BOOST_JUMP_VELOCITY: 440, // Vertical boost velocity
-  GRAVITY: 780, // Floaty, satisfying gravity for booster jump arcs
+  // Speeds & Movement (exhilarating, responsive arcade runner feel)
+  BASE_SPEED: 500, // Brisk starting pace
+  MAX_SPEED: 1060,
+  SPEED_ACCELERATION: 1.0,
+  BOOST_SPEED: 940,
+  BOOST_JUMP_VELOCITY: 460,
+  MANUAL_JUMP_VELOCITY: 410, // Snappy hop to clear neon barriers & clutch gaps
+  SLAM_VELOCITY: -820, // Instant dive slam on S / Down / Swipe Down
+  GRAVITY: 960, // Tight, responsive arcade gravity
+  COYOTE_TIME_SEC: 0.14, // Forgiving ledge-lip jump window
+  JUMP_BUFFER_SEC: 0.15, // Pre-landing jump buffer
 
   // Lateral Drag Controls & Magnetic Track Rails
   TRACK_WIDTH_DEFAULT: 320, // Track width (-160 to +160)
-  DRAG_SENSITIVITY: 1.25, // Responsive touch & mouse drag multiplier
+  DRAG_SENSITIVITY: 1.35, // Tight responsive touch & mouse drag multiplier
+  KEYBOARD_STEER_SPEED: 560, // Responsive A/D & Arrow lateral steering speed
   MAX_LATERAL_OFFSET: 230, // Allows steering off edge when deliberately swiped
-  EDGE_RESISTANCE_ZONE: 25, // Soft bumper zone near edges (-135 to 160)
-  EDGE_FALL_THRESHOLD: 18, // Beyond halfW + 18 (178), cube plummets into void
+  EDGE_RESISTANCE_ZONE: 22, // Soft bumper zone near edges
+  EDGE_FALL_THRESHOLD: 18, // Beyond halfW + 18, cube plummets into void
 
   // Jelly Character
   JELLY_SIZE: 38, // Cube dimension
   JELLY_SHADOW_ALPHA: 0.35,
 
-  // Collectibles & Booster Pads
+  // Collectibles, Magnets & Booster Pads
   CHEVRON_PAD_LENGTH: 90,
-  BOOSTER_HALF_WIDTH_EARLY: 55, // Generous 110px wide pad early on
-  BOOSTER_HALF_WIDTH_LATE: 42, // Requires focused steering later
+  BOOSTER_HALF_WIDTH_EARLY: 48, // Early pads still fair but demand active steering
+  BOOSTER_HALF_WIDTH_LATE: 38, // Precision pads later in run
+  PERFECT_BOOST_RADIUS: 20, // Center bullseye radius for PERFECT BOOST bonus
+  MAGNET_RADIUS: 145, // Diamond magnet pull radius during Fever Mode
+  NEAR_MISS_MARGIN: 24, // Horizontal/vertical skim radius for Close Call bonus
   DIAMOND_SIZE: 20,
   DIAMOND_VALUE: 1,
 
   // World Generation
-  WARMUP_RUNWAY_LENGTH: 1800, // Long exhilarating warmup runway before 1st gap
-  SEGMENT_LENGTH_MIN: 900, // Long platforms give plenty of time to steer
-  SEGMENT_LENGTH_MAX: 1500,
-  GAP_LENGTH_MIN: 240, // Definite chasms requiring booster jump clearance
-  GAP_LENGTH_MAX: 360,
+  WARMUP_RUNWAY_LENGTH: 1000, // Fast ~2.2s intro before chasms & hazards engage
+  SEGMENT_LENGTH_MIN: 780,
+  SEGMENT_LENGTH_MAX: 1320,
+  GAP_LENGTH_MIN: 220, // Clear chasms (clutch-jumpable at speed, effortless on pads)
+  GAP_LENGTH_MAX: 370,
   VISIBLE_DISTANCE: 2400, // Far viewing distance for sense of depth
 
   // Environmental Color Themes (dynamic shifts based on distance in meters)

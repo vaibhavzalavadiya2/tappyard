@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import GameHeader from '@/components/tappyard/GameHeader';
+import type { GameState } from '@/components/GameContainer';
 import { Gem } from 'lucide-react';
 
 const GameContainer = dynamic(() => import('@/components/GameContainer'), {
@@ -21,6 +23,8 @@ const GameContainer = dynamic(() => import('@/components/GameContainer'), {
 });
 
 export default function JellyBounceClient() {
+  const [gameState, setGameState] = useState<GameState>('menu');
+
   return (
     <section className="w-full flex flex-col bg-[#081720] select-none">
       {/* Sleek Top Bar with Back to TAPPYARD & H1 Game Title */}
@@ -32,17 +36,19 @@ export default function JellyBounceClient() {
 
       {/* Game Viewport: calc(100dvh - top bar height) */}
       <main id="game-stage" className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden bg-[#081720]">
-        <GameContainer />
+        <GameContainer onGameStateChange={setGameState} />
 
-        {/* Mobile: unobtrusive link to scroll to below-fold content */}
-        <a
-          href="#game-details"
-          className="md:hidden absolute bottom-2 right-3 z-20 flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-800 text-[10px] text-cyan-300 border border-cyan-500/30 backdrop-blur-md shadow-md active:scale-95 transition-all"
-          aria-label="Scroll to how to play and tips"
-        >
-          <span>How to play & tips</span>
-          <span>↓</span>
-        </a>
+        {/* Mobile: unobtrusive link hidden during active gameplay so thumb swipes never trigger scroll */}
+        {gameState !== 'playing' && (
+          <a
+            href="#game-details"
+            className="md:hidden absolute bottom-2 right-3 z-20 flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-800 text-[10px] text-cyan-300 border border-cyan-500/30 backdrop-blur-md shadow-md active:scale-95 transition-all"
+            aria-label="Scroll to how to play and tips"
+          >
+            <span>How to play & tips</span>
+            <span>↓</span>
+          </a>
+        )}
       </main>
     </section>
   );

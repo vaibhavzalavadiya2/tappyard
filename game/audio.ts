@@ -54,7 +54,7 @@ export class AudioManager {
   }
 
   // Speed Chevron booster pad launch sound - exhilarating surge & laser sparkle
-  boost(streak = 1) {
+  boost(streak = 1, perfect = false) {
     if (this.muted || !this.ctx) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();
 
@@ -65,15 +65,15 @@ export class AudioManager {
 
     osc.type = 'sawtooth';
     filter.type = 'lowpass';
-    const pitchShift = Math.min(streak * 30, 240);
+    const pitchShift = Math.min(streak * 32, 280);
 
     osc.frequency.setValueAtTime(140 + pitchShift, t);
-    osc.frequency.exponentialRampToValueAtTime(580 + pitchShift, t + 0.35);
+    osc.frequency.exponentialRampToValueAtTime((perfect ? 680 : 580) + pitchShift, t + 0.35);
 
-    filter.frequency.setValueAtTime(400, t);
-    filter.frequency.exponentialRampToValueAtTime(3200, t + 0.28);
+    filter.frequency.setValueAtTime(420, t);
+    filter.frequency.exponentialRampToValueAtTime(3600, t + 0.28);
 
-    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.setValueAtTime(perfect ? 0.23 : 0.2, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
 
     osc.connect(filter);
@@ -84,9 +84,82 @@ export class AudioManager {
     osc.stop(t + 0.4);
 
     // Sparkle chime overlay
-    setTimeout(() => this.playTone(880 + pitchShift, 0.18, 'sine', 0.14), 60);
-    setTimeout(() => this.playTone(1320 + pitchShift, 0.22, 'sine', 0.12), 120);
-    setTimeout(() => this.playTone(1760 + pitchShift, 0.25, 'triangle', 0.1), 180);
+    setTimeout(() => this.playTone(880 + pitchShift, 0.18, 'sine', 0.14), 55);
+    setTimeout(() => this.playTone(1320 + pitchShift, 0.22, 'sine', 0.12), 110);
+    setTimeout(() => this.playTone(1760 + pitchShift, 0.25, 'triangle', 0.1), 165);
+    if (perfect) {
+      setTimeout(() => this.playTone(2349 + pitchShift, 0.24, 'sine', 0.11), 210);
+    }
+  }
+
+  // Elastic manual jump pop
+  jump() {
+    if (this.muted || !this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(540, t + 0.11);
+    gain.gain.setValueAtTime(0.18, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.14);
+    this.playTone(620, 0.08, 'triangle', 0.07);
+  }
+
+  // Mid-air slam dive swoop
+  slam() {
+    if (this.muted || !this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(480, t);
+    osc.frequency.exponentialRampToValueAtTime(140, t + 0.14);
+    gain.gain.setValueAtTime(0.16, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.15);
+  }
+
+  // Close-call near-miss electric spark ping
+  nearMiss() {
+    this.playTone(987.77, 0.08, 'sine', 0.14);
+    setTimeout(() => this.playTone(1479.98, 0.14, 'triangle', 0.12), 45);
+  }
+
+  // Entering Fever / Hyperflow Mode fanfare
+  fever() {
+    const notes = [587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 0.18, 'triangle', 0.14), i * 55);
+    });
+  }
+
+  // Obstacle impact crunch
+  crash() {
+    if (this.muted || !this.ctx) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(175, t);
+    osc.frequency.exponentialRampToValueAtTime(45, t + 0.25);
+    gain.gain.setValueAtTime(0.24, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.26);
   }
 
   // Cyan diamond collectible chime - pentatonic scale dopamine progression
@@ -108,8 +181,8 @@ export class AudioManager {
     this.playTone(freq * 2, 0.1, 'sine', 0.08);
   }
 
-  // Safe landing after booster jump - punchy bass thump + cushion
-  land() {
+  // Safe landing after jump or slam - punchy bass thump + cushion
+  land(heavy = false) {
     if (this.muted || !this.ctx) return;
     if (this.ctx.state === 'suspended') this.ctx.resume();
 
@@ -118,20 +191,20 @@ export class AudioManager {
     const gain = this.ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(110, t);
-    osc.frequency.exponentialRampToValueAtTime(42, t + 0.15);
+    osc.frequency.setValueAtTime(heavy ? 140 : 110, t);
+    osc.frequency.exponentialRampToValueAtTime(heavy ? 36 : 42, t + (heavy ? 0.2 : 0.15));
 
-    gain.gain.setValueAtTime(0.25, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    gain.gain.setValueAtTime(heavy ? 0.32 : 0.25, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + (heavy ? 0.22 : 0.16));
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
 
     osc.start(t);
-    osc.stop(t + 0.16);
+    osc.stop(t + (heavy ? 0.22 : 0.16));
 
-    // Subtle cushion noise
-    this.playTone(220, 0.08, 'triangle', 0.07);
+    // Subtle cushion noise / slam ring
+    this.playTone(heavy ? 330 : 220, 0.08, 'triangle', heavy ? 0.11 : 0.07);
   }
 
   // Near-miss / edge scrape warning

@@ -96,6 +96,12 @@ export function updateAfterRun(
   progress.totalGames++;
   progress.totalBoosts += boosts;
 
+    // Record guest diamond delta if user earned diamonds while signed out
+    if (diamondsCollected > 0 && localStorage.getItem('tappyard_logged_in') !== 'true') {
+      const prevDelta = parseInt(localStorage.getItem('tappyard_guest_diamond_delta') || '0', 10) || 0;
+      localStorage.setItem('tappyard_guest_diamond_delta', String(prevDelta + diamondsCollected));
+    }
+
   saveProgress(progress);
   return { isNewRecord, newUnlocks: [], progress };
 }
@@ -125,6 +131,10 @@ export function unlockSkinWithDiamonds(skinId: string): { success: boolean; prog
     progress.totalDiamonds -= skin.unlockCost;
     progress.unlockedSkins.push(skinId);
     progress.selectedSkin = skinId;
+    if (localStorage.getItem('tappyard_logged_in') !== 'true') {
+      const prevDelta = parseInt(localStorage.getItem('tappyard_guest_diamond_delta') || '0', 10) || 0;
+      localStorage.setItem('tappyard_guest_diamond_delta', String(Math.max(0, prevDelta - skin.unlockCost)));
+    }
     saveProgress(progress);
     return { success: true, progress };
   }
