@@ -54,6 +54,8 @@ function readInitialBestScores(): Record<GameStatId, number> {
   const scores: Record<GameStatId, number> = {
     'jelly-bounce': 0,
     'belt-sort': 0,
+    'neon-ricochet': 0,
+    'void-feast': 0,
     '2048-puzzle': 0,
     'cupcake-2048': 0,
     'color-zen': 0,

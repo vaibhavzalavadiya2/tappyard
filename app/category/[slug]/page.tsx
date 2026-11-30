@@ -24,15 +24,15 @@ const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
   arcade: {
     category: 'Arcade',
     slug: 'arcade',
-    heading: 'Free Arcade Browser Games',
-    metaTitle: 'Free 3D Arcade Browser Games - Instant Play',
+    heading: 'Free Arcade & Brick Breaker Games',
+    metaTitle: 'Free Arcade & Brick Breaker Games Online Now',
     metaDescription:
-      'Play free arcade browser games online with zero downloads. Steer through neon 3D runways, leap endless chasms, and test your reflexes on any device.',
-    ogImage: '/og/jelly-bounce-og.png',
+      'Play free arcade, brick breaker & Hole.io city eater games online without downloads. Fire ricochet streams, devour city towers, and dodge bombs.',
+    ogImage: '/og/void-feast-og.png',
     accentBadge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
     introParagraphs: [
       'Arcade games on TAPPYARD focus on immediate momentum, crisp visual feedback, and pure skill-based survival. Instead of waiting through heavy launchers or app store downloads, our browser arcade collection opens directly inside Safari, Chrome, Edge, or Firefox in under a second so you can jump straight into high-speed action.',
-      'In our flagship arcade runner Jump Jelly Jump!, players steer an elastic neon cube down suspended canyon runways, grab glowing diamonds, hit chevron booster pads, and time leaps across widening gaps. Every frame renders smoothly on phones, tablets, and desktop monitors with intuitive touch drag or keyboard steering, procedural Web Audio sound effects, and unified TAPPYARD Diamonds saved right to your browser.',
+      'Steer a hungry neon sinkhole across tiny city districts in Void Feast, fire cascading orb streams through bricks and bombs in Neon Ricochet, or leap 3D canyon runways in Jump Jelly Jump!. Every frame renders cleanly across mobile and desktop with procedural Web Audio effects and shared TAPPYARD Diamonds saved locally.',
     ],
   },
   puzzle: {

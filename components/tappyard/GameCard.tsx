@@ -26,6 +26,10 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         return 'Cyber Dash - 1-tap reflex flyer';
       case 'belt-sort':
         return 'Conveyor Sort Rush - Shape sorting arcade';
+      case 'neon-ricochet':
+        return 'Neon Ricochet - Brick breaker & Ballz arcade';
+      case 'void-feast':
+        return 'Void Feast - Hole.io city eater arcade';
       default:
         return defaultTitle;
     }
@@ -50,6 +54,10 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         return 'group-hover/card:border-teal-400/60 group-hover/card:shadow-[0_0_24px_rgba(20,184,166,0.25)]';
       case 'belt-sort':
         return 'group-hover/card:border-sky-400/70 group-hover/card:shadow-[0_0_24px_rgba(47,107,255,0.3)]';
+      case 'neon-ricochet':
+        return 'group-hover/card:border-cyan-400/70 group-hover/card:shadow-[0_0_24px_rgba(34,211,238,0.32)]';
+      case 'void-feast':
+        return 'group-hover/card:border-sky-400/75 group-hover/card:shadow-[0_0_24px_rgba(56,189,248,0.34)]';
       case 'quick-tap':
       default:
         return 'group-hover/card:border-purple-400/60 group-hover/card:shadow-[0_0_24px_rgba(168,85,247,0.25)]';

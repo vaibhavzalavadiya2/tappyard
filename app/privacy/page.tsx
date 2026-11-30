@@ -71,7 +71,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <ul className="list-disc pl-5 space-y-2 text-sm text-slate-400">
               <li>Unified TAPPYARD Diamond balance (<code className="text-slate-300">tappyard_wallet_diamonds</code> and daily reward timestamps).</li>
-              <li>Per-game personal best scores (<code className="text-slate-300">tappyard-beltsort-best</code>, <code className="text-slate-300">tappyard-2048-best</code>, <code className="text-slate-300">tappyard-cupcake-2048-best</code>, <code className="text-slate-300">tappyard-blockzen-best</code>, <code className="text-slate-300">tappyard-cyberdash-best</code>, and Jump Jelly Jump distance records).</li>
+              <li>Per-game personal best scores (<code className="text-slate-300">tappyard-voidfeast-best</code>, <code className="text-slate-300">tappyard-ricochet-best</code>, <code className="text-slate-300">tappyard-beltsort-best</code>, <code className="text-slate-300">tappyard-2048-best</code>, <code className="text-slate-300">tappyard-cupcake-2048-best</code>, <code className="text-slate-300">tappyard-blockzen-best</code>, <code className="text-slate-300">tappyard-cyberdash-best</code>, and Jump Jelly Jump distance records).</li>
               <li>Daily Run streaks, today&apos;s best daily score, run counts, and unlocked cosmetic skins.</li>
               <li>Audio mute preferences and your recently played games list (<code className="text-slate-300">tappyard_recent_games</code>) plus optional local display nickname.</li>
             </ul>

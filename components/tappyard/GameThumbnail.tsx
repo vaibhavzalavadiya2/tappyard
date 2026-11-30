@@ -128,6 +128,43 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'neon-ricochet') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#060918] via-[#111940] to-[#1a0b33] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect x="8" y="9" width="14" height="14" rx="3" fill="#0891b2" stroke="#67e8f9" strokeWidth="1.2" />
+            <rect x="25" y="9" width="14" height="14" rx="3" fill="#be185d" stroke="#f9a8d4" strokeWidth="1.2" />
+            <polygon points="42,9 56,9 42,23" fill="#7e22ce" stroke="#d8b4fe" strokeWidth="1.2" strokeLinejoin="round" />
+            <rect x="16" y="26" width="14" height="14" rx="3" fill="#d97706" stroke="#fde047" strokeWidth="1.2" />
+            <polyline points="32,54 11,38 38,24" fill="none" stroke="#67e8f9" strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" />
+            <circle cx="38" cy="24" r="3.8" fill="#ffffff" />
+            <circle cx="32" cy="54" r="5" fill="#22d3ee" fillOpacity="0.35" stroke="#67e8f9" strokeWidth="1.5" />
+            <circle cx="32" cy="54" r="2.3" fill="#ffffff" />
+          </svg>
+        </div>
+      );
+    }
+
+    if (id === 'void-feast') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#162468] via-[#4f59cc] to-[#0b1233] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect width="64" height="64" fill="#7580ee" />
+            <rect x="25" y="0" width="14" height="64" fill="#4f59cc" />
+            <rect x="0" y="25" width="64" height="14" fill="#4f59cc" />
+            <circle cx="32" cy="34" r="17" fill="#0ea5e9" fillOpacity="0.35" />
+            <circle cx="32" cy="34" r="13.5" fill="#050816" stroke="#38bdf8" strokeWidth="2" />
+            <circle cx="32" cy="34" r="15.5" fill="none" stroke="#67e8f9" strokeWidth="1.5" strokeDasharray="3 2.5" />
+            <rect x="10" y="10" width="14" height="12" rx="3" fill="#ff6b9d" stroke="#ffc7dc" strokeWidth="1.2" />
+            <rect x="42" y="12" width="13" height="13" rx="3" fill="#8a6bff" stroke="#d7cbff" strokeWidth="1.2" />
+            <circle cx="32" cy="34" r="4.5" fill="#ff6b9d" />
+            <circle cx="48" cy="48" r="4.5" fill="#3de0c5" />
+            <circle cx="15" cy="48" r="4" fill="#1e293b" stroke="#ff6b6b" strokeWidth="1.2" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -1268,6 +1305,182 @@ export default function GameThumbnail({
             })}
           </svg>
         </div>
+      </div>
+    );
+  }
+
+  if (id === 'neon-ricochet') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#060918] via-[#0c1438] to-[#1a0a32] ${className}`}>
+        {particleLayer}
+        {vignetteOverlay}
+
+        {/* Edge-to-edge scalable neon ricochet arena */}
+        <svg
+          viewBox="0 0 320 240"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-nr-bg`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#060918" />
+              <stop offset="55%" stopColor="#0f1742" />
+              <stop offset="100%" stopColor="#1e0b36" />
+            </linearGradient>
+            <radialGradient id={`${uid}-nr-cyan`} cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.36" />
+              <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`${uid}-nr-pink`} cx="50%" cy="50%" r="55%">
+              <stop offset="0%" stopColor="#ec4899" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#ec4899" stopOpacity="0" />
+            </radialGradient>
+            <pattern id={`${uid}-nr-grid`} width="28" height="28" patternUnits="userSpaceOnUse">
+              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(56,189,248,0.08)" strokeWidth="1" />
+            </pattern>
+          </defs>
+
+          <rect width="320" height="240" fill={`url(#${uid}-nr-bg)`} />
+          <rect width="320" height="240" fill={`url(#${uid}-nr-grid)`} />
+          <circle cx="215" cy="95" r="115" fill={`url(#${uid}-nr-cyan)`} />
+          <circle cx="95" cy="185" r="95" fill={`url(#${uid}-nr-pink)`} />
+
+          {/* Arena frame shifted subtly right/down to keep top-left badge region uncluttered */}
+          <rect x="44" y="18" width="232" height="206" rx="16" fill="#070c24" stroke="#22d3ee" strokeOpacity="0.65" strokeWidth="2.2" />
+
+          {/* Row 1 glowing beveled blocks + triangle + bomb */}
+          <g transform="translate(58, 32)">
+            <rect x="0" y="0" width="38" height="34" rx="7" fill="#0891b2" stroke="#67e8f9" strokeWidth="1.6" />
+            <text x="19" y="23" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="900" fontFamily="system-ui, sans-serif">24</text>
+
+            <rect x="42" y="0" width="38" height="34" rx="7" fill="#be185d" stroke="#f9a8d4" strokeWidth="1.6" />
+            <text x="61" y="23" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="900" fontFamily="system-ui, sans-serif">36</text>
+
+            <polygon points="84,0 122,0 84,34" fill="#7e22ce" stroke="#d8b4fe" strokeWidth="1.6" strokeLinejoin="round" />
+            <text x="97" y="17" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="900" fontFamily="system-ui, sans-serif">18</text>
+
+            <rect x="126" y="0" width="38" height="34" rx="7" fill="#d97706" stroke="#fde047" strokeWidth="1.8" />
+            <text x="145" y="23" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="900" fontFamily="system-ui, sans-serif">12</text>
+
+            <rect x="168" y="0" width="38" height="34" rx="7" fill="#9333ea" stroke="#e9d5ff" strokeWidth="1.6" />
+            <text x="187" y="23" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="900" fontFamily="system-ui, sans-serif">42</text>
+          </g>
+
+          {/* Row 2 blocks + +1 orb + horizontal laser pulse */}
+          <g transform="translate(58, 72)">
+            <rect x="42" y="0" width="38" height="34" rx="7" fill="#e11d48" stroke="#fda4af" strokeWidth="1.6" />
+            <text x="61" y="23" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="900" fontFamily="system-ui, sans-serif">19</text>
+
+            <circle cx="103" cy="17" r="11" fill="rgba(16,185,129,0.22)" stroke="#34d399" strokeWidth="2" />
+            <text x="103" y="21" textAnchor="middle" fill="#a7f3d0" fontSize="11" fontWeight="900" fontFamily="system-ui, sans-serif">+1</text>
+
+            <rect x="126" y="0" width="38" height="34" rx="7" fill="#0284c7" stroke="#7dd3fc" strokeWidth="1.6" />
+            <text x="145" y="23" textAnchor="middle" fill="#ffffff" fontSize="14" fontWeight="900" fontFamily="system-ui, sans-serif">15</text>
+
+            <polygon points="168,34 206,34 206,0" fill="#0d9488" stroke="#5eead4" strokeWidth="1.6" strokeLinejoin="round" />
+            <text x="193" y="27" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="900" fontFamily="system-ui, sans-serif">9</text>
+          </g>
+
+          {/* Horizontal laser flash */}
+          <line x1="48" y1="89" x2="272" y2="89" stroke="#67e8f9" strokeWidth="4" strokeOpacity="0.45" />
+          <line x1="48" y1="89" x2="272" y2="89" stroke="#ffffff" strokeWidth="1.4" strokeOpacity="0.9" />
+
+          {/* Dotted bank trajectory */}
+          <polyline points="160,204 52,140 162,92" fill="none" stroke="#67e8f9" strokeWidth="2.6" strokeDasharray="5 5" strokeLinecap="round" strokeOpacity="0.9" />
+          <circle cx="52" cy="140" r="4" fill="#22d3ee" />
+
+          {/* Stream of bouncing orbs & shatter sparks */}
+          <line x1="162" y1="92" x2="228" y2="62" stroke="#f472b6" strokeWidth="3" strokeOpacity="0.38" strokeLinecap="round" />
+          <circle cx="178" cy="85" r="5.5" fill="#a5f3fc" />
+          <circle cx="198" cy="76" r="6" fill="#e0f2fe" />
+          <circle cx="218" cy="67" r="6.5" fill="#ffffff" />
+          <circle cx="218" cy="67" r="10.5" fill="#22d3ee" fillOpacity="0.3" />
+          <circle cx="233" cy="58" r="2.6" fill="#fde047" />
+          <circle cx="240" cy="68" r="2.4" fill="#f472b6" />
+
+          {/* Bottom launch cannon */}
+          <line x1="52" y1="208" x2="268" y2="208" stroke="rgba(244,63,94,0.45)" strokeWidth="1.5" strokeDasharray="4 4" />
+          <circle cx="160" cy="204" r="10" fill="rgba(34,211,238,0.24)" stroke="#67e8f9" strokeWidth="2" />
+          <circle cx="160" cy="204" r="4.8" fill="#ffffff" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'void-feast') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#4f59cc] ${className}`}>
+        {particleLayer}
+        {vignetteOverlay}
+
+        {/* Edge-to-edge top-down tiny city & glowing sinkhole */}
+        <svg
+          viewBox="0 0 320 240"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id={`${uid}-vf-hole`} cx="50%" cy="46%" r="55%">
+              <stop offset="0%" stopColor="#02040d" />
+              <stop offset="76%" stopColor="#070b22" />
+              <stop offset="100%" stopColor="#112255" />
+            </radialGradient>
+            <radialGradient id={`${uid}-vf-aura`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.48" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          {/* Base Pavement & District Blocks */}
+          <rect width="320" height="240" fill="#7580ee" />
+          <rect x="8" y="8" width="96" height="92" rx="12" fill="#8a94f5" />
+          <rect x="132" y="8" width="180" height="92" rx="12" fill="#7f8ff2" />
+          <rect x="8" y="128" width="96" height="104" rx="12" fill="#8a94f5" />
+          <rect x="132" y="128" width="180" height="104" rx="12" fill="#8a94f5" />
+
+          {/* Roads + Dashed Lane Lines */}
+          <rect x="104" y="0" width="28" height="240" fill="#4f59cc" />
+          <rect x="0" y="100" width="320" height="28" fill="#4f59cc" />
+          <line x1="118" y1="6" x2="118" y2="234" stroke="rgba(190,200,255,0.55)" strokeWidth="2.5" strokeDasharray="7 7" />
+          <line x1="6" y1="114" x2="314" y2="114" stroke="rgba(190,200,255,0.55)" strokeWidth="2.5" strokeDasharray="7 7" />
+
+          {/* Tiny City Buildings (top-left kept low/calm for badge clarity) */}
+          <g transform="translate(52, 46)">
+            <rect x="0" y="6" width="44" height="40" rx="8" fill="#b83264" />
+            <rect x="0" y="0" width="44" height="32" rx="8" fill="#ff6b9d" stroke="#ffc7dc" strokeWidth="1.5" />
+            <rect x="7" y="33" width="10" height="7" rx="2" fill="#ffe066" />
+            <rect x="27" y="33" width="10" height="7" rx="2" fill="#ffe066" />
+          </g>
+
+          <g transform="translate(238, 26)">
+            <rect x="0" y="8" width="58" height="58" rx="10" fill="#4d32bf" />
+            <rect x="0" y="0" width="58" height="52" rx="10" fill="#8a6bff" stroke="#d7cbff" strokeWidth="1.8" />
+            <rect x="10" y="10" width="38" height="32" rx="6" fill="#b49eff" />
+            <circle cx="29" cy="26" r="5" fill="#ff3b30" />
+          </g>
+
+          {/* Crates & Gems */}
+          <rect x="34" y="156" width="32" height="32" rx="6" fill="#c27808" />
+          <rect x="34" y="152" width="32" height="32" rx="6" fill="#ffc247" stroke="#ffedb8" strokeWidth="1.5" />
+
+          <rect x="246" y="160" width="44" height="40" rx="8" fill="#0f9482" />
+          <rect x="246" y="155" width="44" height="36" rx="8" fill="#3de0c5" stroke="#bffcf2" strokeWidth="1.5" />
+
+          {/* Central Hungry Sinkhole + Cyan Ring */}
+          <circle cx="168" cy="128" r="52" fill={`url(#${uid}-vf-aura)`} />
+          <circle cx="168" cy="128" r="40" fill="#0ea5e9" />
+          <circle cx="168" cy="128" r="37.5" fill={`url(#${uid}-vf-hole)`} />
+          <path d="M 140 108 A 32 32 0 0 1 164 95" fill="none" stroke="rgba(255,255,255,0.75)" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="168" cy="128" r="42" fill="none" stroke="#67e8f9" strokeWidth="2.2" strokeDasharray="6 5" />
+
+          {/* Gem falling into the Void + Spiked Bomb nearby */}
+          <circle cx="168" cy="128" r="10.5" fill="#ff6b9d" stroke="#ffc7dc" strokeWidth="1.5" />
+          <circle cx="110" cy="176" r="9.5" fill="#3de0c5" stroke="#bffcf2" strokeWidth="1.5" />
+          <circle cx="222" cy="96" r="12" fill="#1e293b" stroke="#ff6b6b" strokeWidth="1.6" />
+          <circle cx="222" cy="96" r="5.5" fill="#ff3b30" />
+        </svg>
       </div>
     );
   }

@@ -1,6 +1,122 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  'void-feast': {
+    gameId: 'void-feast',
+    gameTitle: 'Void Feast',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/void-feast',
+    introHeading: 'Play Void Feast Hole.io City Eater free in your browser',
+    introText:
+      'Void Feast turns the Hole.io city-eating rush into a snappy 60-second portrait arcade challenge built for instant mobile thumbs and desktop precision. Steer your hungry neon sinkhole across three color-tinted city districts, start with three quick gems right beside spawn, swallow crates, suburban houses, and looming towers as your diameter expands from 16 to 112, chain matching colors up to x5 to slow starvation, and tackle everyone’s identical Daily City seed with zero downloads.',
+    howToPlay:
+      'Every run lasts 60 seconds while your Hunger meter drains steadily toward zero. Move your sinkhole over any city prop smaller than 95% of your current radius to gulp it down cleanly, expanding both your hole area and remaining hunger. Items larger than your hole render over you—so use the glowing dashed cyan outline ring to track your exact position while weaving beneath towers. Swallowing the same color consecutively builds up to a x5 Chain multiplier for double-efficiency hunger refills and points. Avoid black spiked Bombs (or skirt past them within 20px for a +25 CLOSE! near-miss bonus), hunt the risky-corner Golden Feast orb for x2 points and +40% hunger, and try clearing 100% of the map for an extra hunger-and-time bonus.',
+    controls: {
+      touch:
+        'Touch and drag anywhere on the city—the target shifts 46px above your finger so the sinkhole stays visible. Release and the hole glides to that spot.',
+      keyboardMouse:
+        'Move with your mouse cursor/drag, or use WASD / Arrow Keys. Press P or Escape to pause and M to mute procedural audio.',
+    },
+    tips: [
+      'Sweep all three guided starter gems around the bottom spawn during your first 4 seconds to cross crate size immediately.',
+      'Stack same-color items (Pink, Teal, Amber, or Violet) consecutively toward x5 Chain—each multiplier tier boosts both score and hunger refill rate.',
+      'Hold off on cutting straight toward upper Industrial towers until your size clears ~45; farm the middle Neon Market gems and Sunset Suburbs houses first.',
+      'Skirt past black spiked bombs just outside collision range (under 20px) to bank safe +25 CLOSE! bonuses instead of losing 18 hunger and radius.',
+      'Reach the Golden Feast star orb tucked in an upper corner when hunger dips low—it grants +40% hunger refill, x2 points, and extends any active color chain.',
+    ],
+    supportingPageLink: {
+      href: '/games-like/hole-io',
+      label: 'Games Like Hole.io',
+      anchorText: 'Explore Games Like Hole.io: Free Browser Sinkhole & City Eater Alternatives',
+    },
+    faqs: [
+      {
+        question: 'How is Void Feast different from mobile Hole.io apps?',
+        answer:
+          'Void Feast removes timers waiting in lobbies, account prompts, and bloated 3D installers. It runs at 60fps in Canvas 2D with a tense Hunger survival bar, a 4-color x5 chain system, bomb near-miss rewards, and a daily seeded city everyone shares.',
+      },
+      {
+        question: 'How does the Daily City 6x4 zone grid work?',
+        answer:
+          'Every calendar date seeds the exact same layout across all devices. At the finish, the 24-cell zone map marks Green where you devoured 67%+ of that block, Yellow for 34%+, Black below 34%, and White for empty blocks, ready to copy and share.',
+      },
+      {
+        question: 'What happens when a spiked bomb hits my sinkhole?',
+        answer:
+          'Touching a bomb shrinks your target radius area (never dropping below radius 14), deducts 18% hunger immediately, and resets your color chain multiplier back to x1. Bombs blink faster and chirp when within 70px.',
+      },
+      {
+        question: 'How do I earn TAPPYARD Diamonds in Void Feast?',
+        answer:
+          'You earn 1 Diamond per 25 points scored plus a +5 Diamond bonus whenever you set a new Daily City personal record (capped at 50 Diamonds per run), synced straight to your shared TAPPYARD wallet.',
+      },
+    ],
+    about: {
+      genre: 'Hole.io City Eater & Hunger Arcade',
+      platform: 'Web browser (Mobile, Tablet, Desktop)',
+      price: 'Free (No In-App Purchases)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'November 2026',
+    },
+  },
+  'neon-ricochet': {
+    gameId: 'neon-ricochet',
+    gameTitle: 'Neon Ricochet',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/neon-ricochet',
+    introHeading: 'Play Neon Ricochet Brick Breaker & Ballz Arcade free online',
+    introText:
+      'Neon Ricochet combines classic brick breaker physics and modern Ballz-style chain shooting in a crisp 60fps browser arcade arena. Drag or aim anywhere to launch glowing streams of neon orbs off walls, square blocks, and 45-degree angled bumpers. Collect extra orbs on every wave to turn single shots into unstoppable multi-bounce cascades, trigger explosive 3x3 bombs and cross-board laser beams, and compete on both Endless survival runs and a 20-wave seeded Daily Challenge with zero downloads or sign-ups.',
+    howToPlay:
+      'Every turn starts at the bottom launch cannon. Aim at any angle above 12 degrees to preview your ricochet line and fire your entire volley of orbs. Each impact reduces a numbered block hit counter by one, and any +1 Orb pickup captured mid-flight permanently adds another orb to future volleys. Grab glowing Horizontal or Vertical Laser nodes to slice entire rows or columns on impact, detonate Bomb blocks to blast a 3x3 cluster around them, and bank shots behind 45-degree right-triangle bumpers before blocks descend to the bottom danger line. Toggle 1x, 2x, or 3x physics speed or tap Recall Orbs at any moment, and spend TAPPYARD Diamonds on Laser Sight previews or Purge Row clears when waves close in.',
+    controls: {
+      touch:
+        'Tap and aim toward blocks anywhere on the arena—or drag downward like a slingshot—then release to launch your orb volley.',
+      keyboardMouse:
+        'Aim and click or drag with your mouse, or use Left/Right Arrows (A/D) + Spacebar to fire. Press 1/2/3 for speed, R to recall orbs, P to pause, and M to mute.',
+    },
+    tips: [
+      'Prioritize narrow gaps along the left or right walls so orbs squeeze behind the top wave and bounce rapidly between the ceiling and upper bricks.',
+      'Aim flat shallow bank shots off 45-degree right-triangle bumpers to redirect your entire orb stream sideways across tough high-HP blocks.',
+      'Target +1 Orb pickups before chasing high-number blocks early on—doubling your volley count by Wave 8 pays off throughout the entire run.',
+      'Use Bomb blocks (3x3 splash) and Horizontal/Vertical Laser pickups near dense clusters to trigger chain reactions in a single turn.',
+      'Save TAPPYARD Diamonds earned on every 5-wave milestone (+2 Diamonds) for emergency Purge Row clears when a heavy brick reaches row 7.',
+    ],
+    supportingPageLink: {
+      href: '/games-like/brick-breaker',
+      label: 'Games Like Brick Breaker',
+      anchorText: 'Explore Games Like Brick Breaker: Free Online Ballz & Ricochet Alternatives',
+    },
+    faqs: [
+      {
+        question: 'How does Neon Ricochet work like Ballz and Brick Breaker?',
+        answer:
+          'Neon Ricochet blends classic wall-bounce Brick Breaker angles with turn-based Ballz shooting. You fire a growing chain of numbered orbs into descending waves of blocks, 45-degree bumpers, lasers, and bombs—no paddle miss failures, just pure ricochet geometry and combo planning.',
+      },
+      {
+        question: 'What is the difference between Endless Mode and the 20-Wave Daily Run?',
+        answer:
+          'Endless Mode spawns progressively tougher waves indefinitely so you can chase towering personal best scores and high wave counts. Daily Run locks everyone onto the same 20-wave seeded layout each calendar day and generates a copy-ready result card to challenge friends.',
+      },
+      {
+        question: 'What do Laser Sight and Purge Row power-ups cost?',
+        answer:
+          'Both tactical power-ups use your shared TAPPYARD Diamonds wallet: Laser Sight (3 Diamonds) extends your multi-bounce aim trajectory for pinpoint bank shots, while Purge Row (5 Diamonds) blasts away the bottom-most danger row before game over.',
+      },
+      {
+        question: 'Do I earn TAPPYARD Diamonds playing Neon Ricochet?',
+        answer:
+          'Yes. Collectible cyan diamonds appear directly on the arena grid during waves, and clearing every 5th wave awards a +2 Diamond milestone bonus synced automatically across all TAPPYARD games.',
+      },
+    ],
+    about: {
+      genre: 'Brick Breaker & Ballz Arcade Shooter',
+      platform: 'Web browser (Mobile, Tablet, Desktop)',
+      price: 'Free (No In-App Purchases)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'November 2026',
+    },
+  },
   '2048-puzzle': {
     gameId: '2048-puzzle',
     gameTitle: '2048 Neon Fusion',

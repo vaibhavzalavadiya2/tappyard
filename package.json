@@ -11,7 +11,9 @@
     "seo:check": "node scripts/seo-check.mjs",
     "check-og": "node scripts/verify-og-images.mjs",
     "test:beltsort": "node scripts/test-beltsort.mjs",
-    "test:2048": "node scripts/test-2048.mjs"
+    "test:2048": "node scripts/test-2048.mjs",
+    "test:ricochet": "node scripts/test-ricochet.mjs",
+    "test:voidfeast": "node scripts/test-voidfeast.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.4.6",

@@ -119,7 +119,7 @@ check('Sitemap generates from catalogue cleanly with zero duplicates, no changef
   for (const slug of ['arcade', 'puzzle', 'relaxing', 'casual']) {
     assert.ok(seen.has(`${SITE_URL}/category/${slug}`), `Missing category in sitemap: /category/${slug}`);
   }
-  for (const p of ['/about', '/contact', '/privacy', '/terms', '/guides/2048-strategy', '/guides/cupcake-2048-strategy', '/guides/conveyor-sort-tips', '/games-like/2048', '/games-like/slope', '/games-like/tetris', '/games-like/conveyor-sort', '/games-like/block-blast', '/games-like/3d-runner-games', '/games-like/flappy-bird']) {
+  for (const p of ['/about', '/contact', '/privacy', '/terms', '/guides/2048-strategy', '/guides/cupcake-2048-strategy', '/guides/conveyor-sort-tips', '/guides/brick-breaker-tips', '/games-like/2048', '/games-like/slope', '/games-like/tetris', '/games-like/conveyor-sort', '/games-like/brick-breaker', '/games-like/hole-io', '/games-like/block-blast', '/games-like/3d-runner-games', '/games-like/flappy-bird']) {
     assert.ok(seen.has(`${SITE_URL}${p}`), `Missing route in sitemap: ${p}`);
   }
 
@@ -218,6 +218,8 @@ const HTML_ROUTES = [
   { route: '/category/casual', file: 'category/casual.html', minWords: 120 },
   { route: '/games/jelly-bounce', file: 'games/jelly-bounce.html', minWords: 150 },
   { route: '/games/belt-sort', file: 'games/belt-sort.html', minWords: 150 },
+  { route: '/games/neon-ricochet', file: 'games/neon-ricochet.html', minWords: 150 },
+  { route: '/games/void-feast', file: 'games/void-feast.html', minWords: 150 },
   { route: '/games/2048-puzzle', file: 'games/2048-puzzle.html', minWords: 150 },
   { route: '/games/color-zen', file: 'games/color-zen.html', minWords: 150 },
   { route: '/games/quick-tap', file: 'games/quick-tap.html', minWords: 150 },
@@ -232,6 +234,9 @@ const HTML_ROUTES = [
   { route: '/games-like/2048', file: 'games-like/2048.html', minWords: 500 },
   { route: '/games-like/slope', file: 'games-like/slope.html', minWords: 500 },
   { route: '/games-like/tetris', file: 'games-like/tetris.html', minWords: 500 },
+  { route: '/guides/brick-breaker-tips', file: 'guides/brick-breaker-tips.html', minWords: 500 },
+  { route: '/games-like/brick-breaker', file: 'games-like/brick-breaker.html', minWords: 500 },
+  { route: '/games-like/hole-io', file: 'games-like/hole-io.html', minWords: 500 },
 ];
 
 function stripTagsToWords(html) {

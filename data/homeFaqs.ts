@@ -40,6 +40,6 @@ export const HOME_FAQS: SiteFaqItem[] = [
   {
     question: 'What are good quick games to play when bored?',
     answer:
-      'For fast reflex fun, try Jump Jelly Jump! (3D runner), Conveyor Sort Rush (shape sorting arcade), or Cyber Dash (1-tap flight). If you want mental stimulation, play 2048 Neon Fusion, Cupcake 2048, or Block Grid Zen (10x10 spatial block puzzle). Every TAPPYARD game starts in under a second.',
+      'For fast arcade and reflex action, try Void Feast (Hole.io city eater), Neon Ricochet (Brick Breaker & Ballz shooter), Jump Jelly Jump! (3D runner), Conveyor Sort Rush (shape sorting), or Cyber Dash (1-tap flight). If you want mental stimulation, play 2048 Neon Fusion, Cupcake 2048, or Block Grid Zen (10x10 spatial block puzzle). Every TAPPYARD game starts in under a second.',
   },
 ];

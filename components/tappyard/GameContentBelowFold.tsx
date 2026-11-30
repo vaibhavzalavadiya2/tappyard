@@ -88,6 +88,10 @@ export default function GameContentBelowFold({ data }: GameContentBelowFoldProps
         return '2048 Neon Fusion - 2048 number puzzle';
       case 'cupcake-2048':
         return 'Cupcake 2048 - 2048 cupcakes puzzle';
+      case 'neon-ricochet':
+        return 'Neon Ricochet - Brick breaker & Ballz arcade';
+      case 'void-feast':
+        return 'Void Feast - Hole.io city eater arcade';
       case 'color-zen':
         return 'Block Grid Zen - 10x10 block puzzle';
       case 'quick-tap':

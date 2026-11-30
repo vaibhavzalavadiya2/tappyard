@@ -11,6 +11,18 @@
 
 ## Games Directory
 
+- [Void Feast](https://tappyard.com/games/void-feast): Free Hole.io-inspired portrait city eater arcade game with Daily City seeds, 4-color chains, Hunger survival, and 6x4 zone share maps.
+  - Genre: Arcade, Hole.io City Eater, Sinkhole Survival
+  - Controls: Touch drag (46px upward thumb offset), mouse steer/glide, WASD / Arrow Keys; P/Esc Pause, M Mute
+  - Key Mechanics: Swallow smaller props (gems, crates, houses, towers) up to x5 color chains, 3 city districts, Golden Feast orb (x2 points + 40% hunger), spiked bombs (-18 hunger & shrink) with +25 CLOSE! near-miss rewards, 6x4 Daily City share grid.
+  - Target URL: https://tappyard.com/games/void-feast
+
+- [Neon Ricochet](https://tappyard.com/games/neon-ricochet): Free online brick breaker and Ballz-style arcade shooter with Endless & 20-wave seeded Daily Challenge modes.
+  - Genre: Arcade, Brick Breaker, Physics Shooter
+  - Controls: Aim & click/drag (point-and-shoot or slingshot pullback), A/D or Arrow keys + Spacebar; 1/2/3 speed, R recall
+  - Key Mechanics: Multi-orb chains, 45-degree right-triangle bumpers, 3x3 bomb blocks, H/V row/column lasers, Laser Sight (3 diamonds) and Purge Row (5 diamonds) power-ups, Daily Seed share card.
+  - Target URL: https://tappyard.com/games/neon-ricochet
+
 - [Jump Jelly Jump!](https://tappyard.com/games/jelly-bounce): 3D forward speed runner across suspended neon runways. Players drag to steer a cute jelly cube, collect cyan diamonds, and hit speed chevron booster pads to leap over endless chasms.
   - Genre: 3D Runner, Arcade, Endless Platformer
   - Controls: Touch drag or mouse steer (left/right)

@@ -186,6 +186,28 @@ export default function HeroFeatured() {
           tag: 'NEW DAILY SORTING RUSH',
           pillActive: 'bg-sky-500/30 text-sky-200 border-sky-400/60 shadow-[0_0_12px_rgba(90,169,255,0.45)]',
         };
+      case 'neon-ricochet':
+        return {
+          bg: 'from-[#060918] via-[#0e1945] to-[#1a0b34]',
+          border: 'border-cyan-400/45',
+          glow1: 'bg-cyan-400/25',
+          glow2: 'bg-pink-500/25',
+          btn: 'bg-gradient-to-r from-cyan-400 via-sky-500 to-pink-500 shadow-cyan-500/40 hover:shadow-cyan-400/60',
+          badge: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/45',
+          tag: 'PHYSICS BRICK BREAKER SHOOTER',
+          pillActive: 'bg-cyan-500/30 text-cyan-100 border-cyan-300/60 shadow-[0_0_12px_rgba(34,211,238,0.45)]',
+        };
+      case 'void-feast':
+        return {
+          bg: 'from-[#0b1233] via-[#1b2b7a] to-[#0c1440]',
+          border: 'border-sky-400/50',
+          glow1: 'bg-sky-400/25',
+          glow2: 'bg-pink-500/25',
+          btn: 'bg-gradient-to-r from-[#ff6b9d] via-sky-500 to-[#3de0c5] shadow-sky-500/40 hover:shadow-sky-400/60',
+          badge: 'bg-sky-500/20 text-sky-200 border-sky-400/45',
+          tag: 'NEW HOLE.IO CITY EATER',
+          pillActive: 'bg-sky-500/30 text-sky-100 border-sky-300/60 shadow-[0_0_12px_rgba(56,189,248,0.45)]',
+        };
       case 'quick-tap':
       default:
         return {
@@ -379,7 +401,7 @@ export default function HeroFeatured() {
               </Link>
 
               {/* Quick Game Switcher Tabs */}
-              <div className="flex items-center gap-1.5 bg-black/50 p-1.5 rounded-2xl border border-white/10 backdrop-blur-md">
+              <div className="flex items-center gap-1.5 bg-black/50 p-1.5 rounded-2xl border border-white/10 backdrop-blur-md flex-wrap">
                 {featuredGames.map((game, idx) => (
                   <button
                     key={game.id}

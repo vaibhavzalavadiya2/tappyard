@@ -23,6 +23,10 @@ export default function Footer() {
         return 'hover:text-teal-400';
       case 'cupcake-2048':
         return 'hover:text-pink-400';
+      case 'neon-ricochet':
+        return 'hover:text-cyan-400';
+      case 'void-feast':
+        return 'hover:text-sky-400';
       default:
         return 'hover:text-purple-400';
     }

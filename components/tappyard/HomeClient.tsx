@@ -232,9 +232,9 @@ export default function HomeClient() {
                     > = {
                       Arcade: {
                         id: 'arcade-runners',
-                        heading: '3D Arcade Runners',
+                        heading: 'Arcade, Brick Breaker & City Eater Games',
                         description:
-                          'Steer along suspended runways, collect cyan diamonds, and hit booster pads to clear endless chasms across dynamic environmental zones.',
+                          'Swallow tiny cities in Void Feast, fire ricochet orb streams in Neon Ricochet, or leap 3D neon canyon runways with daily challenges.',
                         titleClass: 'text-cyan-300',
                         borderClass: 'hover:border-cyan-500/40',
                         badgeClass: 'text-cyan-400 bg-cyan-950/60 border-cyan-500/30',
@@ -339,6 +339,13 @@ export default function HomeClient() {
                       <span className="text-[11px] text-slate-400">Reach the Diamond Crown Cupcake faster →</span>
                     </Link>
                     <Link
+                      href="/guides/brick-breaker-tips"
+                      className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-cyan-500/40 text-slate-300 hover:text-white transition-colors"
+                    >
+                      <span className="font-semibold text-cyan-300 block mb-0.5">Brick Breaker &amp; Ballz Tips</span>
+                      <span className="text-[11px] text-slate-400">Master shallow bank angles &amp; bombs →</span>
+                    </Link>
+                    <Link
                       href="/games-like/2048"
                       className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-amber-500/40 text-slate-300 hover:text-white transition-colors"
                     >
@@ -351,6 +358,20 @@ export default function HomeClient() {
                     >
                       <span className="font-semibold text-sky-300 block mb-0.5">Games Like Conveyor Sort</span>
                       <span className="text-[11px] text-slate-400">Fast shape sorting arcade with combos &amp; daily runs →</span>
+                    </Link>
+                    <Link
+                      href="/games-like/brick-breaker"
+                      className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-cyan-500/40 text-slate-300 hover:text-white transition-colors"
+                    >
+                      <span className="font-semibold text-cyan-300 block mb-0.5">Games Like Brick Breaker</span>
+                      <span className="text-[11px] text-slate-400">Free Ballz-style shooter with lasers &amp; daily seeds →</span>
+                    </Link>
+                    <Link
+                      href="/games-like/hole-io"
+                      className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-sky-400/40 text-slate-300 hover:text-white transition-colors"
+                    >
+                      <span className="font-semibold text-sky-300 block mb-0.5">Games Like Hole.io</span>
+                      <span className="text-[11px] text-slate-400">Devour tiny cities &amp; chain colors in Void Feast →</span>
                     </Link>
                     <Link
                       href="/games-like/slope"

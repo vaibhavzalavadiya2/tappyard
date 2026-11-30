@@ -1,0 +1,74 @@
+/* Void Feast — Glossy Mobile Arcade Tokens extending Conveyor Sort Rush */
+
+.vf-root {
+  --vf-pink-light: #ff9ec0;
+  --vf-pink: #ff6b9d;
+  --vf-pink-dark: #b83264;
+
+  --vf-teal-light: #7ff3df;
+  --vf-teal: #3de0c5;
+  --vf-teal-dark: #0f9482;
+
+  --vf-amber-light: #ffdc85;
+  --vf-amber: #ffc247;
+  --vf-amber-dark: #c27808;
+
+  --vf-violet-light: #b49eff;
+  --vf-violet: #8a6bff;
+  --vf-violet-dark: #4d32bf;
+}
+
+/* Hunger Meter Bar States */
+.vf-hunger-green {
+  background: linear-gradient(180deg, #64e577 0%, #2fbf4a 52%, #187c2c 100%);
+  box-shadow: 0 0 12px rgba(61, 224, 197, 0.55);
+}
+
+.vf-hunger-yellow {
+  background: linear-gradient(180deg, #fff18a 0%, #ffc247 52%, #d97706 100%);
+  box-shadow: 0 0 12px rgba(255, 194, 71, 0.65);
+}
+
+.vf-hunger-red {
+  background: linear-gradient(180deg, #ff7b72 0%, #ff3b30 52%, #991b1b 100%);
+  box-shadow: 0 0 16px rgba(255, 59, 48, 0.85);
+}
+
+@keyframes vfHungerPulse {
+  0%,
+  100% {
+    filter: brightness(1);
+    box-shadow: 0 0 10px rgba(255, 59, 48, 0.65);
+  }
+  50% {
+    filter: brightness(1.22);
+    box-shadow: 0 0 22px rgba(255, 59, 48, 0.95);
+  }
+}
+
+.vf-hunger-danger {
+  animation: vfHungerPulse 0.65s ease-in-out infinite;
+}
+
+@keyframes vfPanelPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.vf-panel-pop {
+  animation: vfPanelPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vf-hunger-danger,
+  .vf-panel-pop {
+    animation: none !important;
+  }
+}

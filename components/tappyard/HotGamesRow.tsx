@@ -26,6 +26,10 @@ export default function HotGamesRow() {
         return 'from-teal-400 via-emerald-500 to-cyan-500 shadow-teal-500/30';
       case 'belt-sort':
         return 'from-sky-400 via-blue-500 to-amber-400 shadow-sky-500/30';
+      case 'neon-ricochet':
+        return 'from-cyan-400 via-sky-500 to-pink-500 shadow-cyan-500/35';
+      case 'void-feast':
+        return 'from-[#ff6b9d] via-sky-400 to-[#3de0c5] shadow-sky-500/35';
       case 'quick-tap':
       default:
         return 'from-purple-500 via-fuchsia-500 to-pink-500 shadow-purple-500/30';

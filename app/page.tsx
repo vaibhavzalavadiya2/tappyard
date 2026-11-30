@@ -12,14 +12,14 @@ export const metadata: Metadata = {
     absolute: 'Free Games to Play Online - No Download | TAPPYARD',
   },
   description:
-    'Free games to play online in your browser. Play 3D runners, 2048 puzzles, Cupcake 2048, block zen, 1-tap reflex, and sorting games. No download.',
+    'Free games to play online in your browser. Enjoy brick breaker, 3D runners, 2048 puzzles, Cupcake 2048, block zen & sorting games. No download.',
   alternates: {
     canonical: SITE_URL,
   },
   openGraph: {
     title: 'Free Games to Play Online - No Download | TAPPYARD',
     description:
-      'Free games to play online in your browser. Play 3D runners, 2048 puzzles, Cupcake 2048, block zen, 1-tap reflex, and sorting games. No download.',
+      'Free games to play online in your browser. Enjoy brick breaker, 3D runners, 2048 puzzles, Cupcake 2048, block zen & sorting games. No download.',
     url: SITE_URL,
     type: 'website',
     images: [
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free Games to Play Online - No Download | TAPPYARD',
     description:
-      'Free games to play online in your browser. Play 3D runners, 2048 puzzles, Cupcake 2048, block zen, 1-tap reflex, and sorting games. No download.',
+      'Free games to play online in your browser. Enjoy brick breaker, 3D runners, 2048 puzzles, Cupcake 2048, block zen & sorting games. No download.',
     images: ['/og/tappyard-og.png'],
   },
 };

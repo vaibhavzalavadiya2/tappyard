@@ -7,6 +7,8 @@ import { notifyLocalDataChanged } from '@/lib/syncEvents';
 export type GameStatId =
   | 'jelly-bounce'
   | 'belt-sort'
+  | 'neon-ricochet'
+  | 'void-feast'
   | '2048-puzzle'
   | 'cupcake-2048'
   | 'color-zen'
@@ -22,6 +24,8 @@ export interface GameStatMeta {
 export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
   { id: 'jelly-bounce', title: 'Jump Jelly Jump!', unit: 'm' },
   { id: 'belt-sort', title: 'Conveyor Sort Rush', unit: 'pts', storageKey: 'tappyard-beltsort-best' },
+  { id: 'neon-ricochet', title: 'Neon Ricochet', unit: 'pts', storageKey: 'tappyard-ricochet-best' },
+  { id: 'void-feast', title: 'Void Feast', unit: 'pts', storageKey: 'tappyard-voidfeast-best' },
   { id: '2048-puzzle', title: '2048 Neon Fusion', unit: 'pts', storageKey: 'tappyard-2048-best' },
   { id: 'cupcake-2048', title: 'Cupcake 2048', unit: 'pts', storageKey: 'tappyard-cupcake-2048-best' },
   { id: 'color-zen', title: 'Block Grid Zen', unit: 'pts', storageKey: 'tappyard-blockzen-best' },
