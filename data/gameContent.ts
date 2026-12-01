@@ -6,9 +6,9 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     gameTitle: 'Void Feast',
     category: 'Arcade',
     canonicalUrl: 'https://tappyard.com/games/void-feast',
-    introHeading: 'Play Void Feast Hole.io City Eater free in your browser',
+    introHeading: 'Play Void Feast Black Hole City Eater free in your browser',
     introText:
-      'Void Feast turns the Hole.io city-eating rush into a snappy 60-second portrait arcade challenge built for instant mobile thumbs and desktop precision. Steer your hungry neon sinkhole across three color-tinted city districts, start with three quick gems right beside spawn, swallow crates, suburban houses, and looming towers as your diameter expands from 16 to 112, chain matching colors up to x5 to slow starvation, and tackle everyone’s identical Daily City seed with zero downloads.',
+      'Void Feast turns the classic black hole city-eating rush into a snappy 60-second portrait arcade challenge built for instant mobile thumbs and desktop precision. Steer your hungry neon sinkhole across three color-tinted city districts, start with three quick gems right beside spawn, swallow crates, suburban houses, and looming towers as your diameter expands from 16 to 112, chain matching colors up to x5 to slow starvation, and tackle everyone’s identical Daily City seed with zero downloads.',
     howToPlay:
       'Every run lasts 60 seconds while your Hunger meter drains steadily toward zero. Move your sinkhole over any city prop smaller than 95% of your current radius to gulp it down cleanly, expanding both your hole area and remaining hunger. Items larger than your hole render over you—so use the glowing dashed cyan outline ring to track your exact position while weaving beneath towers. Swallowing the same color consecutively builds up to a x5 Chain multiplier for double-efficiency hunger refills and points. Avoid black spiked Bombs (or skirt past them within 20px for a +25 CLOSE! near-miss bonus), hunt the risky-corner Golden Feast orb for x2 points and +40% hunger, and try clearing 100% of the map for an extra hunger-and-time bonus.',
     controls: {
@@ -52,7 +52,7 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       },
     ],
     about: {
-      genre: 'Hole.io City Eater & Hunger Arcade',
+      genre: 'Black Hole & Sinkhole IO Arcade',
       platform: 'Web browser (Mobile, Tablet, Desktop)',
       price: 'Free (No In-App Purchases)',
       developer: 'TAPPYARD',

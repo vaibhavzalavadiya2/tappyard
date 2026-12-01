@@ -27,7 +27,7 @@ const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
     heading: 'Free Arcade & Brick Breaker Games',
     metaTitle: 'Free Arcade & Brick Breaker Games Online Now',
     metaDescription:
-      'Play free arcade, brick breaker & Hole.io city eater games online without downloads. Fire ricochet streams, devour city towers, and dodge bombs.',
+      'Play free arcade, brick breaker & black hole city eater games online with no downloads. Fire ricochet streams, devour city towers, and dodge bombs.',
     ogImage: '/og/void-feast-og.png',
     accentBadge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
     introParagraphs: [

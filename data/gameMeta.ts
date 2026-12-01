@@ -15,7 +15,7 @@ export interface GameUiMeta {
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
   'void-feast': {
     id: 'void-feast',
-    tagline: 'Hole.io City Eater',
+    tagline: 'Black Hole City Eater',
     heroTag: 'NEW CITY EATER',
     controlsShort: 'Touch / WASD',
     controlsLines: [

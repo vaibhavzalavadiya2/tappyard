@@ -24,7 +24,7 @@ const fredoka = localFont({
 });
 
 const GAME_URL = `${SITE_URL}/games/void-feast`;
-const PAGE_TITLE = 'Void Feast - Free Hole.io City Eater Arcade';
+const PAGE_TITLE = 'Void Feast - Free Black Hole City Eater Game';
 const PAGE_DESC =
   'Steer a growing neon sinkhole through a tiny portrait city in Void Feast. Devour gems, houses & towers, chain matching colors, dodge bombs—free online.';
 

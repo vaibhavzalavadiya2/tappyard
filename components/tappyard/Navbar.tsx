@@ -20,7 +20,7 @@ import GameThumbnail from './GameThumbnail';
 const AccountModal = dynamic(() => import('./AccountModal'), { ssr: false });
 
 const TRENDING_TAGS = [
-  { label: 'Hole.io', query: 'Hole.io' },
+  { label: 'Black Hole', query: 'Hole' },
   { label: 'Brick Breaker', query: 'Brick Breaker' },
   { label: 'Conveyor Sort', query: 'Conveyor' },
   { label: '2048', query: '2048' },

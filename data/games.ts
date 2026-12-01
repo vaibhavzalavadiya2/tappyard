@@ -149,7 +149,7 @@ export const GAMES_CATALOGUE: GameItem[] = [
     route: '/games/void-feast',
     sourceType: 'owned',
     featured: true,
-    tags: ['Hole.io Game', 'Sinkhole Arcade', 'City Eater', 'Daily Challenge'],
+    tags: ['Black Hole Game', 'Sinkhole IO Arcade', 'City Eater', 'Daily Challenge'],
     badge: 'NEW',
     accentColor: '#38bdf8',
     updatedAt: '2026-11-30T19:25:00+05:30',
