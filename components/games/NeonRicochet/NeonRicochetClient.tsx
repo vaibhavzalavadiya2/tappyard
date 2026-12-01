@@ -901,7 +901,7 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
       {/* Full Remaining Viewport Play Stage (zero overflow, portrait 9:16 first centered on desktop) */}
       <main
         id="game-stage"
-        className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden bg-gradient-to-b from-[#060918] via-[#0a1130] to-[#050816] flex flex-col items-center justify-center"
+        className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden touch-none bg-gradient-to-b from-[#060918] via-[#0a1130] to-[#050816] flex flex-col items-center justify-center"
       >
         {/* Ambient Desktop Synthwave Glow */}
         <div className="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />

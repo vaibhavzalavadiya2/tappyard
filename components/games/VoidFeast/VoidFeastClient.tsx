@@ -1062,7 +1062,7 @@ export default function VoidFeastClient({
 
       <main
         id="game-stage"
-        className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden bg-gradient-to-b from-[#0d1646] via-[#162468] to-[#0a0f2b] flex flex-col items-center"
+        className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden touch-none bg-gradient-to-b from-[#0d1646] via-[#162468] to-[#0a0f2b] flex flex-col items-center"
       >
         <ChallengerBanner gameSlug={VOID_FEAST_CONFIG.GAME_SLUG} currentScore={scoreDisplay} />
 
@@ -1276,13 +1276,6 @@ export default function VoidFeastClient({
                   Best: {freeBest.toLocaleString()}
                 </span>
               </button>
-
-              <a
-                href="#game-details"
-                className="text-[11px] font-semibold text-sky-200/80 hover:text-white transition-colors pt-1"
-              >
-                How to Play &amp; Controls ↓
-              </a>
             </div>
           </div>
         )}

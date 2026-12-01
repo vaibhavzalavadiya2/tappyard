@@ -130,11 +130,11 @@ export default function Cupcake2048Client() {
       )}
 
       {/* 2. Main Game Body */}
-      <main id="game-stage" className="relative w-full min-h-[calc(100dvh-3.5rem)] sm:min-h-[calc(100dvh-4rem)] flex flex-col items-center justify-center p-3 sm:p-6 max-w-md mx-auto">
+      <main id="game-stage" className="relative w-full h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] overflow-hidden flex flex-col items-center justify-between p-2.5 sm:p-4 max-w-md mx-auto touch-none">
         <ChallengerBanner gameSlug="cupcake-2048" currentScore={score} />
 
         {/* Score & Control Row */}
-        <div className="w-full grid grid-cols-3 gap-2 sm:gap-2.5 mb-3">
+        <div className="w-full grid grid-cols-3 gap-2 sm:gap-2.5 shrink-0">
           {/* Current Score */}
           <div className="relative bg-[#211129] rounded-2xl p-2 sm:p-2.5 border border-pink-500/30 text-center shadow-lg shadow-pink-950/40 flex flex-col items-center">
             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-pink-400">Score</span>
@@ -166,7 +166,7 @@ export default function Cupcake2048Client() {
         </div>
 
         {/* Action Controls Toolbar (Undo & Restart) */}
-        <div className="w-full flex items-center justify-between gap-2 mb-3">
+        <div className="w-full flex items-center justify-between gap-2 my-1.5 shrink-0">
           <button
             onClick={handleUndo}
             disabled={history.length === 0 || diamonds < UNDO_DIAMOND_COST}
@@ -193,11 +193,12 @@ export default function Cupcake2048Client() {
         </div>
 
         {/* 3. The 4x4 Cupcake Bakery Matrix Board */}
-        <div
-          ref={boardRef}
-          {...boardDragHandlers}
-          className="relative w-full aspect-square bg-gradient-to-b from-[#1f0f27] to-[#120718] rounded-3xl p-3 sm:p-4 border-2 border-pink-500/40 shadow-2xl shadow-pink-950/60 overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
-        >
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center py-1">
+          <div
+            ref={boardRef}
+            {...boardDragHandlers}
+            className="relative h-full max-h-full aspect-square max-w-full bg-gradient-to-b from-[#1f0f27] to-[#120718] rounded-3xl p-3 sm:p-4 border-2 border-pink-500/40 shadow-2xl shadow-pink-950/60 overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
+          >
           {/* Background 4x4 Grid Cells */}
           <div className="w-full h-full grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5">
             {Array.from({ length: 16 }).map((_, idx) => (
@@ -249,11 +250,12 @@ export default function Cupcake2048Client() {
               </div>
             );
           })}
+          </div>
         </div>
 
         {/* Swipe / Controls Helper Note */}
-        <p className="text-[11px] font-medium text-pink-300/80 text-center mt-3">
-          Swipe, drag with mouse, or use Arrow Keys / WASD to slide cupcakes. Merge matching cupcakes to bake the next tier!
+        <p className="text-[11px] font-medium text-pink-300/80 text-center shrink-0">
+          Swipe, drag, or use Arrow Keys / WASD to slide and merge cupcakes!
         </p>
 
         {/* 4. Game Over Overlay Modal */}

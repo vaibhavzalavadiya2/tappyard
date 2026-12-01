@@ -1264,7 +1264,7 @@ export default function BeltSortClient({ hasCustomBg = false, fontClassName = ''
       <main
         id="game-stage"
         ref={stageRef}
-        className={`relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden bg-[#6ec6ff] ${
+        className={`relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden touch-none bg-[#6ec6ff] ${
           stageShake ? 'bs-stage-shake' : ''
         }`}
       >
@@ -1677,13 +1677,6 @@ export default function BeltSortClient({ hasCustomBg = false, fontClassName = ''
                   Best: {dailyBest.toLocaleString()}
                 </span>
               </button>
-
-              <a
-                href="#game-details"
-                className="text-[11px] font-semibold text-sky-200/80 hover:text-white transition-colors pt-1"
-              >
-                How to Play &amp; Controls ↓
-              </a>
             </div>
           </div>
         )}

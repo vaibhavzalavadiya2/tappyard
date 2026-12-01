@@ -115,11 +115,11 @@ export default function Neon2048Client() {
       )}
 
       {/* 2. Main Game Body */}
-      <main id="game-stage" className="relative w-full min-h-[calc(100dvh-3.5rem)] sm:min-h-[calc(100dvh-4rem)] flex flex-col items-center justify-center p-3 sm:p-6 max-w-md mx-auto">
+      <main id="game-stage" className="relative w-full h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] overflow-hidden flex flex-col items-center justify-between p-2.5 sm:p-4 max-w-md mx-auto touch-none">
         <ChallengerBanner gameSlug="2048-puzzle" currentScore={score} />
 
         {/* Score & Control Row */}
-        <div className="w-full grid grid-cols-3 gap-2 sm:gap-2.5 mb-3">
+        <div className="w-full grid grid-cols-3 gap-2 sm:gap-2.5 shrink-0">
           {/* Current Score */}
           <div className="relative bg-[#0b1f2a] rounded-2xl p-2 sm:p-2.5 border border-cyan-500/30 text-center shadow-lg shadow-cyan-950/50 flex flex-col items-center">
             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-cyan-400">Score</span>
@@ -151,7 +151,7 @@ export default function Neon2048Client() {
         </div>
 
         {/* Action Controls Toolbar (Undo & Restart) */}
-        <div className="w-full flex items-center justify-between gap-2 mb-3">
+        <div className="w-full flex items-center justify-between gap-2 my-1.5 shrink-0">
           {/* Undo Button with Diamond Cost */}
           <button
             onClick={handleUndo}
@@ -180,11 +180,12 @@ export default function Neon2048Client() {
         </div>
 
         {/* 3. The 4x4 Neon Matrix Board */}
-        <div
-          ref={boardRef}
-          {...boardDragHandlers}
-          className="relative w-full aspect-square bg-gradient-to-b from-[#081a24] to-[#040e14] rounded-3xl p-3 sm:p-4 border-2 border-cyan-500/40 shadow-2xl shadow-cyan-950/60 overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
-        >
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center py-1">
+          <div
+            ref={boardRef}
+            {...boardDragHandlers}
+            className="relative h-full max-h-full aspect-square max-w-full bg-gradient-to-b from-[#081a24] to-[#040e14] rounded-3xl p-3 sm:p-4 border-2 border-cyan-500/40 shadow-2xl shadow-cyan-950/60 overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
+          >
           {/* Background 4x4 Grid Cells */}
           <div className="w-full h-full grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3">
             {Array.from({ length: 16 }).map((_, idx) => (
@@ -219,21 +220,13 @@ export default function Neon2048Client() {
               </div>
             );
           })}
+          </div>
         </div>
 
         {/* Swipe / Mouse / Controls Helper Note */}
-        <p className="text-[11px] font-medium text-slate-400 text-center mt-3">
-          Swipe, drag with mouse, or use Arrow Keys / WASD to slide tiles. Match two equal tiles to merge them and reach 2048.
+        <p className="text-[11px] font-medium text-slate-400 text-center shrink-0">
+          Swipe, drag, or use Arrow Keys / WASD to merge tiles and reach 2048.
         </p>
-
-        {/* Mobile: unobtrusive link to scroll to below-fold content */}
-        <a
-          href="#game-details"
-          className="md:hidden mt-2 flex items-center gap-1 px-3 py-1 rounded-full bg-slate-900/80 hover:bg-slate-800 text-[10px] text-cyan-300 border border-cyan-500/30 backdrop-blur-md shadow-md active:scale-95 transition-all"
-        >
-          <span>How to play & tips</span>
-          <span>↓</span>
-        </a>
       </main>
 
       {/* 4. Win Modal (2048 Reached) */}

@@ -723,19 +723,9 @@ export default function CyberDashClient() {
       )}
 
       {/* 2. Main Full-Screen Canvas */}
-      <main id="game-stage" className="relative w-full h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] overflow-hidden cursor-pointer" onClick={handleFlap}>
+      <main id="game-stage" className="relative w-full h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] overflow-hidden cursor-pointer touch-none" onClick={handleFlap}>
         <ChallengerBanner gameSlug="quick-tap" currentScore={score} />
         <canvas ref={canvasRef} className="w-full h-full block" style={{ touchAction: 'none' }} />
-
-        {/* Mobile: unobtrusive link to scroll to below-fold content */}
-        <a
-          href="#game-details"
-          onClick={(e) => e.stopPropagation()}
-          className="md:hidden absolute bottom-2 right-3 z-30 flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-800 text-[10px] text-cyan-300 border border-cyan-500/30 backdrop-blur-md shadow-md active:scale-95 transition-all"
-        >
-          <span>How to play & tips</span>
-          <span>↓</span>
-        </a>
       </main>
 
       {/* 3. Idle / Start Overlay */}

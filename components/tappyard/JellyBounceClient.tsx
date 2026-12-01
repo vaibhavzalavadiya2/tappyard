@@ -35,20 +35,8 @@ export default function JellyBounceClient() {
       />
 
       {/* Game Viewport: calc(100dvh - top bar height) */}
-      <main id="game-stage" className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden bg-[#081720]">
+      <main id="game-stage" className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden bg-[#081720] touch-none">
         <GameContainer onGameStateChange={setGameState} />
-
-        {/* Mobile: unobtrusive link hidden during active gameplay so thumb swipes never trigger scroll */}
-        {gameState !== 'playing' && (
-          <a
-            href="#game-details"
-            className="md:hidden absolute bottom-2 right-3 z-20 flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-800 text-[10px] text-cyan-300 border border-cyan-500/30 backdrop-blur-md shadow-md active:scale-95 transition-all"
-            aria-label="Scroll to how to play and tips"
-          >
-            <span>How to play & tips</span>
-            <span>↓</span>
-          </a>
-        )}
       </main>
     </section>
   );

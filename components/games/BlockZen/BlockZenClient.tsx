@@ -338,11 +338,18 @@ export default function BlockZenClient() {
 
   useEffect(() => {
     if (draggedIndex !== null) {
+      const preventTouchScroll = (e: TouchEvent) => {
+        e.preventDefault();
+      };
       window.addEventListener('pointermove', handlePointerMove);
       window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+      window.addEventListener('touchmove', preventTouchScroll, { passive: false });
       return () => {
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerUp);
+        window.removeEventListener('touchmove', preventTouchScroll);
       };
     }
   }, [draggedIndex, handlePointerMove, handlePointerUp]);
@@ -407,7 +414,7 @@ export default function BlockZenClient() {
       )}
 
       {/* 2. Main Game Body */}
-      <main id="game-stage" className="relative w-full min-h-[calc(100dvh-3.5rem)] sm:min-h-[calc(100dvh-4rem)] flex flex-col items-center justify-between p-2 sm:p-4 max-w-sm sm:max-w-md mx-auto">
+      <main id="game-stage" className="relative w-full h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] overflow-hidden flex flex-col items-center justify-between p-2 sm:p-3 max-w-sm sm:max-w-md mx-auto touch-none">
         <ChallengerBanner gameSlug="color-zen" currentScore={score} />
 
         {/* Score & Reroll Toolbar */}
@@ -461,10 +468,11 @@ export default function BlockZenClient() {
         </div>
 
         {/* 3. The 10x10 Matrix Grid Board */}
-        <div
-          ref={gridRef}
-          className="relative w-full aspect-square bg-[#05151f] rounded-2xl p-1.5 sm:p-2 border-2 border-teal-500/40 shadow-2xl shadow-teal-950/60 grid grid-cols-10 grid-rows-10 gap-1 sm:gap-1.5 touch-none"
-        >
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center py-1">
+          <div
+            ref={gridRef}
+            className="relative h-full max-h-full aspect-square max-w-full bg-[#05151f] rounded-2xl p-1.5 sm:p-2 border-2 border-teal-500/40 shadow-2xl shadow-teal-950/60 grid grid-cols-10 grid-rows-10 gap-1 sm:gap-1.5 touch-none"
+          >
           {grid.map((rowArr, rIdx) =>
             rowArr.map((cellColor, cIdx) => {
               // Check if cell is in the active hover preview
@@ -494,6 +502,7 @@ export default function BlockZenClient() {
               );
             })
           )}
+          </div>
         </div>
 
         {/* 4. Tray of 3 Available Shapes */}
@@ -513,7 +522,7 @@ export default function BlockZenClient() {
               <div
                 key={shape.id}
                 onPointerDown={(e) => handlePointerDown(idx, e)}
-                className={`flex-1 h-18 p-1 rounded-xl flex items-center justify-center transition-all cursor-grab active:cursor-grabbing ${
+                className={`flex-1 h-18 p-1 rounded-xl flex items-center justify-center transition-all cursor-grab active:cursor-grabbing touch-none ${
                   canFit
                     ? 'hover:bg-teal-950/40 active:scale-95'
                     : 'opacity-40 grayscale cursor-not-allowed'
@@ -573,19 +582,6 @@ export default function BlockZenClient() {
             </div>
           </div>
         )}
-        {/* Start / Instructions note */}
-        <p className="text-[11px] font-medium text-slate-400 text-center mt-1">
-          Drag shapes onto the 10x10 grid. Fill a full row or column to clear it.
-        </p>
-
-        {/* Mobile: unobtrusive link to scroll to below-fold content */}
-        <a
-          href="#game-details"
-          className="md:hidden mt-1.5 flex items-center gap-1 px-3 py-1 rounded-full bg-slate-900/80 hover:bg-slate-800 text-[10px] text-teal-300 border border-teal-500/30 backdrop-blur-md shadow-md active:scale-95 transition-all"
-        >
-          <span>How to play & tips</span>
-          <span>↓</span>
-        </a>
       </main>
 
       {/* 6. Game Over Modal */}
