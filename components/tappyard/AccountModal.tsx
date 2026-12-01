@@ -56,6 +56,7 @@ function readInitialBestScores(): Record<GameStatId, number> {
     'belt-sort': 0,
     'neon-ricochet': 0,
     'void-feast': 0,
+    bendroom: 0,
     '2048-puzzle': 0,
     'cupcake-2048': 0,
     'color-zen': 0,
@@ -628,7 +629,7 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
                     <span className="text-slate-300 font-medium truncate">{def.title}</span>
                     <span className="font-bold tabular-nums text-amber-300">
                       {scoreVal.toLocaleString()}
-                      {def.unit === 'm' ? 'm' : ' pts'}
+                      {def.unit === 'm' ? 'm' : def.unit === 'stars' ? ' ★' : ' pts'}
                     </span>
                   </div>
                 );

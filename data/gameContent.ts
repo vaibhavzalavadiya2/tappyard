@@ -1,62 +1,115 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  bendroom: {
+    gameId: 'bendroom',
+    gameTitle: 'BENDROOM',
+    category: 'Puzzle',
+    canonicalUrl: 'https://tappyard.com/games/bendroom',
+    introHeading: 'Play BENDROOM — Free Marble Game & Ball Bounce Physics Puzzle Online',
+    introText:
+      'Looking for fresh physics games online with tactile 2D motion? BENDROOM reinvents the marble game and ball bounce game from the walls inward: you never push the ball directly. Instead, grab the flexible neon wall surrounding each chamber, pull it outward like a taut bowstring, and release to fire an elastic shockwave ripple across the floor. Built as a crisp HTML5 2D physics puzzle experience, BENDROOM delivers 50 handcrafted levels mixing bumpers, corner wedges, moving shields, timed energy gates, magnetic cores, and spiked hazards with zero downloads.',
+    howToPlay:
+      'Every stage inside this ball puzzle game places a marble, three collectible crystals, and a locked exit portal inside a soft elastic room. Grab any glowing wall section and drag outward past the stretch threshold until pulsing chevrons and concentric touch rings appear, then release to snap a luminous wave into the chamber. When the wave hits your marble, kinetic force launches it along the rebound vector. Gather all three crystals to open the swirling exit vortex, glide inside within Par Moves for a 3-star clear, or explore free bouncing ball physics anytime inside Practice Mode and Daily Challenge.',
+    controls: {
+      touch:
+        'Touch near any glowing wall edge, drag smoothly outward away from the room center to build tension, and release to fire an inward bounce wave.',
+      keyboardMouse:
+        'Drag any elastic wall outward with your mouse, or select Top / Right / Bottom / Left walls using WASD or Arrow Keys and hold Space or Enter to charge and release. Press R to restart, P or Escape to pause, and M to mute.',
+    },
+    tips: [
+      'Pull slightly off-center along a wall edge to steer curved bank shots across tight obstacles in this ball bounce game.',
+      'Hold a deep stretch for fast long-range rebounds, or release short snaps when guiding your marble near spiked red mines.',
+      'Watch timed energy gates cycle before snapping the chamber wall so your marble glides straight through as the gate opens.',
+      'Combine pink-gold spring bumpers and corner wedges to clear multiple crystals in one shot and beat Par Moves.',
+      'Open Practice Mode inside Level Select whenever you want a free 2D physics sandbox to experiment with angles without move counters.',
+    ],
+    faqs: [
+      {
+        question: 'How is BENDROOM different from other physics puzzle games online?',
+        answer:
+          'Unlike ordinary marble games where you swipe the ball or tilt a maze, BENDROOM lets you grab and stretch the room walls themselves. Snapping each elastic wall launches an inward energy wave that accelerates the marble.',
+      },
+      {
+        question: 'How many levels and modes are included in this marble game?',
+        answer:
+          'BENDROOM includes 50 handcrafted campaign levels across 6 progressive difficulty tiers, plus a deterministic seeded Daily Challenge and an unlimited-moves Practice sandbox mode.',
+      },
+      {
+        question: 'How does the 3-star grading system work across levels?',
+        answer:
+          'Every stage sets a target Par Moves count. Finishing at or below Par awards 3 gold stars, finishing within 2 extra moves awards 2 stars, and clearing with more moves awards 1 star along with shared TAPPYARD Diamonds.',
+      },
+      {
+        question: 'Can I play this bouncing ball puzzle free on mobile and school Chromebooks?',
+        answer:
+          'Yes. BENDROOM runs instantly in any modern HTML5 browser on iOS, Android, tablets, laptops, and desktop computers with no installs or account walls.',
+      },
+    ],
+    about: {
+      genre: 'Physics Games & Ball Bounce Puzzle',
+      platform: 'Web browser (Mobile, Tablet, Desktop)',
+      price: 'Free (Zero Downloads or Installs)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   'void-feast': {
     gameId: 'void-feast',
     gameTitle: 'Void Feast',
     category: 'Arcade',
     canonicalUrl: 'https://tappyard.com/games/void-feast',
-    introHeading: 'Play Void Feast Black Hole City Eater free in your browser',
+    introHeading: 'Play Void Feast — Free Black Hole Game & Sinkhole Simulator Online',
     introText:
-      'Void Feast turns the classic black hole city-eating rush into a snappy 60-second portrait arcade challenge built for instant mobile thumbs and desktop precision. Steer your hungry neon sinkhole across three color-tinted city districts, start with three quick gems right beside spawn, swallow crates, suburban houses, and looming towers as your diameter expands from 16 to 112, chain matching colors up to x5 to slow starvation, and tackle everyone’s identical Daily City seed with zero downloads.',
+      'Void Feast delivers high-speed black hole game action straight to your browser with zero wait lobbies or heavy downloads. Steer a hungry neon sinkhole across three color-coded city districts in this responsive hole game online, start beside three starter gems, swallow crates, suburban houses, and skyscrapers as your black hole simulator grows from radius 16 to 112, stack x5 matching color chains to refill Hunger, and compete on everyone’s seeded Daily City challenge.',
     howToPlay:
-      'Every run lasts 60 seconds while your Hunger meter drains steadily toward zero. Move your sinkhole over any city prop smaller than 95% of your current radius to gulp it down cleanly, expanding both your hole area and remaining hunger. Items larger than your hole render over you—so use the glowing dashed cyan outline ring to track your exact position while weaving beneath towers. Swallowing the same color consecutively builds up to a x5 Chain multiplier for double-efficiency hunger refills and points. Avoid black spiked Bombs (or skirt past them within 20px for a +25 CLOSE! near-miss bonus), hunt the risky-corner Golden Feast orb for x2 points and +40% hunger, and try clearing 100% of the map for an extra hunger-and-time bonus.',
+      'Each fast-paced 60-second hole simulator run pits your growing sinkhole against a steadily draining Hunger gauge. Glide under any city object smaller than 95% of your diameter to feed your black hole, expanding both size and remaining hunger time. Larger buildings render above you, so track the bright dashed cyan ring around your rim while farming smaller props until your radius unlocks towers. Feeding on the same color consecutively builds up to a x5 Chain multiplier for double hunger recovery and boosted points. Steer clear of black spiked bombs (or skirt within 20px for a +25 CLOSE! near-miss bonus), grab the glowing corner Golden Feast orb for x2 scoring and +40% hunger, and aim to clear 100% of the map.',
     controls: {
       touch:
-        'Touch and drag anywhere on the city—the target shifts 46px above your finger so the sinkhole stays visible. Release and the hole glides to that spot.',
+        'Touch and drag anywhere in the arena—the target offsets 46px above your thumb so your black hole stays visible while steering.',
       keyboardMouse:
-        'Move with your mouse cursor/drag, or use WASD / Arrow Keys. Press P or Escape to pause and M to mute procedural audio.',
+        'Guide cleanly with mouse cursor movement or WASD / Arrow Keys. Press P or Escape to pause and M to toggle procedural audio.',
     },
     tips: [
-      'Sweep all three guided starter gems around the bottom spawn during your first 4 seconds to cross crate size immediately.',
-      'Stack same-color items (Pink, Teal, Amber, or Violet) consecutively toward x5 Chain—each multiplier tier boosts both score and hunger refill rate.',
-      'Hold off on cutting straight toward upper Industrial towers until your size clears ~45; farm the middle Neon Market gems and Sunset Suburbs houses first.',
-      'Skirt past black spiked bombs just outside collision range (under 20px) to bank safe +25 CLOSE! bonuses instead of losing 18 hunger and radius.',
-      'Reach the Golden Feast star orb tucked in an upper corner when hunger dips low—it grants +40% hunger refill, x2 points, and extends any active color chain.',
+      'Collect the three starter gems beside spawn in the opening 4 seconds so your black hole clears crate size right away.',
+      'Chain matching colors (Pink, Teal, Amber, or Violet) consecutively up to x5 for faster Hunger refills and larger point drops.',
+      'Farm mid-map Neon Market gems and Sunset Suburbs houses before cutting north toward massive Industrial towers.',
+      'Graze spiked bombs just outside contact range (under 20px) to earn safe +25 CLOSE! bonuses instead of losing 18 hunger and hole area.',
+      'Grab the Golden Feast star orb tucked in an upper corner when hunger runs low for an instant +40% refill and x2 multiplier.',
     ],
     supportingPageLink: {
       href: '/games-like/hole-io',
-      label: 'Games Like Hole.io',
-      anchorText: 'Explore Games Like Hole.io: Free Browser Sinkhole & City Eater Alternatives',
+      label: 'More Hole Arcade Games',
+      anchorText: 'Explore Free Browser Hole & Sinkhole Arcade Games on TAPPYARD',
     },
     faqs: [
       {
-        question: 'How is Void Feast different from mobile Hole.io apps?',
+        question: 'How does feeding a black hole keep my run alive in Void Feast?',
         answer:
-          'Void Feast removes timers waiting in lobbies, account prompts, and bloated 3D installers. It runs at 60fps in Canvas 2D with a tense Hunger survival bar, a 4-color x5 chain system, bomb near-miss rewards, and a daily seeded city everyone shares.',
+          'Swallowing objects refills your draining Hunger bar while growing your black hole radius. Chaining identical item colors up to x5 increases both score and hunger restoration per swallow.',
       },
       {
-        question: 'How does the Daily City 6x4 zone grid work?',
+        question: 'Can I play this black hole game online without downloading an app?',
         answer:
-          'Every calendar date seeds the exact same layout across all devices. At the finish, the 24-cell zone map marks Green where you devoured 67%+ of that block, Yellow for 34%+, Black below 34%, and White for empty blocks, ready to copy and share.',
+          'Yes. Void Feast runs at 60fps directly in Chrome, Safari, Edge, and Firefox on phones, tablets, and desktops with zero installation or login required.',
       },
       {
-        question: 'What happens when a spiked bomb hits my sinkhole?',
+        question: 'How does the Daily City 6x4 sharing grid work?',
         answer:
-          'Touching a bomb shrinks your target radius area (never dropping below radius 14), deducts 18% hunger immediately, and resets your color chain multiplier back to x1. Bombs blink faster and chirp when within 70px.',
+          'Every calendar day seeds the exact same city layout for all players. After your 60-second run ends, the 24-cell map shows Green blocks cleared 67%+, Yellow 34%+, Black below 34%, and White empty blocks to copy and share.',
       },
       {
         question: 'How do I earn TAPPYARD Diamonds in Void Feast?',
         answer:
-          'You earn 1 Diamond per 25 points scored plus a +5 Diamond bonus whenever you set a new Daily City personal record (capped at 50 Diamonds per run), synced straight to your shared TAPPYARD wallet.',
+          'You earn 1 Diamond per 25 points scored plus a +5 Diamond bonus whenever you set a new Daily City personal best (capped at 50 Diamonds per run), synced to your unified TAPPYARD wallet.',
       },
     ],
     about: {
-      genre: 'Black Hole & Sinkhole IO Arcade',
+      genre: 'Black Hole Game & Hole Simulator',
       platform: 'Web browser (Mobile, Tablet, Desktop)',
       price: 'Free (No In-App Purchases)',
       developer: 'TAPPYARD',
-      lastUpdated: 'November 2026',
+      lastUpdated: 'December 2026',
     },
   },
   'neon-ricochet': {
@@ -64,57 +117,57 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     gameTitle: 'Neon Ricochet',
     category: 'Arcade',
     canonicalUrl: 'https://tappyard.com/games/neon-ricochet',
-    introHeading: 'Play Neon Ricochet Brick Breaker & Ballz Arcade free online',
+    introHeading: 'Play Neon Ricochet — Brick Breaker Online, Ballz & Arcade Shooter',
     introText:
-      'Neon Ricochet combines classic brick breaker physics and modern Ballz-style chain shooting in a crisp 60fps browser arcade arena. Drag or aim anywhere to launch glowing streams of neon orbs off walls, square blocks, and 45-degree angled bumpers. Collect extra orbs on every wave to turn single shots into unstoppable multi-bounce cascades, trigger explosive 3x3 bombs and cross-board laser beams, and compete on both Endless survival runs and a 20-wave seeded Daily Challenge with zero downloads or sign-ups.',
+      'Neon Ricochet blends classic brick breaker online precision with high-volume Ballz orb chains in a sleek 60fps arcade game shooter built for instant browser access. Drag anywhere to aim glowing ricochet lines off walls and 45-degree triangles, collect extra orbs to unleash dozens of simultaneous impacts, detonate 3x3 bombs and cross-board lasers, and tackle Endless Waves or the 20-wave seeded Daily Run unblocked with zero downloads.',
     howToPlay:
-      'Every turn starts at the bottom launch cannon. Aim at any angle above 12 degrees to preview your ricochet line and fire your entire volley of orbs. Each impact reduces a numbered block hit counter by one, and any +1 Orb pickup captured mid-flight permanently adds another orb to future volleys. Grab glowing Horizontal or Vertical Laser nodes to slice entire rows or columns on impact, detonate Bomb blocks to blast a 3x3 cluster around them, and bank shots behind 45-degree right-triangle bumpers before blocks descend to the bottom danger line. Toggle 1x, 2x, or 3x physics speed or tap Recall Orbs at any moment, and spend TAPPYARD Diamonds on Laser Sight previews or Purge Row clears when waves close in.',
+      'Every turn in this brick breaker game online begins at the bottom cannon. Aim at any upward angle above 12 degrees to preview your bounce line and launch your entire volley of orbs. Each collision lowers a block counter by 1, while glowing +1 Orb pickups expand your volley permanently for future waves. Slice rows or columns with Horizontal and Vertical Laser nodes, detonate Bomb bricks to blast 3x3 clusters around them, and bank shots off angled triangle bumpers before advancing bricks reach the bottom hazard line. Switch between 1x, 2x, and 3x speed or recall orbs anytime, and spend shared TAPPYARD Diamonds on Laser Sight or Purge Row clears.',
     controls: {
       touch:
-        'Tap and aim toward blocks anywhere on the arena—or drag downward like a slingshot—then release to launch your orb volley.',
+        'Drag toward targets or pull downward slingshot-style anywhere on screen, then release to fire your Ballz orb stream.',
       keyboardMouse:
-        'Aim and click or drag with your mouse, or use Left/Right Arrows (A/D) + Spacebar to fire. Press 1/2/3 for speed, R to recall orbs, P to pause, and M to mute.',
+        'Aim and click or drag with your mouse, or steer with Left/Right Arrows (A/D) + Spacebar to launch. Press 1/2/3 for speed, R to recall orbs, P to pause, and M to mute.',
     },
     tips: [
-      'Prioritize narrow gaps along the left or right walls so orbs squeeze behind the top wave and bounce rapidly between the ceiling and upper bricks.',
-      'Aim flat shallow bank shots off 45-degree right-triangle bumpers to redirect your entire orb stream sideways across tough high-HP blocks.',
-      'Target +1 Orb pickups before chasing high-number blocks early on—doubling your volley count by Wave 8 pays off throughout the entire run.',
-      'Use Bomb blocks (3x3 splash) and Horizontal/Vertical Laser pickups near dense clusters to trigger chain reactions in a single turn.',
-      'Save TAPPYARD Diamonds earned on every 5-wave milestone (+2 Diamonds) for emergency Purge Row clears when a heavy brick reaches row 7.',
+      'Thread shallow angles up side channels so your Ballz stream traps above top-row bricks for rapid ceiling rebounds.',
+      'Bounce flat shots off 45-degree triangle bumpers to sweep sideways across sturdy high-HP brick clusters.',
+      'Collect early +1 Orb pickups before chasing big corner bricks—growing your volley early compounds damage every turn.',
+      'Pair 3x3 Bomb blocks with Horizontal/Vertical Laser pickups to wipe packed middle rows in one shot.',
+      'Reserve TAPPYARD Diamonds earned every 5 waves (+2 Diamonds) for emergency Purge Row saves when bricks reach row 7.',
     ],
     supportingPageLink: {
       href: '/games-like/brick-breaker',
-      label: 'Games Like Brick Breaker',
-      anchorText: 'Explore Games Like Brick Breaker: Free Online Ballz & Ricochet Alternatives',
+      label: 'Brick Breaker Online Guide',
+      anchorText: 'Explore Free Brick Breaker Online & Ballz Shooter Tips on TAPPYARD',
     },
     faqs: [
       {
-        question: 'How does Neon Ricochet work like Ballz and Brick Breaker?',
+        question: 'How does Neon Ricochet combine Brick Breaker online and Ballz gameplay?',
         answer:
-          'Neon Ricochet blends classic wall-bounce Brick Breaker angles with turn-based Ballz shooting. You fire a growing chain of numbered orbs into descending waves of blocks, 45-degree bumpers, lasers, and bombs—no paddle miss failures, just pure ricochet geometry and combo planning.',
+          'Neon Ricochet delivers classic brick-busting wall angles with modern turn-based Ballz volleys. There is no bottom paddle to miss—instead, you grow your orb stream, bank off 45-degree triangles, trigger bombs and lasers, and stop descending rows.',
+      },
+      {
+        question: 'Can I play Ballz online and Brick Breaker unblocked on any device?',
+        answer:
+          'Yes. Neon Ricochet is built on pure HTML5 Canvas and runs free in school, work, and mobile browsers with crisp touch slingshot and mouse/keyboard controls.',
       },
       {
         question: 'What is the difference between Endless Mode and the 20-Wave Daily Run?',
         answer:
-          'Endless Mode spawns progressively tougher waves indefinitely so you can chase towering personal best scores and high wave counts. Daily Run locks everyone onto the same 20-wave seeded layout each calendar day and generates a copy-ready result card to challenge friends.',
-      },
-      {
-        question: 'What do Laser Sight and Purge Row power-ups cost?',
-        answer:
-          'Both tactical power-ups use your shared TAPPYARD Diamonds wallet: Laser Sight (3 Diamonds) extends your multi-bounce aim trajectory for pinpoint bank shots, while Purge Row (5 Diamonds) blasts away the bottom-most danger row before game over.',
+          'Endless Mode scales indefinitely for personal high scores and deep wave streaks, whereas Daily Run puts every player on the exact same 20-wave seeded layout each day with a copy-ready result share card.',
       },
       {
         question: 'Do I earn TAPPYARD Diamonds playing Neon Ricochet?',
         answer:
-          'Yes. Collectible cyan diamonds appear directly on the arena grid during waves, and clearing every 5th wave awards a +2 Diamond milestone bonus synced automatically across all TAPPYARD games.',
+          'Yes. Grabbing cyan diamond pickups on the board and passing every 5th wave awards +2 bonus Diamonds synced across your TAPPYARD profile.',
       },
     ],
     about: {
-      genre: 'Brick Breaker & Ballz Arcade Shooter',
+      genre: 'Brick Breaker Online & Arcade Game Shooter',
       platform: 'Web browser (Mobile, Tablet, Desktop)',
       price: 'Free (No In-App Purchases)',
       developer: 'TAPPYARD',
-      lastUpdated: 'November 2026',
+      lastUpdated: 'December 2026',
     },
   },
   '2048-puzzle': {
@@ -346,56 +399,56 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     gameTitle: 'Conveyor Sort Rush',
     category: 'Casual',
     canonicalUrl: 'https://tappyard.com/games/belt-sort',
-    introHeading: 'Sort shapes on a high-speed conveyor belt free in your browser',
+    introHeading: 'Play Conveyor Sort Rush — Free Color Sorting Games & Goods Sort Online',
     introText:
-      'Conveyor Sort Rush is a fast-paced shape sorting arcade game built for instant one-handed mobile play and crisp desktop keyboard control. As colored geometric pieces glide toward you down a moving factory belt, send the front-most piece into its matching colored bin before it crosses the end line. Hold your nerve until the last 18% golden Perfect Zone to double your points, build huge combo chains to earn Slow-Mo charges, and climb the daily seeded leaderboard with zero downloads or sign-ups.',
+      'Conveyor Sort Rush delivers snappy color sorting games and goods sorting puzzle action built for instant browser access across mobile thumbs and desktop keyboards. As bright geometric shapes roll toward you on a perspective factory conveyor belt, tap the matching color bin before items cross the end line. Hold out until the last 18% gold Perfect Zone to double every score, build Slow-Mo combo streaks, and climb seeded Daily sorting challenges with zero downloads.',
     howToPlay:
-      'Every run starts with three chunky open bins at the bottom of the conveyor belt: Blue Circle, Green Square, and Red Triangle. Wait just an instant or react quickly to tap the bin matching the closest item on the belt. Sorting inside the glowing gold Perfect Zone doubles that item’s points, while chaining consecutive correct sorts increases your score multiplier up to x5 and awards a +50 bonus plus a Slow-Mo charge every 10 sorts. Once you reach 25 sorts in a single run, the fourth Purple Diamond bin slides into action. Hit 60 sorts to unlock glowing Gold Wildcard Stars (matching any bin for x2 points) and Ice Freeze Crystals (pausing the belt and spawner for 3 full seconds on tap). Try Endless Mode to test how long your 3 hearts survive rising speed waves, or switch to the 60-second Daily Run where everyone experiences the exact same seeded conveyor sequence every day.',
+      'If you enjoy fast sorting games online, organization games, and shape sorting games without cluttered timers in Endless mode, Conveyor Sort Rush starts cleanly with three bins: Blue Circle, Green Square, and Red Triangle. Sort the front-most piece inside the glowing gold Perfect Zone for x2 points, build consecutive streaks up to x5 plus a +50 Slow-Mo bonus every 10 sorts, unlock the fourth Purple Diamond bin at 25 sorts, and hit 60 sorts to unlock Gold Wildcards (match any bin, x2 points) and Ice Freeze crystals (3-second belt freeze). Compare Endless survival against the 60-second Daily Run.',
     controls: {
       touch:
-        'Tap any colored bin box directly with your thumb to send the front item into it. Tap Freeze (left) or Slow-Mo (right) when charged.',
+        'Tap any colored bin box directly with your thumb to dispatch the front item into it. Tap Freeze (left) or Slow-Mo (right) when charged.',
       keyboardMouse:
         'Click bins directly or press keys 1 / 2 / 3 / 4, A / S / D / F, or Left / Down / Right arrows. Press Q for Freeze, Space or E for Slow-Mo, P to Pause, and M to Mute.',
     },
     tips: [
-      'Sort inside the gold Perfect Zone (last 18% of the belt) on slow and medium items to double your points and skyrocket high scores.',
-      'Reach a x10 chain combo as early as possible to pocket +50 bonus points and keep an emergency Slow-Mo charge ready.',
-      'Save Freeze crystals for intense fast spike waves right before losing a heart; remember spike waves are always followed by a breather gap.',
-      'Keep your eyes focused on the front item and watch out for the 4th Purple Diamond bin slide-in after 25 sorts.',
+      'Sort inside the gold Perfect Zone (last 18% of the belt) during slow and medium waves to double every sort and climb color sorting rankings.',
+      'Reach a x10 streak as early as possible to bank +50 bonus points and keep an emergency Slow-Mo charge ready.',
+      'Save Freeze crystals for intense fast goods sorting waves when a heart is low—spike waves are always followed by a breather gap.',
+      'Keep your eyes locked on the front piece and prepare your finger for the 4th Purple Diamond bin slide-in at 25 sorts.',
     ],
     supportingPageLink: {
       href: '/games-like/conveyor-sort',
-      label: 'Games Like Conveyor Sort',
-      anchorText: 'Explore Games Like Conveyor Sort: Free Shape & Reflex Sorting Guide',
+      label: 'More Sorting & Organizing Games',
+      anchorText: 'Explore Free Browser Color Sorting & Goods Sorting Games on TAPPYARD',
     },
     faqs: [
       {
-        question: 'How does the Daily Run work in Conveyor Sort Rush?',
+        question: 'How is Conveyor Sort Rush different from water sort or ball sort puzzle games?',
         answer:
-          'Daily Run lasts 60 seconds or until 3 hearts are lost. The item order, wave bursts, and special drops are seeded from today’s local date so every player faces the exact same challenge. After finishing, copy your color emoji grid and streak to share with friends.',
+          'While static ball sort puzzles take minutes per tube, Conveyor Sort Rush turns color sorting and goods sorting into a snappy reflex arcade flow with x2 Perfect Zone timing, Slow-Mo chains, and Ice Freeze power-ups.',
       },
       {
-        question: 'What unlocks during a run at 25 and 60 sorts?',
+        question: 'How does the Daily Run work in this color sorting game?',
         answer:
-          'At 25 correct sorts, the fourth Purple Diamond bin slides onto the track. At 60 correct sorts, golden Wildcard stars (any bin, x2 points) and ice Freeze crystals begin appearing on the belt.',
+          'Daily Run lasts 60 seconds or until 3 hearts are lost, using a seeded conveyor sequence identical for all players on that calendar date plus a shareable color emoji scorecard.',
       },
       {
-        question: 'How do Slow-Mo and Freeze power-ups work?',
+        question: 'What unlocks at 25 and 60 sorts?',
         answer:
-          'You earn 1 Slow-Mo charge at chain 10 and every 10th chain after that; tapping it slows the belt to 60% speed for 2 seconds. You earn 1 Freeze charge whenever you sort an ice Freeze crystal; tapping it stops both belt movement and new spawns for 3 seconds.',
+          'At 25 sorts, the fourth Purple Diamond bin slides onto the track. At 60 sorts, golden Wildcard stars (any bin, x2 points) and Ice Freeze crystals appear on the belt.',
       },
       {
-        question: 'Do I earn TAPPYARD diamonds playing Conveyor Sort Rush?',
+        question: 'Do I earn TAPPYARD Diamonds playing Conveyor Sort Rush?',
         answer:
-          'Yes! You earn 1 unified TAPPYARD diamond for every 25 points scored plus a +5 diamond bonus when setting a new Daily Best (up to 50 diamonds per run).',
+          'Yes! You earn 1 unified TAPPYARD diamond per 25 points scored plus a +5 diamond bonus when setting a new Daily Best (capped at 50 diamonds per run).',
       },
     ],
     about: {
-      genre: 'Fast-Paced Shape Sorting Casual',
+      genre: 'Color Sorting Games & Goods Sorting Puzzle',
       platform: 'Web browser (Mobile, Tablet, Desktop)',
       price: 'Free (No In-App Purchases)',
       developer: 'TAPPYARD',
-      lastUpdated: 'November 2026',
+      lastUpdated: 'December 2026',
     },
   },
 };

@@ -63,7 +63,7 @@ export default function RecentlyPlayed() {
             const score = bestMap[game.id] || 0;
             const formattedBest =
               score > 0
-                ? `${score.toLocaleString()}${meta?.scoreUnit === 'm' ? 'm' : ''}`
+                ? `${score.toLocaleString()}${meta?.scoreUnit === 'm' ? 'm' : meta?.scoreUnit === 'stars' ? ' ★' : ''}`
                 : null;
 
             return (

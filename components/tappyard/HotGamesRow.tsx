@@ -9,6 +9,7 @@ import { Flame, Shuffle } from 'lucide-react';
 
 // Put newest & highest-hook arcade launches first so mobile visitors see them without scrolling
 const PRIORITY_ORDER = [
+  'bendroom',
   'void-feast',
   'neon-ricochet',
   'belt-sort',
@@ -20,6 +21,7 @@ const PRIORITY_ORDER = [
 ];
 
 const SHORT_LABELS: Record<string, string> = {
+  bendroom: 'Bendroom',
   'void-feast': 'Void Feast',
   'neon-ricochet': 'Ricochet',
   'belt-sort': 'Sort Rush',
@@ -51,7 +53,7 @@ export default function HotGamesRow() {
       className="w-full pt-2 pb-1.5 sm:pt-3 sm:pb-2 bg-gradient-to-b from-slate-900/50 to-transparent border-b border-white/[0.04]"
     >
       <div className="container xl:px-5 px-3 sm:px-4">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 overflow-x-auto no-scrollbar py-2 px-1.5 flex-1">
           {orderedGames.map((game) => {
             const meta = getGameUiMeta(game.id);
             const isNew = game.badge === 'NEW';

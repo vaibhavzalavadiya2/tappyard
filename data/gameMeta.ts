@@ -8,11 +8,26 @@ export interface GameUiMeta {
   controlsLines: string[];
   sessionInfo: string;
   hasDailyMode: boolean;
-  scoreUnit: 'm' | 'pts';
+  scoreUnit: 'm' | 'pts' | 'stars';
   nextGameId: GameStatId;
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  bendroom: {
+    id: 'bendroom',
+    tagline: 'Elastic Wall Physics Puzzle',
+    heroTag: 'NEW PHYSICS PUZZLE',
+    controlsShort: 'Drag Walls / Keys',
+    controlsLines: [
+      'Touch & Mouse: Drag any glowing chamber wall outward & release',
+      'Keyboard: Arrow Keys / WASD pick wall, hold Space / Enter to fire',
+      'Goal: Grab all 3 crystals to unlock & reach the portal under Par',
+    ],
+    sessionInfo: '50 Levels + Daily',
+    hasDailyMode: true,
+    scoreUnit: 'stars',
+    nextGameId: 'void-feast',
+  },
   'void-feast': {
     id: 'void-feast',
     tagline: 'Black Hole City Eater',

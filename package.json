@@ -13,7 +13,8 @@
     "test:beltsort": "node scripts/test-beltsort.mjs",
     "test:2048": "node scripts/test-2048.mjs",
     "test:ricochet": "node scripts/test-ricochet.mjs",
-    "test:voidfeast": "node scripts/test-voidfeast.mjs"
+    "test:voidfeast": "node scripts/test-voidfeast.mjs",
+    "test:bendroom": "node scripts/test-bendroom.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.4.6",

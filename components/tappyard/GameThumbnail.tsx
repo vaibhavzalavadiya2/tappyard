@@ -165,6 +165,26 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'bendroom') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#070B24] via-[#121D52] to-[#1D0F47] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <path
+              d="M16 10 L44 10 Q52 10 52 18 L52 22 Q60 32 52 42 L52 46 Q52 54 44 54 L16 54 Q8 54 8 46 L8 18 Q8 10 16 10 Z"
+              fill="#0d1744"
+              stroke="#30DDF4"
+              strokeWidth="3.5"
+            />
+            <polygon points="22,19 27,24 22,29 17,24" fill="#EC62DE" stroke="#fff" strokeWidth="1" />
+            <circle cx="40" cy="41" r="7" fill="none" stroke="#30DDF4" strokeWidth="2.5" />
+            <circle cx="40" cy="41" r="2.5" fill="#fff" />
+            <circle cx="24" cy="40" r="6" fill="#30DDF4" stroke="#fff" strokeWidth="1.5" />
+            <circle cx="56" cy="32" r="4.5" fill="rgba(236,98,222,0.5)" stroke="#fff" strokeWidth="1.2" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -1480,6 +1500,84 @@ export default function GameThumbnail({
           <circle cx="110" cy="176" r="9.5" fill="#3de0c5" stroke="#bffcf2" strokeWidth="1.5" />
           <circle cx="222" cy="96" r="12" fill="#1e293b" stroke="#ff6b6b" strokeWidth="1.6" />
           <circle cx="222" cy="96" r="5.5" fill="#ff3b30" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'bendroom') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#070B24] via-[#0F1B52] to-[#1D0F47] ${className}`}>
+        {particleLayer}
+        {vignetteOverlay}
+
+        {/* Edge-to-edge elastic neon room, wave ripple, hazard block & swirling portal */}
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`${uid}-br-wall`} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#30DDF4" />
+              <stop offset="50%" stopColor="#398BFF" />
+              <stop offset="100%" stopColor="#EC62DE" />
+            </linearGradient>
+            <radialGradient id={`${uid}-br-glow`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#30DDF4" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#30DDF4" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          <rect width="320" height="200" fill="#070B24" />
+          <circle cx="160" cy="100" r="110" fill={`url(#${uid}-br-glow)`} />
+
+          {/* Subtle chamber grid */}
+          <path
+            d="M40 0 V200 M80 0 V200 M120 0 V200 M160 0 V200 M200 0 V200 M240 0 V200 M280 0 V200 M0 40 H320 M0 80 H320 M0 120 H320 M0 160 H320"
+            stroke="rgba(57,139,255,0.12)"
+            strokeWidth="1"
+          />
+
+          {/* Elastic glowing chamber with stretched right wall */}
+          <path
+            d="M72 26 L228 26 Q248 26 248 46 L248 64 Q292 100 248 136 L248 154 Q248 174 228 174 L72 174 Q52 174 52 154 L52 46 Q52 26 72 26 Z"
+            fill="rgba(16,28,77,0.85)"
+            stroke={`url(#${uid}-br-wall)`}
+            strokeWidth="8"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M72 26 L228 26 Q248 26 248 46 L248 64 Q292 100 248 136 L248 154 Q248 174 228 174 L72 174 Q52 174 52 154 L52 46 Q52 26 72 26 Z"
+            fill="none"
+            stroke="rgba(255,255,255,0.75)"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+
+          {/* Amber hazard block */}
+          <rect x="134" y="48" width="38" height="38" rx="6" fill="#1F2548" stroke="#FFD45C" strokeWidth="2.2" />
+          <line x1="140" y1="80" x2="166" y2="54" stroke="#F59E0B" strokeWidth="4" />
+
+          {/* Crystals */}
+          <polygon points="88,68 98,79 88,90 78,79" fill="#EC62DE" stroke="#fff" strokeWidth="1.8" />
+          <polygon points="88,124 98,135 88,146 78,135" fill="#30DDF4" stroke="#fff" strokeWidth="1.8" />
+
+          {/* Swirling Exit Portal */}
+          <circle cx="196" cy="138" r="18" fill="none" stroke="#30DDF4" strokeWidth="3.5" />
+          <circle cx="196" cy="138" r="10" fill="none" stroke="#398BFF" strokeWidth="2.5" />
+          <circle cx="196" cy="138" r="4" fill="#E0FFFF" />
+
+          {/* Inward energy ripple + <<< chevrons + touch drag ring */}
+          <path d="M230 70 A48 48 0 0 0 230 130" fill="none" stroke="#30DDF4" strokeWidth="3" strokeLinecap="round" />
+          <path d="M241 94 L234 100 L241 106 M232 94 L225 100 L232 106" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="272" cy="100" r="13" fill="rgba(48,221,244,0.35)" stroke="#fff" strokeWidth="2" />
+          <circle cx="272" cy="100" r="5.5" fill="#EC62DE" />
+
+          {/* Glowing Marble */}
+          <circle cx="144" cy="122" r="12.5" fill="#30DDF4" stroke="#fff" strokeWidth="2" />
+          <ellipse cx="140" cy="117" rx="3.8" ry="2.2" fill="#fff" opacity="0.88" />
         </svg>
       </div>
     );

@@ -24,17 +24,18 @@ const fredoka = localFont({
 });
 
 const GAME_URL = `${SITE_URL}/games/belt-sort`;
+const PAGE_TITLE = 'Conveyor Sort Rush - Free Color Sorting Games';
 const PAGE_DESC =
-  'Sort fast-moving colored shapes on a perspective factory belt into matching bins, chain x2 Perfect Zones, and beat Daily Runs free in your browser.';
+  'Play Conveyor Sort Rush online! Fast free color sorting games & goods sorting puzzle—match moving conveyor shapes, chain x2 Zones & Daily Runs.';
 
 export const metadata: Metadata = {
-  title: 'Conveyor Sort Rush - Free Shape Sorting Game',
+  title: PAGE_TITLE,
   description: PAGE_DESC,
   alternates: {
     canonical: GAME_URL,
   },
   openGraph: {
-    title: 'Conveyor Sort Rush - Free Shape Sorting Game | TAPPYARD',
+    title: `${PAGE_TITLE} | TAPPYARD`,
     description: PAGE_DESC,
     url: GAME_URL,
     type: 'website',
@@ -43,13 +44,13 @@ export const metadata: Metadata = {
         url: '/og/belt-sort-og.png',
         width: 1200,
         height: 630,
-        alt: 'Conveyor Sort Rush on TAPPYARD',
+        alt: 'Conveyor Sort Rush Free Color Sorting Games on TAPPYARD',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Conveyor Sort Rush - Free Shape Sorting Game',
+    title: PAGE_TITLE,
     description: PAGE_DESC,
     images: ['/og/belt-sort-og.png'],
   },

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
+  'bendroom',
   'void-feast',
   'neon-ricochet',
   'belt-sort',
@@ -167,6 +168,15 @@ export default function HeroFeatured() {
 
   const getTheme = (id: string) => {
     switch (id) {
+      case 'bendroom':
+        return {
+          bg: 'from-[#070B24] via-[#101C4D] to-[#1D0F47]',
+          border: 'border-cyan-400/45',
+          glow1: 'bg-cyan-400/20',
+          glow2: 'bg-fuchsia-500/20',
+          btn: 'bg-gradient-to-r from-cyan-400 via-blue-500 to-fuchsia-500 shadow-cyan-500/35 hover:shadow-cyan-400/55',
+          badge: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
+        };
       case 'void-feast':
         return {
           bg: 'from-[#070f2e] via-[#13194d] to-[#1a0b38]',
@@ -245,7 +255,7 @@ export default function HeroFeatured() {
   const theme = getTheme(currentGame.id);
   const formattedBest =
     bestScore > 0
-      ? `${bestScore.toLocaleString()}${currentMeta?.scoreUnit === 'm' ? 'm' : ''}`
+      ? `${bestScore.toLocaleString()}${currentMeta?.scoreUnit === 'm' ? 'm' : currentMeta?.scoreUnit === 'stars' ? ' ★' : ''}`
       : null;
 
   const dragSlideStyle = {

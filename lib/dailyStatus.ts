@@ -53,6 +53,24 @@ export function getGameDailyStatus(gameId: string): DailyChallengeStatus {
         parseInt(localStorage.getItem('tappyard-ricochet-daily-streak') || '0', 10) || 0;
       return { hasDaily: true, playedToday: best > 0, dailyBest: best, streak };
     }
+
+    if (gameId === 'bendroom') {
+      const raw = localStorage.getItem('tappyard-bendroom-progress-v1');
+      if (!raw) {
+        return { hasDaily: true, playedToday: false, dailyBest: 0, streak: 0 };
+      }
+      const parsed = JSON.parse(raw) as {
+        dailyCompletedDates?: Record<string, { moves?: number; stars?: number }>;
+        dailyStreak?: number;
+      };
+      const todayRec = parsed?.dailyCompletedDates?.[today];
+      return {
+        hasDaily: true,
+        playedToday: Boolean(todayRec),
+        dailyBest: todayRec?.stars ?? 0,
+        streak: parsed?.dailyStreak ?? 0,
+      };
+    }
   } catch {
     return { hasDaily: false, playedToday: false, dailyBest: 0, streak: 0 };
   }

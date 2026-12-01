@@ -45,8 +45,8 @@ const CATEGORY_CONFIGS: Record<string, CategoryPageConfig> = {
     ogImage: '/og/2048-puzzle-og.png',
     accentBadge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
     introParagraphs: [
-      'Our Puzzle category gathers clean, responsive strategy and number-merging browser games crafted for quick mental workouts at home, school, or work. Every puzzle runs directly in your browser using lightweight HTML5 state engines with zero lag, responsive directional swipes on mobile, and snappy Arrow Key or WASD support on desktop.',
-      'Choose between the crisp high-contrast neon numbers of 2048 Neon Fusion or the colorful dessert tiers in Cupcake 2048. Both titles let you practice classic monotonic corner strategy, listen to harmonic pentatonic merge chimes, earn TAPPYARD Diamonds on high-tier merges, and spend diamonds on tactical Undo moves whenever an accidental slide threatens your board.',
+      'Our Puzzle category gathers clean, responsive strategy, physics, and number-merging browser games crafted for quick mental workouts at home, school, or work. Every puzzle runs directly in your browser using lightweight HTML5 state engines with zero lag, responsive touch gestures on mobile, and snappy keyboard controls on desktop.',
+      'Stretch glowing elastic room walls in BENDROOM to propel the marble through 50 handcrafted levels, or choose between crisp neon numbers in 2048 Neon Fusion and colorful dessert tiers in Cupcake 2048 with shared TAPPYARD Diamonds.',
     ],
   },
   relaxing: {

@@ -22,9 +22,9 @@ const fredoka = localFont({
 });
 
 const GAME_URL = `${SITE_URL}/games/neon-ricochet`;
-const PAGE_TITLE = 'Neon Ricochet - Free Brick Breaker Ballz Game';
+const PAGE_TITLE = 'Neon Ricochet - Brick Breaker Online & Ballz';
 const PAGE_DESC =
-  'Play Neon Ricochet, a free online brick breaker and Ballz-style arcade shooter. Aim ricochet shots, multiply orbs, clear waves, and beat Daily Runs.';
+  'Play Neon Ricochet, a free brick breaker online and Ballz arcade shooter! Aim ricochet orbs, blast 3x3 bombs, grab lasers & beat 20-wave Daily Runs.';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

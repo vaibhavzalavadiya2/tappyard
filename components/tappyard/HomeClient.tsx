@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
+  'bendroom',
   'void-feast',
   'neon-ricochet',
   'belt-sort',
@@ -212,7 +213,7 @@ export default function HomeClient() {
               {filteredGames.map((game, idx) => (
                 <div
                   key={game.id}
-                  className="animate-fadeInUp"
+                  className="animate-fadeInUp h-full"
                   style={{ animationDelay: `${idx * 45}ms` }}
                 >
                   <GameCard game={game} />

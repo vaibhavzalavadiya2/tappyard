@@ -14,6 +14,7 @@ const routes = [
   { url: '/games/belt-sort', file: 'games/belt-sort.html' },
   { url: '/games/neon-ricochet', file: 'games/neon-ricochet.html' },
   { url: '/games/void-feast', file: 'games/void-feast.html' },
+  { url: '/games/bendroom', file: 'games/bendroom.html' },
   { url: '/guides/2048-strategy', file: 'guides/2048-strategy.html' },
   { url: '/guides/brick-breaker-tips', file: 'guides/brick-breaker-tips.html' },
   { url: '/games-like/block-blast', file: 'games-like/block-blast.html' },

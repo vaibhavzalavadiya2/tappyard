@@ -27,6 +27,8 @@ export default function Footer() {
         return 'hover:text-cyan-400';
       case 'void-feast':
         return 'hover:text-sky-400';
+      case 'bendroom':
+        return 'hover:text-cyan-400';
       default:
         return 'hover:text-purple-400';
     }

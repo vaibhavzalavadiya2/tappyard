@@ -58,6 +58,8 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         return 'hover:border-sky-400/70 hover:shadow-[0_12px_30px_rgba(56,189,248,0.16)]';
       case '#38bdf8':
         return 'hover:border-indigo-400/70 hover:shadow-[0_12px_30px_rgba(99,102,241,0.18)]';
+      case '#30DDF4':
+        return 'hover:border-cyan-400/75 hover:shadow-[0_12px_30px_rgba(48,221,244,0.2)]';
       default:
         return 'hover:border-pink-500/70 hover:shadow-[0_12px_30px_rgba(236,72,153,0.16)]';
     }
@@ -67,19 +69,19 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
   const showDailyBadge = !isNew && Boolean(meta?.hasDailyMode);
   const formattedBest =
     bestScore > 0
-      ? `${bestScore.toLocaleString()}${meta?.scoreUnit === 'm' ? 'm' : ''}`
+      ? `${bestScore.toLocaleString()}${meta?.scoreUnit === 'm' ? 'm' : meta?.scoreUnit === 'stars' ? ' ★' : ''}`
       : null;
 
   return (
     <Link
       href={game.route}
       onClick={() => onPlay?.(game)}
-      className={`group/card relative flex flex-col rounded-2xl bg-slate-900/75 border border-slate-800/90 overflow-hidden transition-all duration-200 sm:hover:-translate-y-1 active:scale-[0.98] cursor-pointer ${getHoverBorder(
+      className={`group/card relative flex h-full flex-col rounded-xl bg-slate-900/75 border border-slate-800/90 overflow-hidden transition-all duration-200 sm:hover:-translate-y-1 active:scale-[0.98] cursor-pointer ${getHoverBorder(
         game.accentColor
       )}`}
     >
       {/* Crisp Thumbnail Artwork Container */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-950">
+      <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-slate-950">
         <GameThumbnail id={game.thumbnail} title={game.title} />
 
         {/* High-Signal Status Badge Only (NEW or DAILY) */}
@@ -91,9 +93,8 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         {showDailyBadge && (
           <span className="typo-button absolute top-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-950/85 text-cyan-300 border border-cyan-400/35 backdrop-blur-md">
             <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                dailyStatus.playedToday ? 'bg-emerald-400' : 'bg-cyan-400 animate-pulse'
-              }`}
+              className={`w-1.5 h-1.5 rounded-full ${dailyStatus.playedToday ? 'bg-emerald-400' : 'bg-cyan-400 animate-pulse'
+                }`}
             />
             {dailyStatus.playedToday ? 'Daily ✓' : 'Daily'}
           </span>
@@ -111,25 +112,27 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
       </div>
 
       {/* Clean Below-Artwork Info */}
-      <div className="p-2.5 sm:p-3 flex flex-col gap-1 bg-slate-900/60">
-        <h3 className="typo-game-title text-[13px] sm:text-[15px] font-bold text-white group-hover/card:text-pink-300 transition-colors line-clamp-1">
-          {game.title}
-        </h3>
+      <div className="p-2.5 sm:p-3 flex flex-1 flex-col justify-between gap-1.5 bg-slate-900/60">
+        <div>
+          <h3 className="typo-game-title text-[13px] sm:text-[15px] font-bold text-white group-hover/card:text-pink-300 transition-colors truncate">
+            {game.title}
+          </h3>
 
-        <p className="text-[11px] sm:text-xs text-slate-400 line-clamp-1">
-          {meta?.tagline || game.category}
-        </p>
+          <p className="mt-0.5 text-[11px] sm:text-xs text-slate-400 truncate">
+            {meta?.tagline || game.category}
+          </p>
+        </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1 mt-0.5 border-t border-white/5 text-[10px] sm:text-[11px]">
+        <div className="flex items-center justify-between gap-2 pt-1.5 mt-auto border-t border-white/5 text-[10px] sm:text-[11px]">
           <span className="font-semibold text-purple-300/90 truncate">{game.category}</span>
 
           {formattedBest ? (
-            <span className="inline-flex items-center gap-1 font-bold text-amber-300 bg-amber-500/10 border border-amber-400/25 px-1.5 py-0.5 rounded-md shrink-0">
+            <span className="inline-flex items-center gap-1 font-bold text-amber-300 bg-amber-500/10 border border-amber-400/25 px-1.5 py-0.5 rounded-md shrink-0 leading-tight">
               <Trophy className="w-2.5 h-2.5 text-amber-400 shrink-0" />
               {formattedBest}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-0.5 font-semibold text-slate-400 group-hover/card:text-pink-300 transition-colors shrink-0">
+            <span className="inline-flex items-center gap-0.5 font-semibold text-slate-400 group-hover/card:text-pink-300 transition-colors border border-transparent py-0.5 rounded-md shrink-0 leading-tight">
               Play
               <ArrowRight className="w-2.5 h-2.5" />
             </span>
