@@ -1,0 +1,140 @@
+import type { GameStatId } from '@/lib/highScores';
+
+export interface GameUiMeta {
+  id: GameStatId;
+  tagline: string;
+  heroTag: string;
+  controlsShort: string;
+  controlsLines: string[];
+  sessionInfo: string;
+  hasDailyMode: boolean;
+  scoreUnit: 'm' | 'pts';
+  nextGameId: GameStatId;
+}
+
+export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  'void-feast': {
+    id: 'void-feast',
+    tagline: 'Hole.io City Eater',
+    heroTag: 'NEW CITY EATER',
+    controlsShort: 'Touch / WASD',
+    controlsLines: [
+      'Desktop: Move mouse or use Arrow Keys / WASD',
+      'Mobile: Drag thumb cleanly (hole shifts above finger)',
+      'Goal: Swallow smaller objects, dodge red-core bombs',
+    ],
+    sessionInfo: '60s Daily + Free',
+    hasDailyMode: true,
+    scoreUnit: 'pts',
+    nextGameId: 'neon-ricochet',
+  },
+  'neon-ricochet': {
+    id: 'neon-ricochet',
+    tagline: 'Brick Breaker & Ballz',
+    heroTag: 'ARCADE SHOOTER',
+    controlsShort: 'Drag & Release',
+    controlsLines: [
+      'Desktop & Mobile: Drag down or back to aim trajectory',
+      'Bank orbs off walls & triangles for chained hits',
+      'Speed toggle: Switch 1x / 2x / 3x mid-volley',
+    ],
+    sessionInfo: '20-Wave Daily + Endless',
+    hasDailyMode: true,
+    scoreUnit: 'pts',
+    nextGameId: 'belt-sort',
+  },
+  'belt-sort': {
+    id: 'belt-sort',
+    tagline: 'Fast Shape Sorter',
+    heroTag: 'REFLEX FACTORY',
+    controlsShort: 'Tap / 1-4 Keys',
+    controlsLines: [
+      'Mobile: Tap the matching colored shape bin at bottom',
+      'Desktop: Press keys 1–4 or A / S / D / F',
+      'Golden shapes go anywhere; ice stars trigger Slow-Mo',
+    ],
+    sessionInfo: 'Daily Run + Endless',
+    hasDailyMode: true,
+    scoreUnit: 'pts',
+    nextGameId: 'jelly-bounce',
+  },
+  'jelly-bounce': {
+    id: 'jelly-bounce',
+    tagline: '3D Endless Runner',
+    heroTag: '3D RUNNER HIT',
+    controlsShort: 'Swipe / Arrows',
+    controlsLines: [
+      'Desktop: Left / Right Arrow Keys or A / D, Space to Jump',
+      'Mobile: Swipe Left / Right between runway lanes',
+      'Hit cyan chevron speed pads & grab floating diamonds',
+    ],
+    sessionInfo: 'Endless 3D Run',
+    hasDailyMode: false,
+    scoreUnit: 'm',
+    nextGameId: 'quick-tap',
+  },
+  'cupcake-2048': {
+    id: 'cupcake-2048',
+    tagline: '2048 Dessert Merge',
+    heroTag: 'SWEET MERGE PUZZLE',
+    controlsShort: 'Swipe / Arrows',
+    controlsLines: [
+      'Desktop: Arrow Keys, WASD, or mouse drag to slide board',
+      'Mobile: Swipe up, down, left, or right anywhere',
+      'Tip: Press Z / U or tap Undo using collected diamonds',
+    ],
+    sessionInfo: 'Endless Strategy',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: '2048-puzzle',
+  },
+  '2048-puzzle': {
+    id: '2048-puzzle',
+    tagline: 'Classic Number Merge',
+    heroTag: 'CLASSIC STRATEGY',
+    controlsShort: 'Swipe / Arrows',
+    controlsLines: [
+      'Desktop: Arrow Keys, WASD, or click-drag tiles',
+      'Mobile: Swipe any direction across the 4x4 grid',
+      'Reach the 2048 Fusion tile & spend diamonds on Undo',
+    ],
+    sessionInfo: 'Endless Strategy',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: 'color-zen',
+  },
+  'color-zen': {
+    id: 'color-zen',
+    tagline: '10x10 Block Puzzle',
+    heroTag: 'NO-TIMER RELAXING',
+    controlsShort: 'Drag & Drop',
+    controlsLines: [
+      'Desktop & Mobile: Drag blocks cleanly onto the 10x10 board',
+      'Clear full rows or columns for multi-line combos',
+      'Zero timer pressure — use Reroll when hands get tight',
+    ],
+    sessionInfo: 'Untimed Zen',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: 'cupcake-2048',
+  },
+  'quick-tap': {
+    id: 'quick-tap',
+    tagline: '1-Tap Rhythm Flyer',
+    heroTag: '1-TAP REFLEX',
+    controlsShort: 'Tap / Space',
+    controlsLines: [
+      'Desktop: Click mouse, Spacebar, or Up Arrow to pulse upward',
+      'Mobile: Tap anywhere on screen for smooth thrust',
+      'Thread neon gates closely for near-miss diamond combos',
+    ],
+    sessionInfo: 'Endless Arcade',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: 'void-feast',
+  },
+};
+
+export function getGameUiMeta(gameId: string): GameUiMeta | undefined {
+  return GAME_UI_META[gameId as GameStatId];
+}

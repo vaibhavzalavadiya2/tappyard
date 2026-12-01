@@ -5,7 +5,7 @@ import { GAME_CATEGORIES, GAMES_CATALOGUE } from '@/data/games';
 
 export default function Footer() {
   const categoryLabels: Record<string, string> = {
-    Arcade: '3D Arcade Runners',
+    Arcade: 'Arcade, Brick Breaker & City Eaters',
     Puzzle: 'Brain & Math Puzzles',
     Relaxing: 'Relaxing Stress Relief Games',
     Casual: '1-Tap Reflex & Sorting Games',

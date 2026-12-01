@@ -7,98 +7,102 @@ import {
   Brain,
   Sparkles,
   Flame,
+  CalendarCheck2,
   type LucideIcon,
 } from 'lucide-react';
 
+export type CatalogFilter = GameCategory | 'All' | 'Daily';
+
 interface CategoryPillsProps {
-  categories: (GameCategory | 'All')[];
-  selectedCategory: GameCategory | 'All';
-  onSelect: (category: GameCategory | 'All') => void;
+  filters: CatalogFilter[];
+  selectedFilter: CatalogFilter;
+  onSelect: (filter: CatalogFilter) => void;
   gameCounts: Record<string, number>;
 }
 
 export default function CategoryPills({
-  categories,
-  selectedCategory,
+  filters,
+  selectedFilter,
   onSelect,
   gameCounts,
 }: CategoryPillsProps) {
-  const getCategoryMeta = (
-    cat: GameCategory | 'All'
-  ): { label: string; mood: string; Icon: LucideIcon; accent: string } => {
-    switch (cat) {
+  const getFilterMeta = (
+    filter: CatalogFilter
+  ): { label: string; Icon: LucideIcon; activeBg: string; accentText: string } => {
+    switch (filter) {
       case 'All':
         return {
           label: 'All Games',
-          mood: 'Explore Everything',
           Icon: LayoutGrid,
-          accent: 'from-pink-500/20 to-purple-500/20 text-pink-400',
+          activeBg: 'from-pink-500 via-purple-600 to-indigo-600',
+          accentText: 'text-pink-400',
+        };
+      case 'Daily':
+        return {
+          label: 'Daily Challenges',
+          Icon: CalendarCheck2,
+          activeBg: 'from-cyan-500 to-blue-600',
+          accentText: 'text-cyan-400',
         };
       case 'Arcade':
         return {
-          label: 'Adrenaline Rush',
-          mood: '3D Speed Runners',
+          label: 'Arcade Action',
           Icon: Zap,
-          accent: 'from-cyan-500/20 to-blue-500/20 text-cyan-400',
+          activeBg: 'from-cyan-500 to-blue-600',
+          accentText: 'text-cyan-400',
         };
       case 'Puzzle':
         return {
-          label: 'Train Your Brain',
-          mood: 'Neon Sliding Tiles',
+          label: 'Brain & 2048',
           Icon: Brain,
-          accent: 'from-amber-500/20 to-orange-500/20 text-amber-400',
+          activeBg: 'from-amber-500 to-orange-600',
+          accentText: 'text-amber-400',
         };
       case 'Relaxing':
         return {
-          label: 'Just Relax & Zen',
-          mood: 'Soothing Block Grid',
+          label: 'Zen & Relax',
           Icon: Sparkles,
-          accent: 'from-teal-500/20 to-emerald-500/20 text-teal-400',
+          activeBg: 'from-teal-500 to-emerald-600',
+          accentText: 'text-teal-400',
         };
       case 'Casual':
         return {
-          label: '1-Tap Reflex',
-          mood: 'Cyber Flight Runner',
+          label: 'Quick Reflex',
           Icon: Flame,
-          accent: 'from-purple-500/20 to-fuchsia-500/20 text-purple-400',
-        };
-      default:
-        return {
-          label: cat,
-          mood: 'Browser Games',
-          Icon: LayoutGrid,
-          accent: 'from-pink-500/20 to-purple-500/20 text-pink-400',
+          activeBg: 'from-purple-500 to-fuchsia-600',
+          accentText: 'text-purple-400',
         };
     }
   };
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2 no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-2 select-none">
-        {categories.map((cat) => {
-          const isSelected = selectedCategory === cat;
-          const count = gameCounts[cat] || 0;
-          const { label, Icon, accent } = getCategoryMeta(cat);
+      <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pr-6 no-scrollbar scroll-smooth">
+        {filters.map((filter) => {
+          const isSelected = selectedFilter === filter;
+          const count = gameCounts[filter] ?? 0;
+          const { label, Icon, activeBg, accentText } = getFilterMeta(filter);
 
           return (
             <button
-              key={cat}
-              onClick={() => onSelect(cat)}
-              className={`typo-nav inline-flex items-center gap-2 h-9 sm:h-11 px-3 sm:px-4 lg:rounded-xl rounded-lg text-xs sm:text-sm whitespace-nowrap transition-all duration-200 active:scale-95 cursor-pointer ${isSelected
-                ? 'font-semibold bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 text-white shadow-[0_0_20px_rgba(236,72,153,0.35)] scale-102 ring-2 ring-pink-400/40'
-                : `bg-slate-900/90 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80 hover:border-slate-700 bg-gradient-to-r ${accent}`
-                }`}
+              key={filter}
+              type="button"
+              onClick={() => onSelect(filter)}
+              aria-pressed={isSelected}
+              className={`typo-nav group flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition-all shrink-0 cursor-pointer border active:scale-95 ${
+                isSelected
+                  ? `bg-gradient-to-r ${activeBg} text-white font-semibold border-white/25 shadow-md shadow-pink-500/20`
+                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white hover:border-slate-700'
+              }`}
             >
-              <Icon
-                className={`w-4 h-4 transition-transform duration-200 ${isSelected ? 'text-white scale-110' : 'text-current'
-                  }`}
-              />
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-white' : accentText}`} />
               <span>{label}</span>
               <span
-                className={`typo-label text-[10px] tracking-normal tabular-nums px-1.5 sm:px-2 py-0.5 rounded-full transition-colors ${isSelected
-                  ? 'bg-white/25 text-white'
-                  : 'bg-slate-800/90 text-slate-300'
-                  }`}
+                className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                  isSelected
+                    ? 'bg-black/25 text-white'
+                    : 'bg-slate-800/90 text-slate-400 group-hover:text-slate-200'
+                }`}
               >
                 {count}
               </span>
@@ -106,10 +110,9 @@ export default function CategoryPills({
           );
         })}
       </div>
-
-      {/* Right side subtle shadow mask */}
+      {/* Subtle right edge fade indicator on narrow mobile screens */}
       <div
-        className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#090d16] to-transparent -me-3"
+        className="pointer-events-none absolute top-0 right-0 bottom-1.5 w-8 bg-gradient-to-l from-[#090d16] to-transparent lg:hidden"
         aria-hidden="true"
       />
     </div>

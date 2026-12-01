@@ -1,21 +1,16 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import Link from 'next/link';
 import {
-  ArrowLeft,
   RotateCcw,
   Volume2,
   VolumeX,
   Trophy,
-  Gem,
   Sparkles,
   RefreshCw,
   Share2,
-  Maximize2,
-  Minimize2,
-  Boxes,
 } from 'lucide-react';
+import GameHeader from '@/components/tappyard/GameHeader';
 import {
   BlockShape,
   GRID_SIZE,
@@ -59,7 +54,6 @@ export default function BlockZenClient() {
   const [hasFreeReroll, setHasFreeReroll] = useState(true);
   const [isGameOver, setIsGameOver] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Dragging State
@@ -148,15 +142,6 @@ export default function BlockZenClient() {
   const handleToggleMute = useCallback(() => {
     const next = blockZenAudio.toggleMute();
     setIsMuted(next);
-  }, []);
-
-  // Fullscreen toggle
-  const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
-    } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
-    }
   }, []);
 
   // Share score challenge
@@ -293,6 +278,12 @@ export default function BlockZenClient() {
     const shape = availableShapes[index];
     if (!shape || isGameOver) return;
 
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore pointer capture fallback
+    }
+
     blockZenAudio.pickup();
     setDraggedIndex(index);
 
@@ -338,6 +329,11 @@ export default function BlockZenClient() {
 
   useEffect(() => {
     if (draggedIndex !== null) {
+      const prevBodyOverflow = document.body.style.overflow;
+      const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overscrollBehavior = 'none';
+
       const preventTouchScroll = (e: TouchEvent) => {
         e.preventDefault();
       };
@@ -346,6 +342,8 @@ export default function BlockZenClient() {
       window.addEventListener('pointercancel', handlePointerUp);
       window.addEventListener('touchmove', preventTouchScroll, { passive: false });
       return () => {
+        document.body.style.overflow = prevBodyOverflow;
+        document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', handlePointerUp);
         window.removeEventListener('pointercancel', handlePointerUp);
@@ -356,65 +354,36 @@ export default function BlockZenClient() {
 
   return (
     <section className="w-full flex flex-col bg-[#040e14] text-white select-none">
-      {/* 1. Top Navigation Bar */}
-      <header className="h-14 sm:h-16 px-3 sm:px-6 bg-[#081720]/95 backdrop-blur-md border-b border-teal-500/20 flex items-center justify-between shrink-0 z-20">
-        <div className="flex items-center gap-2 sm:gap-4">
-          <Link
-            href="/"
-            className="typo-nav flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-950/40 hover:bg-teal-900/60 border border-teal-500/30 text-teal-300 text-xs transition-all active:scale-95 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">TAPPYARD</span>
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <h1 className="typo-game-title text-base sm:text-lg text-white flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse shadow-[0_0_8px_#14b8a6]" />
-              Block Grid Zen
-            </h1>
-            <span className="typo-label hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-teal-500/20 text-teal-300 border border-teal-500/30">
-              <Boxes className="w-3 h-3" />
-              Relaxing
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Diamonds Wallet */}
-          <div className="typo-button flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0a1e27] border border-cyan-500/30 text-cyan-300 text-xs tabular-nums shadow-inner">
-            <Gem className="w-3.5 h-3.5 text-cyan-400" />
-            <span>{diamonds}</span>
-          </div>
-
-          {/* Sound Toggle */}
+      <GameHeader
+        title="Block Grid Zen"
+        category="Relaxing"
+        gameId="color-zen"
+        icon={<span className="w-2.5 h-2.5 rounded-full bg-teal-400 animate-pulse shadow-[0_0_8px_#14b8a6]" />}
+        rightActions={
           <button
+            type="button"
             onClick={handleToggleMute}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0e2531] hover:bg-[#153545] border border-cyan-500/20 flex items-center justify-center text-slate-300 transition-all active:scale-90 cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-teal-500/40 flex items-center justify-center text-slate-300 transition-all active:scale-90 cursor-pointer shrink-0"
             aria-label="Toggle Sound"
           >
             {isMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-teal-400" />}
           </button>
-
-          {/* Fullscreen Toggle */}
-          <button
-            onClick={toggleFullscreen}
-            className="hidden sm:flex w-9 h-9 rounded-xl bg-[#0e2531] hover:bg-[#153545] border border-cyan-500/20 items-center justify-center text-slate-300 transition-all active:scale-90 cursor-pointer"
-            aria-label="Toggle Fullscreen"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
+        }
+      />
 
       {/* Floating Notification */}
       {notice && (
-        <div className="absolute top-18 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 text-teal-950 text-xs font-black shadow-lg shadow-teal-500/30 animate-bounce-in border border-teal-300">
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-gradient-to-r from-teal-500 to-cyan-500 text-teal-950 text-xs font-black shadow-lg shadow-teal-500/30 animate-bounce-in border border-teal-300">
           {notice}
         </div>
       )}
 
       {/* 2. Main Game Body */}
-      <main id="game-stage" className="relative w-full h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] overflow-hidden flex flex-col items-center justify-between p-2 sm:p-3 max-w-sm sm:max-w-md mx-auto touch-none">
+      <main
+        id="game-stage"
+        className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden overscroll-none flex flex-col items-center justify-between p-2 sm:p-3 max-w-sm sm:max-w-md mx-auto touch-none select-none"
+        style={{ touchAction: 'none' }}
+      >
         <ChallengerBanner gameSlug="color-zen" currentScore={score} />
 
         {/* Score & Reroll Toolbar */}
@@ -467,11 +436,11 @@ export default function BlockZenClient() {
           </div>
         </div>
 
-        {/* 3. The 10x10 Matrix Grid Board */}
+        {/* 3. The 10x10 Matrix Grid Board (strict 1:1 square across tall & short screens) */}
         <div className="flex-1 min-h-0 w-full flex items-center justify-center py-1">
           <div
             ref={gridRef}
-            className="relative h-full max-h-full aspect-square max-w-full bg-[#05151f] rounded-2xl p-1.5 sm:p-2 border-2 border-teal-500/40 shadow-2xl shadow-teal-950/60 grid grid-cols-10 grid-rows-10 gap-1 sm:gap-1.5 touch-none"
+            className="relative w-full max-w-[min(100%,calc(100dvh-16rem))] aspect-square bg-[#05151f] rounded-2xl p-1.5 sm:p-2 border-2 border-teal-500/40 shadow-2xl shadow-teal-950/60 grid grid-cols-10 grid-rows-10 gap-1 sm:gap-1.5 touch-none"
           >
           {grid.map((rowArr, rIdx) =>
             rowArr.map((cellColor, cIdx) => {
@@ -522,7 +491,13 @@ export default function BlockZenClient() {
               <div
                 key={shape.id}
                 onPointerDown={(e) => handlePointerDown(idx, e)}
-                className={`flex-1 h-18 p-1 rounded-xl flex items-center justify-center transition-all cursor-grab active:cursor-grabbing touch-none ${
+                onTouchStart={(e) => {
+                  if (availableShapes[idx] && !isGameOver) {
+                    e.preventDefault();
+                  }
+                }}
+                style={{ touchAction: 'none' }}
+                className={`flex-1 h-18 p-1 rounded-xl flex items-center justify-center transition-all cursor-grab active:cursor-grabbing touch-none select-none ${
                   canFit
                     ? 'hover:bg-teal-950/40 active:scale-95'
                     : 'opacity-40 grayscale cursor-not-allowed'

@@ -2,6 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import Footer from '@/components/tappyard/Footer';
 import GameThumbnail from '@/components/tappyard/GameThumbnail';
+import BackToGameButton from '@/components/tappyard/BackToGameButton';
+import { getGameUiMeta } from '@/data/gameMeta';
 import CupcakeIllustration from './CupcakeIllustration';
 import { CUPCAKE_TIERS } from './CupcakeData';
 import { GAMES_CATALOGUE } from '@/data/games';
@@ -72,7 +74,13 @@ export default function CupcakeContentBelowFold() {
 
   const faqJsonLd = buildFaqJsonLd(CUPCAKE_FAQS);
 
-  const relatedGames = GAMES_CATALOGUE.filter((g) => g.id !== 'cupcake-2048').slice(0, 3);
+  const sameCat = GAMES_CATALOGUE.filter(
+    (g) => g.id !== 'cupcake-2048' && g.category === 'Puzzle'
+  );
+  const diffCat = GAMES_CATALOGUE.filter(
+    (g) => g.id !== 'cupcake-2048' && g.category !== 'Puzzle'
+  );
+  const relatedGames = [...sameCat, ...diffCat].slice(0, 3);
   const moreGames = GAMES_CATALOGUE.filter((g) => g.id !== 'cupcake-2048');
 
   return (
@@ -90,7 +98,7 @@ export default function CupcakeContentBelowFold() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      <article className="typo-body w-full max-w-4xl mx-auto px-4 py-12 text-slate-300">
+      <article id="game-details" className="typo-body w-full max-w-4xl mx-auto px-4 py-12 text-slate-300">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-8">
           <ol className="flex items-center gap-2 text-xs text-pink-300/70">
@@ -344,28 +352,42 @@ export default function CupcakeContentBelowFold() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {relatedGames.map((game) => (
-              <Link
-                key={game.id}
-                href={game.route}
-                className="group p-3.5 rounded-2xl bg-[#1c0f24]/80 hover:bg-[#1c0f24] border border-pink-500/20 hover:border-pink-400/50 transition-all flex flex-col gap-3 shadow-md"
-              >
-                <div className="w-full aspect-16/10 rounded-xl overflow-hidden bg-slate-950 relative">
-                  <GameThumbnail id={game.thumbnail} title={game.title} />
-                </div>
-                <div>
-                  <span className="typo-label text-[10px] text-pink-300 uppercase tracking-wider block">
-                    {game.category}
-                  </span>
-                  <h3 className="typo-game-title text-sm font-semibold text-white group-hover:text-pink-300 transition-colors mt-0.5">
-                    {game.title}
-                  </h3>
-                  <p className="typo-body text-xs text-slate-400 line-clamp-2 mt-1">
-                    {game.description}
-                  </p>
-                </div>
-              </Link>
-            ))}
+            {relatedGames.map((game) => {
+              const relatedMeta = getGameUiMeta(game.id);
+              const isSameCategory = game.category === 'Puzzle';
+              return (
+                <Link
+                  key={game.id}
+                  href={game.route}
+                  className="group p-3.5 rounded-2xl bg-[#1c0f24]/80 hover:bg-[#1c0f24] border border-pink-500/20 hover:border-pink-400/50 transition-all flex flex-col gap-3 shadow-md"
+                >
+                  <div className="w-full aspect-16/10 rounded-xl overflow-hidden bg-slate-950 relative">
+                    <GameThumbnail id={game.thumbnail} title={game.title} />
+                    {isSameCategory && (
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pink-500/25 text-pink-200 border border-pink-400/40 backdrop-blur-sm">
+                        Same Genre
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="typo-label text-[10px] text-pink-300 uppercase tracking-wider">
+                        {game.category}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {relatedMeta?.controlsShort}
+                      </span>
+                    </div>
+                    <h3 className="typo-game-title text-sm font-semibold text-white group-hover:text-pink-300 transition-colors mt-0.5">
+                      {game.title}
+                    </h3>
+                    <p className="typo-body text-xs text-slate-400 line-clamp-2 mt-1">
+                      {game.description}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </section>
 
@@ -394,6 +416,7 @@ export default function CupcakeContentBelowFold() {
         </section>
       </article>
 
+      <BackToGameButton />
       <Footer />
     </>
   );

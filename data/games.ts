@@ -52,7 +52,7 @@ export const GAMES_CATALOGUE: GameItem[] = [
     sourceType: 'owned',
     featured: true,
     tags: ['Shape Sorting Game', 'Conveyor Belt Game', '1-Tap Casual', 'Daily Challenge'],
-    badge: 'NEW',
+    badge: 'Original',
     accentColor: '#2f6bff',
     updatedAt: '2026-11-26T18:38:00+05:30',
     guidesHref: '/guides/conveyor-sort-tips',

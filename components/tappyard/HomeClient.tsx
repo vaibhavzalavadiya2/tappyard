@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/tappyard/Navbar';
 import HotGamesRow from '@/components/tappyard/HotGamesRow';
 import HeroFeatured from '@/components/tappyard/HeroFeatured';
-import CategoryPills from '@/components/tappyard/CategoryPills';
+import CategoryPills, { type CatalogFilter } from '@/components/tappyard/CategoryPills';
 import GameCard from '@/components/tappyard/GameCard';
 import RecentlyPlayed from '@/components/tappyard/RecentlyPlayed';
 import MobileBottomNav from '@/components/tappyard/MobileBottomNav';
@@ -14,9 +14,12 @@ import {
   GAMES_CATALOGUE,
   GAME_CATEGORIES,
   getGamesByCategory,
-  searchGames,
   type GameCategory,
+  type GameItem,
 } from '@/data/games';
+import { getGameUiMeta } from '@/data/gameMeta';
+import { getRecentGameIds } from '@/lib/highScores';
+import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { HOME_FAQS } from '@/data/homeFaqs';
 import {
   Gamepad2,
@@ -27,91 +30,174 @@ import {
   HelpCircle,
   Flame,
   ArrowRight,
+  Clock,
 } from 'lucide-react';
+
+const CATALOG_PRIORITY_ORDER = [
+  'void-feast',
+  'neon-ricochet',
+  'belt-sort',
+  'jelly-bounce',
+  'cupcake-2048',
+  'color-zen',
+  '2048-puzzle',
+  'quick-tap',
+];
 
 export default function HomeClient() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<GameCategory | 'All'>('All');
+  const [selectedFilter, setSelectedFilter] = useState<CatalogFilter>('All');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [lastRecentGame, setLastRecentGame] = useState<GameItem | null>(null);
+
+  useEffect(() => {
+    const syncDiscovery = () => {
+      const recent = getRecentGameIds();
+      if (recent.length > 0) {
+        setLastRecentGame(GAMES_CATALOGUE.find((g) => g.id === recent[0]) || null);
+      } else {
+        setLastRecentGame(null);
+      }
+    };
+
+    syncDiscovery();
+    window.addEventListener(PROFILE_SYNCED_EVENT, syncDiscovery);
+    return () => {
+      window.removeEventListener(PROFILE_SYNCED_EVENT, syncDiscovery);
+    };
+  }, []);
+
+  const orderedCatalogue = useMemo(() => {
+    return [...GAMES_CATALOGUE].sort((a, b) => {
+      const ia = CATALOG_PRIORITY_ORDER.indexOf(a.id);
+      const ib = CATALOG_PRIORITY_ORDER.indexOf(b.id);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+  }, []);
 
   // Filtered games
   const filteredGames = useMemo(() => {
-    return searchGames(searchQuery, selectedCategory);
-  }, [searchQuery, selectedCategory]);
+    const q = searchQuery.trim().toLowerCase();
+    return orderedCatalogue.filter((g) => {
+      const matchesFilter =
+        selectedFilter === 'All'
+          ? true
+          : selectedFilter === 'Daily'
+            ? Boolean(getGameUiMeta(g.id)?.hasDailyMode)
+            : g.category === selectedFilter;
 
-  // Game counts for category pills
+      if (!matchesFilter) return false;
+      if (!q) return true;
+
+      return (
+        g.title.toLowerCase().includes(q) ||
+        g.description.toLowerCase().includes(q) ||
+        g.category.toLowerCase().includes(q) ||
+        g.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [orderedCatalogue, searchQuery, selectedFilter]);
+
+  // Game counts for discovery filter pills
   const gameCounts = useMemo(() => {
-    const counts: Record<string, number> = { All: GAMES_CATALOGUE.length };
+    const counts: Record<string, number> = {
+      All: GAMES_CATALOGUE.length,
+      Daily: GAMES_CATALOGUE.filter((g) => Boolean(getGameUiMeta(g.id)?.hasDailyMode)).length,
+    };
     GAME_CATEGORIES.forEach((cat) => {
       counts[cat] = GAMES_CATALOGUE.filter((g) => g.category === cat).length;
     });
     return counts;
   }, []);
 
+  const navSelectedCategory: GameCategory | 'All' =
+    selectedFilter === 'Daily' ? 'All' : selectedFilter;
+
+  const filterList: CatalogFilter[] = [
+    'All',
+    'Daily',
+    ...GAME_CATEGORIES,
+  ];
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 pb-20 md:pb-0 overflow-x-hidden">
+    <div id="top" className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 pb-20 md:pb-0 overflow-x-hidden">
       {/* Navigation */}
       <Navbar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        selectedCategory={selectedCategory}
-        onCategorySelect={setSelectedCategory}
+        selectedCategory={navSelectedCategory}
+        onCategorySelect={(cat) => setSelectedFilter(cat)}
         mobileMenuOpen={mobileDrawerOpen}
         onToggleMobileMenu={() => setMobileDrawerOpen(!mobileDrawerOpen)}
       />
 
       <main className="flex-1">
 
-        {/* Hot Games Circular Stories Row (now.gg style) */}
+        {/* Quick-Launch Stories Dock */}
         {!searchQuery && <HotGamesRow />}
 
-        {/* Featured Multi-Game Carousel Banner (only show when not actively searching) */}
-        {!searchQuery && selectedCategory === 'All' && <HeroFeatured />}
+        {/* Featured Bento Spotlight (only when browsing All without search) */}
+        {!searchQuery && selectedFilter === 'All' && <HeroFeatured />}
 
         {/* Games Catalogue Section */}
-        <section id="catalogue" className="flex flex-col gap-4 sm:gap-6 scroll-mt-20 container xl:px-5 px-4 lg:pt-8 pt-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="typo-label inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-pink-500/15 text-pink-400 border border-pink-500/30">
-                  <Flame className="w-3 h-3 text-pink-400" />
-                  Popular Games
-                </span>
+        <section id="catalogue" className="flex flex-col gap-3.5 sm:gap-4 scroll-mt-20 container xl:px-5 px-3 sm:px-4 pt-3.5 sm:pt-5">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="typo-label inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-pink-500/15 text-pink-400 border border-pink-500/30">
+                    <Flame className="w-3 h-3 text-pink-400" />
+                    Curated Arcade
+                  </span>
+                  {lastRecentGame && (
+                    <Link
+                      href={lastRecentGame.route}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 transition-colors"
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>Resume {lastRecentGame.title}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mt-1">
+                  <h2 className="typo-section-heading text-xl sm:text-2xl text-white flex items-center gap-2">
+                    <Gamepad2 className="w-5 h-5 sm:w-6 sm:h-6 text-pink-500 shrink-0" />
+                    <span>Top Games Today</span>
+                  </h2>
+                  <p className="typo-body text-xs sm:text-sm text-slate-400">
+                    Instant arcade, daily challenge, and puzzle games built to run cleanly on every screen.
+                  </p>
+                </div>
               </div>
-              <h2 className="typo-section-heading text-xl sm:text-3xl text-white flex items-center gap-2 mt-1">
-                <Gamepad2 className="w-6 h-6 sm:w-7 sm:h-7 text-pink-500" />
-                <span>Top Games Today</span>
-              </h2>
-              <p className="typo-body text-xs sm:text-sm text-slate-400 mt-0.5">
-                Instant casual, arcade, and relaxing browser games. 100% free, tap to play.
-              </p>
             </div>
 
-            {/* CrazyGames-Style Mood & Category Filter Chips */}
+            {/* Discovery & Category Filter Pills (Full width row prevents title squeeze on 1280px laptops) */}
             <CategoryPills
-              categories={['All', ...GAME_CATEGORIES]}
-              selectedCategory={selectedCategory}
-              onSelect={setSelectedCategory}
+              filters={filterList}
+              selectedFilter={selectedFilter}
+              onSelect={setSelectedFilter}
               gameCounts={gameCounts}
             />
           </div>
 
           {/* Active Search / Filter Status */}
-          {(searchQuery || selectedCategory !== 'All') && (
-            <div className="typo-meta flex items-center justify-between text-xs text-slate-400 bg-slate-900/90 px-4 py-3 rounded-xl border border-slate-800 shadow-sm">
+          {(searchQuery || selectedFilter !== 'All') && (
+            <div className="typo-meta flex items-center justify-between text-xs text-slate-400 bg-slate-900/90 px-4 py-2.5 rounded-xl border border-slate-800 shadow-sm">
               <span className="truncate">
-                Found <strong className="text-pink-400 font-semibold">{filteredGames.length}</strong> {filteredGames.length === 1 ? 'game' : 'games'}
+                Showing <strong className="text-pink-400 font-semibold">{filteredGames.length}</strong> {filteredGames.length === 1 ? 'game' : 'games'}
                 {searchQuery && (
-                  <span> for &ldquo;<span className="text-white font-medium">{searchQuery}</span>&rdquo;</span>
+                  <span> matching &ldquo;<span className="text-white font-medium">{searchQuery}</span>&rdquo;</span>
                 )}
-                {selectedCategory !== 'All' && (
-                  <span> in <span className="text-purple-400 font-medium">{selectedCategory}</span></span>
+                {selectedFilter !== 'All' && (
+                  <span> in <span className="text-purple-400 font-medium">{selectedFilter}</span></span>
                 )}
               </span>
               <button
+                type="button"
                 onClick={() => {
                   setSearchQuery('');
-                  setSelectedCategory('All');
+                  setSelectedFilter('All');
                 }}
                 className="typo-button text-pink-400 hover:text-pink-300 ml-3 shrink-0 cursor-pointer text-xs"
               >
@@ -120,32 +206,35 @@ export default function HomeClient() {
             </div>
           )}
 
-          {/* Games Grid: 2 columns on mobile, 3 on tablet, 4 on desktop (now.gg & CrazyGames style) */}
+          {/* Symmetrical Discovery Grid: 2x4 on mobile, 3-col on tablet, balanced 4x2 on desktop */}
           {filteredGames.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {filteredGames.map((game, idx) => (
                 <div
                   key={game.id}
                   className="animate-fadeInUp"
-                  style={{ animationDelay: `${idx * 70}ms` }}
+                  style={{ animationDelay: `${idx * 45}ms` }}
                 >
                   <GameCard game={game} />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-16 px-4 text-center rounded-3xl bg-slate-900/50 border border-slate-800">
-              <div className="w-16 h-16 rounded-full bg-slate-800/80 flex items-center justify-center mb-3 text-slate-400">
-                <SearchX className="w-8 h-8" />
+            <div className="flex flex-col items-center justify-center py-14 px-4 text-center rounded-3xl bg-slate-900/50 border border-slate-800">
+              <div className="w-14 h-14 rounded-full bg-slate-800/80 flex items-center justify-center mb-3 text-slate-400">
+                <SearchX className="w-7 h-7" />
               </div>
-              <h3 className="typo-section-heading text-base text-white mb-1">No games found</h3>
+              <h3 className="typo-section-heading text-base text-white mb-1">
+                No games found
+              </h3>
               <p className="typo-body text-xs text-slate-400 max-w-xs mb-4">
                 No games match &ldquo;{searchQuery}&rdquo;. Try another keyword or clear filters.
               </p>
               <button
+                type="button"
                 onClick={() => {
                   setSearchQuery('');
-                  setSelectedCategory('All');
+                  setSelectedFilter('All');
                 }}
                 className="typo-button px-5 py-2.5 rounded-xl text-xs text-white bg-pink-500 hover:bg-pink-400 transition-colors cursor-pointer shadow-md shadow-pink-500/20"
               >
@@ -155,7 +244,7 @@ export default function HomeClient() {
           )}
         </section>
 
-        {/* Recently Played Section (placed below catalogue to eliminate above-the-fold layout shift) */}
+        {/* Continue Playing Strip */}
         {!searchQuery && <RecentlyPlayed />}
 
         {/* SEO Information & FAQ Section for Search Engines & Users */}
@@ -433,8 +522,8 @@ export default function HomeClient() {
 
       {/* Mobile Bottom Navigation Bar */}
       <MobileBottomNav
-        selectedCategory={selectedCategory}
-        onCategorySelect={setSelectedCategory}
+        selectedCategory={navSelectedCategory}
+        onCategorySelect={(cat) => setSelectedFilter(cat)}
         onOpenMenu={() => setMobileDrawerOpen(true)}
       />
     </div>

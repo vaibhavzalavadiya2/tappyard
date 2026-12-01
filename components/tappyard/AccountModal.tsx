@@ -611,7 +611,7 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
             </span>
           </div>
 
-          {/* All 6 Games Personal Best Records */}
+          {/* All 8 Games Personal Best Records */}
           <div className="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 flex flex-col gap-2">
             <span className="typo-label text-[10px] text-amber-400 uppercase tracking-wider flex items-center gap-1">
               <Trophy className="w-3 h-3 text-amber-400" />

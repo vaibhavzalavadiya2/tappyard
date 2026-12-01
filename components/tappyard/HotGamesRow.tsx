@@ -1,98 +1,112 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { GAMES_CATALOGUE } from '@/data/games';
+import { getGameUiMeta } from '@/data/gameMeta';
 import GameThumbnail from './GameThumbnail';
 import { Flame, Shuffle } from 'lucide-react';
 
-export default function HotGamesRow() {
-  const handleRandomPlay = () => {
-    const randomGame =
-      GAMES_CATALOGUE[Math.floor(Math.random() * GAMES_CATALOGUE.length)];
-    if (typeof window !== 'undefined') {
-      window.location.href = randomGame.route;
-    }
-  };
+// Put newest & highest-hook arcade launches first so mobile visitors see them without scrolling
+const PRIORITY_ORDER = [
+  'void-feast',
+  'neon-ricochet',
+  'belt-sort',
+  'jelly-bounce',
+  'cupcake-2048',
+  'color-zen',
+  '2048-puzzle',
+  'quick-tap',
+];
 
-  const getBorderRing = (id: string) => {
-    switch (id) {
-      case 'jelly-bounce':
-        return 'from-cyan-400 via-blue-500 to-indigo-500 shadow-cyan-500/30';
-      case '2048-puzzle':
-        return 'from-amber-400 via-orange-500 to-yellow-500 shadow-amber-500/30';
-      case 'cupcake-2048':
-        return 'from-pink-400 via-rose-500 to-amber-400 shadow-pink-500/30';
-      case 'color-zen':
-        return 'from-teal-400 via-emerald-500 to-cyan-500 shadow-teal-500/30';
-      case 'belt-sort':
-        return 'from-sky-400 via-blue-500 to-amber-400 shadow-sky-500/30';
-      case 'neon-ricochet':
-        return 'from-cyan-400 via-sky-500 to-pink-500 shadow-cyan-500/35';
-      case 'void-feast':
-        return 'from-[#ff6b9d] via-sky-400 to-[#3de0c5] shadow-sky-500/35';
-      case 'quick-tap':
-      default:
-        return 'from-purple-500 via-fuchsia-500 to-pink-500 shadow-purple-500/30';
+const SHORT_LABELS: Record<string, string> = {
+  'void-feast': 'Void Feast',
+  'neon-ricochet': 'Ricochet',
+  'belt-sort': 'Sort Rush',
+  'jelly-bounce': 'Jelly 3D',
+  'cupcake-2048': 'Cupcake',
+  'color-zen': 'Block Zen',
+  '2048-puzzle': '2048',
+  'quick-tap': 'Cyber',
+};
+
+export default function HotGamesRow() {
+  const router = useRouter();
+
+  const orderedGames = PRIORITY_ORDER.map((id) =>
+    GAMES_CATALOGUE.find((g) => g.id === id)
+  ).filter((g): g is NonNullable<typeof g> => Boolean(g));
+
+  const handleRandomLaunch = () => {
+    const idx = Math.floor(Math.random() * orderedGames.length);
+    const chosen = orderedGames[idx];
+    if (chosen) {
+      router.push(chosen.route);
     }
   };
 
   return (
-    <div className="container xl:px-5 px-4 lg:py-6 py-4 flex flex-col gap-2.5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="typo-section-heading flex items-center gap-1.5 text-xs sm:text-sm text-white uppercase tracking-wider">
-            <Flame className="w-4 h-4 text-pink-500 animate-pulse" />
-            Hot Games
-          </span>
-          <span className="typo-label text-[10px] text-pink-400 bg-pink-500/15 px-2 py-0.5 rounded-full border border-pink-500/30">
-            Instant Play
-          </span>
+    <section
+      aria-label="Quick launch games"
+      className="w-full pt-2 pb-1.5 sm:pt-3 sm:pb-2 bg-gradient-to-b from-slate-900/50 to-transparent border-b border-white/[0.04]"
+    >
+      <div className="container xl:px-5 px-3 sm:px-4">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+          {orderedGames.map((game) => {
+            const meta = getGameUiMeta(game.id);
+            const isNew = game.badge === 'NEW';
+            return (
+              <Link
+                key={game.id}
+                href={game.route}
+                title={`${game.title} — ${meta?.tagline || game.category}`}
+                className="group flex flex-col items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <div
+                  className={`relative p-0.5 rounded-full bg-slate-900 transition-transform duration-200 group-hover:scale-105 group-active:scale-95 ${isNew
+                    ? 'ring-2 ring-pink-500 shadow-[0_0_12px_rgba(236,72,153,0.35)]'
+                    : 'ring-1 ring-slate-700/80 group-hover:ring-cyan-400/70'
+                    }`}
+                >
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden bg-slate-950">
+                    <GameThumbnail id={game.thumbnail} title={game.title} />
+                  </div>
+                  {isNew && (
+                    <span className="absolute -top-1 -right-1 px-1.5 py-[1px] rounded-full bg-pink-500 text-[8px] font-black text-white uppercase tracking-tight border border-[#090d16]">
+                      NEW
+                    </span>
+                  )}
+                  {!isNew && meta?.hasDailyMode && (
+                    <span
+                      className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-cyan-400 border-2 border-[#090d16]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 group-hover:text-white transition-colors truncate max-w-[60px] text-center">
+                  {SHORT_LABELS[game.id] || game.title.split(' ')[0]}
+                </span>
+              </Link>
+            );
+          })}
+
+          {/* Surprise Me SPA Action */}
+          <button
+            type="button"
+            onClick={handleRandomLaunch}
+            className="group flex flex-col items-center gap-1 shrink-0 cursor-pointer pl-1"
+            title="Launch a random TAPPYARD game"
+            aria-label="Play a random game"
+          >
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-900 border border-dashed border-purple-500/60 group-hover:border-pink-400 group-hover:bg-purple-950/40 flex items-center justify-center transition-all group-hover:scale-105 active:scale-95">
+              <Shuffle className="w-4 h-4 text-purple-300 group-hover:text-pink-300 transition-colors" />
+            </div>
+            <span className="text-[10px] sm:text-[11px] font-semibold text-purple-300/90 group-hover:text-pink-300 transition-colors">
+              Random
+            </span>
+          </button>
         </div>
       </div>
-
-      {/* Horizontal Story Bubble Row */}
-      <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto pb-2 pt-1 no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0">
-        {GAMES_CATALOGUE.map((game) => (
-          <Link
-            key={game.id}
-            href={game.route}
-            className="group flex flex-col items-center gap-1.5 shrink-0 cursor-pointer active:scale-90 transition-transform"
-          >
-            {/* Circular Avatar with Glowing Gradient Ring */}
-            <div
-              className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-full p-0.5 bg-gradient-to-tr ${getBorderRing(
-                game.id
-              )} shadow-md group-hover:scale-110 group-hover:shadow-[0_0_16px_rgba(236,72,153,0.5)] transition-all duration-300`}
-            >
-              <div className="w-full h-full rounded-full overflow-hidden bg-slate-950 p-0.5">
-                <GameThumbnail id={game.thumbnail} title={game.title} variant="avatar" />
-              </div>
-              {/* Online pulsing dot */}
-              <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-[#090d16] shadow-sm" />
-            </div>
-
-            <span className="typo-label text-[10px] sm:text-[11px] tracking-normal text-slate-300 group-hover:text-pink-300 transition-colors truncate max-w-[64px] sm:max-w-[72px] text-center">
-              {game.title.split(' ')[0]}
-            </span>
-          </Link>
-        ))}
-
-        {/* Surprise Me / Random Game Bubble */}
-        <button
-          onClick={handleRandomPlay}
-          className="group flex flex-col items-center gap-1.5 shrink-0 cursor-pointer active:scale-90 transition-transform"
-          aria-label="Play a random game"
-        >
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full p-0.5 bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-500 shadow-md group-hover:scale-110 group-hover:shadow-[0_0_16px_rgba(236,72,153,0.5)] transition-all duration-300">
-            <div className="w-full h-full rounded-full bg-[#0d1322] flex items-center justify-center text-pink-400 group-hover:text-white transition-colors">
-              <Shuffle className="w-5 h-5 group-hover:rotate-45 transition-transform" />
-            </div>
-          </div>
-          <span className="typo-label text-[10px] sm:text-[11px] tracking-normal text-pink-400 group-hover:text-white transition-colors">
-            Random
-          </span>
-        </button>
-      </div>
-    </div>
+    </section>
   );
 }

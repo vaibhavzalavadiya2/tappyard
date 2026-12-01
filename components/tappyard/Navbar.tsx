@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
@@ -8,7 +9,8 @@ import {
   searchGames,
   type GameCategory,
 } from '@/data/games';
-import { Search, X, Menu, Gem, User, Flame, Play, Sparkles } from 'lucide-react';
+import { getGameUiMeta } from '@/data/gameMeta';
+import { Search, X, Gem, User, Flame, Play, Sparkles } from 'lucide-react';
 import { subscribeWallet } from '@/lib/wallet';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import MobileDrawer from './MobileDrawer';
@@ -18,12 +20,12 @@ import GameThumbnail from './GameThumbnail';
 const AccountModal = dynamic(() => import('./AccountModal'), { ssr: false });
 
 const TRENDING_TAGS = [
+  { label: 'Hole.io', query: 'Hole.io' },
+  { label: 'Brick Breaker', query: 'Brick Breaker' },
+  { label: 'Conveyor Sort', query: 'Conveyor' },
   { label: '2048', query: '2048' },
+  { label: 'Cupcake', query: 'Cupcake' },
   { label: '3D Runner', query: '3D Runner' },
-  { label: 'Block Blast', query: 'Block' },
-  { label: 'Cyber Dash', query: 'Cyber' },
-  { label: 'Arcade', query: 'Arcade' },
-  { label: 'Relaxing', query: 'Relaxing' },
 ];
 
 interface NavbarProps {
@@ -43,6 +45,7 @@ export default function Navbar({
   mobileMenuOpen: controlledOpen,
   onToggleMobileMenu,
 }: NavbarProps) {
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const [diamonds, setDiamonds] = useState<number | null>(null);
   const [canClaimDaily, setCanClaimDaily] = useState(false);
@@ -50,12 +53,12 @@ export default function Navbar({
   const [playerName, setPlayerName] = useState<string>('Guest');
   const [isCloudLoggedIn, setIsCloudLoggedIn] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [activeSearchIdx, setActiveSearchIdx] = useState(-1);
 
   const desktopSearchRef = useRef<HTMLDivElement>(null);
   const desktopInputRef = useRef<HTMLInputElement>(null);
 
   const isMenuOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const toggleMenu = onToggleMobileMenu || (() => setInternalOpen(!internalOpen));
   const closeMenu = () => {
     if (onToggleMobileMenu && controlledOpen) {
       onToggleMobileMenu();
@@ -183,41 +186,52 @@ export default function Navbar({
         </div>
 
         {searchResults.length > 0 ? (
-          <div className="flex flex-col gap-1 max-h-60 overflow-y-auto pr-1">
-            {searchResults.map((game) => (
-              <Link
-                key={game.id}
-                href={game.route}
-                onClick={() => setSearchFocused(false)}
-                className="group flex items-center justify-between p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800/90 border border-slate-800/80 hover:border-pink-500/40 transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-slate-700/80">
-                    <GameThumbnail
-                      id={game.id}
-                      title={game.title}
-                      variant="avatar"
-                      className="w-full h-full"
-                    />
+          <div className="flex flex-col gap-1 max-h-64 overflow-y-auto pr-1" role="listbox" aria-label="Search results">
+            {searchResults.map((game, idx) => {
+              const meta = getGameUiMeta(game.id);
+              const isHighlighted = idx === activeSearchIdx;
+              return (
+                <Link
+                  key={game.id}
+                  href={game.route}
+                  role="option"
+                  aria-selected={isHighlighted}
+                  onMouseEnter={() => setActiveSearchIdx(idx)}
+                  onClick={() => setSearchFocused(false)}
+                  className={`group flex items-center justify-between p-2 rounded-xl border transition-all cursor-pointer ${
+                    isHighlighted
+                      ? 'bg-slate-800/95 border-pink-500/60 shadow-sm shadow-pink-500/15'
+                      : 'bg-slate-900/60 hover:bg-slate-800/90 border-slate-800/80 hover:border-pink-500/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-slate-700/80">
+                      <GameThumbnail
+                        id={game.id}
+                        title={game.title}
+                        variant="avatar"
+                        className="w-full h-full"
+                      />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-semibold text-white group-hover:text-pink-300 transition-colors truncate">
+                        {game.title}
+                      </span>
+                      <span className="text-[10px] text-slate-400 flex items-center gap-1.5 truncate">
+                        <span className="text-purple-300 font-medium">{game.category}</span>
+                        <span>•</span>
+                        <span className="truncate">{meta?.tagline || game.category}</span>
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-white group-hover:text-pink-300 transition-colors truncate">
-                      {game.title}
-                    </span>
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1.5">
-                      <span className="text-purple-300 font-medium">{game.category}</span>
-                      <span>•</span>
-                      <span>{game.badge || 'Instant Play'}</span>
-                    </span>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-1.5 text-xs text-pink-400 font-semibold group-hover:translate-x-0.5 transition-transform shrink-0 ml-2">
-                  <span className="hidden sm:inline text-[11px]">Play</span>
-                  <Play className="w-3.5 h-3.5 fill-pink-400 text-pink-400" />
-                </div>
-              </Link>
-            ))}
+                  <div className="flex items-center gap-1.5 text-xs text-pink-400 font-semibold group-hover:translate-x-0.5 transition-transform shrink-0 ml-2">
+                    <span className="hidden sm:inline text-[11px]">Play</span>
+                    <Play className="w-3.5 h-3.5 fill-pink-400 text-pink-400" />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         ) : (
           <div className="py-4 text-center text-xs text-slate-400">
@@ -228,29 +242,29 @@ export default function Navbar({
 
       {/* Keyboard Footer Hint on Desktop */}
       <div className="hidden sm:flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-800/60">
-        <span>Press <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Esc</kbd> to close</span>
-        <span>Press <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">/</kbd> to quick search</span>
+        <span>Use <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">↑↓</kbd> + <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Enter</kbd> to launch</span>
+        <span>Press <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">/</kbd> to search • <kbd className="px-1 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Esc</kbd> to close</span>
       </div>
     </div>
   );
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-[#090d16]/85 backdrop-blur-2xl border-b border-slate-800/80 transition-colors relative after:absolute after:bottom-0 after:inset-x-0 after:h-[1px] after:bg-gradient-to-r after:from-transparent after:via-pink-500/40 after:to-transparent">
-        <div className="container xl:px-5 px-4">
-          <div className="flex items-center justify-between h-16 sm:h-20 gap-4">
+      <header className="sticky top-0 z-40 w-full bg-[#090d16]/90 backdrop-blur-2xl border-b border-slate-800/80 transition-colors after:absolute after:bottom-0 after:inset-x-0 after:h-[1px] after:bg-gradient-to-r after:from-transparent after:via-pink-500/40 after:to-transparent">
+        <div className="container xl:px-5 px-2.5 sm:px-4">
+          <div className="flex items-center justify-between h-14 sm:h-[72px] gap-2 sm:gap-4">
 
-            <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none shrink-0">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-500 p-0.5 shadow-lg shadow-pink-500/20 group-hover:shadow-[0_0_20px_rgba(236,72,153,0.5)] group-hover:scale-105 transition-all duration-300">
-                <div className="w-full h-full bg-[#0d1322] rounded-[6px] sm:rounded-[12px] flex items-center justify-center p-1.5">
+            <Link href="/" className="flex items-center gap-2 sm:gap-3 group focus:outline-none shrink-0 min-w-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-500 p-0.5 shadow-lg shadow-pink-500/20 group-hover:shadow-[0_0_20px_rgba(236,72,153,0.5)] group-hover:scale-105 transition-all duration-300 shrink-0">
+                <div className="w-full h-full bg-[#0d1322] rounded-[6px] sm:rounded-[10px] flex items-center justify-center p-1">
                   <BrandIcon className="w-full h-full group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300" />
                 </div>
               </div>
-              <div className="flex flex-col">
-                <span className="typo-logo text-xl sm:text-2xl text-white flex items-center gap-0.5">
+              <div className="flex flex-col min-w-0">
+                <span className="typo-logo text-lg sm:text-2xl text-white flex items-center gap-0.5">
                   TAPP<span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-400">YARD</span>
                 </span>
-                <span className="typo-label text-[10px] tracking-widest text-slate-400 uppercase -mt-1 hidden sm:block">
+                <span className="typo-label text-[10px] tracking-widest text-slate-400 uppercase -mt-1 hidden lg:block">
                   Instant Browser Games
                 </span>
               </div>
@@ -263,16 +277,49 @@ export default function Navbar({
                   <Search className="w-4 h-4" />
                 </div>
                 <input
+                  id="tappyard-desktop-search"
+                  name="q"
                   ref={desktopInputRef}
                   type="text"
-                  placeholder="Search games, tags, categories... (Press /)"
+                  placeholder="Search games..."
+                  aria-label="Search games, tags, and categories"
                   value={searchQuery}
-                  onFocus={() => setSearchFocused(true)}
+                  onFocus={() => {
+                    setSearchFocused(true);
+                    setActiveSearchIdx(-1);
+                  }}
                   onChange={(e) => {
                     onSearchChange(e.target.value);
                     setSearchFocused(true);
+                    setActiveSearchIdx(0);
                   }}
-                  className="w-full pl-10 pr-10 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-slate-700/80 focus:border-slate-700 text-sm text-slate-100 placeholder-slate-500 !outline-none !ring-0 !shadow-none transition-colors"
+                  onKeyDown={(e) => {
+                    if (!searchFocused) return;
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setActiveSearchIdx((prev) =>
+                        searchResults.length === 0 ? -1 : (prev + 1) % searchResults.length
+                      );
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setActiveSearchIdx((prev) =>
+                        searchResults.length === 0
+                          ? -1
+                          : (prev - 1 + searchResults.length) % searchResults.length
+                      );
+                    } else if (e.key === 'Enter' && searchResults.length > 0) {
+                      const target = searchResults[activeSearchIdx >= 0 ? activeSearchIdx : 0];
+                      if (target) {
+                        e.preventDefault();
+                        setSearchFocused(false);
+                        router.push(target.route);
+                      }
+                    } else if (e.key === 'Escape') {
+                      setSearchFocused(false);
+                      desktopInputRef.current?.blur();
+                    }
+                  }}
+                  className="w-full pl-10 pr-10 py-2 rounded-full bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-slate-700/80 focus:border-slate-700 text-sm text-slate-100 placeholder-slate-500 !outline-none !ring-0 !shadow-none transition-colors"
                 />
                 {searchQuery && (
                   <button
@@ -291,21 +338,21 @@ export default function Navbar({
             </div>
 
             {/* Desktop Right Links: Diamonds + Account / Login */}
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden md:flex items-center gap-2 lg:gap-3 shrink-0">
               {canClaimDaily && (
                 <button
                   onClick={() => setAccountModalOpen(true)}
-                  className="typo-button flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 to-yellow-500/20 hover:from-amber-500/30 hover:to-yellow-500/30 border border-amber-400/50 text-amber-300 text-xs font-bold animate-pulse shadow-md transition-all active:scale-95 cursor-pointer"
+                  className="typo-button flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 to-yellow-500/20 hover:from-amber-500/30 hover:to-yellow-500/30 border border-amber-400/50 text-amber-300 text-xs font-bold animate-pulse shadow-md transition-all active:scale-95 cursor-pointer"
                   title="Claim Daily Diamond Reward"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Daily Gift</span>
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="hidden lg:inline">Daily Gift</span>
                 </button>
               )}
 
               <button
                 onClick={() => setAccountModalOpen(true)}
-                className="typo-button flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-300 text-xs tabular-nums shadow-xs transition-all active:scale-95 cursor-pointer"
+                className="typo-button flex items-center gap-1.5 px-3 lg:px-3.5 py-2 rounded-full bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-300 text-xs tabular-nums shadow-xs transition-all active:scale-95 cursor-pointer"
                 title="View Diamonds Wallet"
               >
                 <Gem className="w-3.5 h-3.5 text-cyan-400" />
@@ -313,10 +360,10 @@ export default function Navbar({
                 <span className="text-[10px] text-cyan-400/70 font-normal">💎</span>
               </button>
 
-              {/* Account / Login Pill Button (CrazyGames & now.gg style) */}
+              {/* Account / Login Pill Button */}
               <button
                 onClick={() => setAccountModalOpen(true)}
-                className="typo-button flex items-center gap-2.5 px-4 py-2 rounded-full text-xs text-white bg-slate-900/90 hover:bg-slate-850 border border-slate-700/80 hover:border-pink-500/60 shadow-md hover:shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+                className="typo-button flex items-center gap-2 px-2.5 lg:px-4 py-1.5 lg:py-2 rounded-full text-xs text-white bg-slate-900/90 hover:bg-slate-850 border border-slate-700/80 hover:border-pink-500/60 shadow-md hover:shadow-[0_0_20px_rgba(236,72,153,0.3)] hover:scale-105 active:scale-95 transition-all cursor-pointer group"
                 aria-label="Open Account & Profile"
               >
                 <div className="relative w-6 h-6 rounded-full bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center text-white text-[10px] font-semibold shadow-sm">
@@ -328,18 +375,19 @@ export default function Navbar({
                     />
                   )}
                 </div>
-                <span className="group-hover:text-pink-300 transition-colors">
+                <span className="hidden lg:inline group-hover:text-pink-300 transition-colors">
                   {playerName !== 'Guest' && playerName !== 'Player' ? playerName : isCloudLoggedIn ? 'Cloud Player' : 'Player Profile'}
                 </span>
               </button>
             </div>
 
-            {/* Mobile Right Controls: Diamond Wallet + Hamburger */}
-            <div className="flex md:hidden items-center gap-2">
+            {/* Mobile Right Controls: Diamond Wallet + Profile Avatar (Menu lives cleanly in MobileBottomNav) */}
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
               <button
+                type="button"
                 onClick={() => setAccountModalOpen(true)}
-                className="relative h-10 px-2.5 rounded-lg bg-slate-900 border border-slate-800 text-cyan-300 flex items-center gap-1.5 active:scale-95 cursor-pointer"
-                aria-label="Open Profile & Wallet"
+                className="relative h-9 px-2.5 sm:h-10 sm:px-3 rounded-full bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 text-cyan-300 flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+                aria-label="Open Wallet & Rewards"
               >
                 <Gem className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span className="typo-button text-xs tabular-nums min-w-[14px]">
@@ -347,18 +395,28 @@ export default function Navbar({
                 </span>
                 {canClaimDaily && (
                   <span
-                    className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] animate-ping"
+                    className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] animate-ping"
                     title="Daily Gift Available"
                   />
                 )}
               </button>
 
               <button
-                onClick={toggleMenu}
-                className="w-10 h-10 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white focus:outline-none active:scale-95 transition-all cursor-pointer flex items-center justify-center hover:border-pink-500/40"
-                aria-label="Open mobile menu"
+                type="button"
+                onClick={() => setAccountModalOpen(true)}
+                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-900/90 border border-slate-700/80 hover:border-pink-500/60 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                aria-label="Open Account & Profile"
+                title="Player Profile"
               >
-                <Menu className="w-5 h-5 text-slate-200" />
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center text-white shadow-sm">
+                  <User className="w-3.5 h-3.5 text-white" />
+                </div>
+                {isCloudLoggedIn && (
+                  <span
+                    className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#090d16]"
+                    title="Cloud Synced"
+                  />
+                )}
               </button>
             </div>
           </div>
@@ -370,8 +428,11 @@ export default function Navbar({
                 <Search className="w-4 h-4 text-slate-400" />
               </div>
               <input
+                id="tappyard-mobile-search"
+                name="q"
                 type="text"
                 placeholder="Search games, tags..."
+                aria-label="Search games, tags, and categories"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="w-full pl-10 pr-9 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-slate-700/80 focus:border-slate-700 text-sm text-slate-100 placeholder-slate-500 !outline-none !ring-0 !shadow-none transition-colors"

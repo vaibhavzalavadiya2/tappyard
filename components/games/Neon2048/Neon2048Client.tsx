@@ -1,21 +1,17 @@
 'use client';
 
 import { useRef } from 'react';
-import Link from 'next/link';
 import {
-  ArrowLeft,
   RotateCcw,
   Volume2,
   VolumeX,
   Trophy,
   Gem,
-  Puzzle,
   Undo2,
   Share2,
   Sparkles,
-  Maximize2,
-  Minimize2,
 } from 'lucide-react';
+import GameHeader from '@/components/tappyard/GameHeader';
 import { getTileStyle } from '@/game/2048/logic';
 import { UNDO_DIAMOND_COST, use2048Game } from '@/game/2048/use2048Game';
 import ChallengerBanner from '@/components/tappyard/ChallengerBanner';
@@ -37,7 +33,6 @@ export default function Neon2048Client() {
     floatingNotification,
     scorePop,
     confirmNewGameOpen,
-    isFullscreen,
     boardDragHandlers,
     handleUndo,
     handleRestart,
@@ -45,7 +40,6 @@ export default function Neon2048Client() {
     cancelRestart,
     handleKeepPlaying,
     handleToggleMute,
-    toggleFullscreen,
     handleShare,
   } = use2048Game({
     gameSlug: '2048-puzzle',
@@ -57,55 +51,22 @@ export default function Neon2048Client() {
 
   return (
     <section className="w-full flex flex-col bg-[#061219] text-white select-none">
-      {/* 1. Header Bar */}
-      <header className="h-14 sm:h-16 px-3 sm:px-6 bg-[#081720]/95 backdrop-blur-md border-b border-cyan-500/20 flex items-center justify-between shrink-0 z-10">
-        <div className="flex items-center gap-2 sm:gap-4">
-          <Link
-            href="/"
-            className="typo-nav flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/60 border border-cyan-500/30 text-cyan-300 text-xs transition-all active:scale-95 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">TAPPYARD</span>
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <h1 className="typo-game-title text-base sm:text-lg text-white flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_#f59e0b]" />
-              2048 Neon Fusion
-            </h1>
-            <span className="typo-label hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              <Puzzle className="w-3 h-3" />
-              Puzzle
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Diamonds Wallet */}
-          <div className="typo-button flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0a1e27] border border-cyan-500/30 text-cyan-300 text-xs tabular-nums shadow-inner">
-            <Gem className="w-3.5 h-3.5 text-cyan-400" />
-            <span>{diamonds}</span>
-          </div>
-
-          {/* Sound Toggle */}
+      <GameHeader
+        title="2048 Neon Fusion"
+        category="Puzzle"
+        gameId="2048-puzzle"
+        icon={<span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_#f59e0b]" />}
+        rightActions={
           <button
+            type="button"
             onClick={handleToggleMute}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#0e2531] hover:bg-[#153545] border border-cyan-500/20 flex items-center justify-center text-slate-300 transition-all active:scale-90 cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 flex items-center justify-center text-slate-300 transition-all active:scale-90 cursor-pointer shrink-0"
             aria-label="Toggle Sound"
           >
             {isMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4 text-cyan-400" />}
           </button>
-
-          {/* Fullscreen Toggle */}
-          <button
-            onClick={toggleFullscreen}
-            className="hidden sm:flex w-9 h-9 rounded-xl bg-[#0e2531] hover:bg-[#153545] border border-cyan-500/20 items-center justify-center text-slate-300 transition-all active:scale-90 cursor-pointer"
-            aria-label="Toggle Fullscreen"
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
+        }
+      />
 
       {/* Floating Diamond/Undo Notification Banner */}
       {floatingNotification && (
@@ -115,7 +76,7 @@ export default function Neon2048Client() {
       )}
 
       {/* 2. Main Game Body */}
-      <main id="game-stage" className="relative w-full h-[calc(100dvh-3.5rem)] sm:h-[calc(100dvh-4rem)] overflow-hidden flex flex-col items-center justify-between p-2.5 sm:p-4 max-w-md mx-auto touch-none">
+      <main id="game-stage" className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden flex flex-col items-center justify-between p-2.5 sm:p-4 max-w-md mx-auto touch-none">
         <ChallengerBanner gameSlug="2048-puzzle" currentScore={score} />
 
         {/* Score & Control Row */}
@@ -179,12 +140,12 @@ export default function Neon2048Client() {
           </button>
         </div>
 
-        {/* 3. The 4x4 Neon Matrix Board */}
+        {/* 3. The 4x4 Neon Matrix Board (strict 1:1 square across portrait & landscape screens) */}
         <div className="flex-1 min-h-0 w-full flex items-center justify-center py-1">
           <div
             ref={boardRef}
             {...boardDragHandlers}
-            className="relative h-full max-h-full aspect-square max-w-full bg-gradient-to-b from-[#081a24] to-[#040e14] rounded-3xl p-3 sm:p-4 border-2 border-cyan-500/40 shadow-2xl shadow-cyan-950/60 overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
+            className="relative w-full max-w-[min(100%,calc(100dvh-16rem))] aspect-square bg-gradient-to-b from-[#081a24] to-[#040e14] rounded-3xl p-3 sm:p-4 border-2 border-cyan-500/40 shadow-2xl shadow-cyan-950/60 overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing"
           >
           {/* Background 4x4 Grid Cells */}
           <div className="w-full h-full grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3">

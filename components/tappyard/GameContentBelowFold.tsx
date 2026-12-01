@@ -9,6 +9,8 @@ import {
 } from '@/lib/structuredData';
 import GameThumbnail from './GameThumbnail';
 import Footer from './Footer';
+import BackToGameButton from './BackToGameButton';
+import { getGameUiMeta } from '@/data/gameMeta';
 
 export interface GameFAQItem {
   question: string;
@@ -77,29 +79,6 @@ export default function GameContentBelowFold({ data }: GameContentBelowFoldProps
   );
   const relatedGames = [...sameCategory, ...diffCategory].slice(0, 3);
   const moreGames = GAMES_CATALOGUE.filter((g) => g.id !== data.gameId);
-
-  const getDescriptiveTitle = (id: string, fallback: string) => {
-    switch (id) {
-      case 'jelly-bounce':
-        return 'Jump Jelly Jump! - 3D endless runner';
-      case 'belt-sort':
-        return 'Conveyor Sort Rush - Shape sorting arcade';
-      case '2048-puzzle':
-        return '2048 Neon Fusion - 2048 number puzzle';
-      case 'cupcake-2048':
-        return 'Cupcake 2048 - 2048 cupcakes puzzle';
-      case 'neon-ricochet':
-        return 'Neon Ricochet - Brick breaker & Ballz arcade';
-      case 'void-feast':
-        return 'Void Feast - Hole.io city eater arcade';
-      case 'color-zen':
-        return 'Block Grid Zen - 10x10 block puzzle';
-      case 'quick-tap':
-        return 'Cyber Dash - 1-tap reflex flyer';
-      default:
-        return fallback;
-    }
-  };
 
   return (
     <div id="game-details" className="w-full bg-[#070b14] border-t border-slate-800 text-slate-300">
@@ -223,28 +202,47 @@ export default function GameContentBelowFold({ data }: GameContentBelowFoldProps
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {relatedGames.map((game) => (
-              <Link
-                key={game.id}
-                href={game.route}
-                className="group p-3.5 rounded-2xl bg-slate-900/50 hover:bg-slate-900 border border-slate-800 hover:border-pink-500/40 transition-all flex flex-col gap-3 shadow-md"
-              >
-                <div className="w-full aspect-16/10 rounded-xl overflow-hidden bg-slate-950 relative">
-                  <GameThumbnail id={game.thumbnail} title={game.title} />
-                </div>
-                <div>
-                  <span className="typo-label text-[10px] text-purple-300 uppercase tracking-wider block">
-                    {game.category}
-                  </span>
-                  <h3 className="typo-game-title text-sm font-semibold text-white group-hover:text-pink-300 transition-colors mt-0.5">
-                    {getDescriptiveTitle(game.id, game.title)}
-                  </h3>
-                  <p className="typo-body text-xs text-slate-400 line-clamp-2 mt-1">
-                    {game.description}
-                  </p>
-                </div>
-              </Link>
-            ))}
+            {relatedGames.map((game) => {
+              const relatedMeta = getGameUiMeta(game.id);
+              const isSameCategory = game.category === data.category;
+              return (
+                <Link
+                  key={game.id}
+                  href={game.route}
+                  className="group p-3.5 rounded-2xl bg-slate-900/60 hover:bg-slate-900 border border-slate-800 hover:border-pink-500/50 transition-all flex flex-col gap-3 shadow-md"
+                >
+                  <div className="w-full aspect-16/10 rounded-xl overflow-hidden bg-slate-950 relative">
+                    <GameThumbnail id={game.thumbnail} title={game.title} />
+                    {relatedMeta?.hasDailyMode && (
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-950/85 text-cyan-300 border border-cyan-400/35">
+                        Daily
+                      </span>
+                    )}
+                    {isSameCategory && (
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-pink-500/20 text-pink-200 border border-pink-400/35 backdrop-blur-sm">
+                        Same Genre
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="typo-label text-[10px] text-purple-300 uppercase tracking-wider">
+                        {game.category}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {relatedMeta?.controlsShort}
+                      </span>
+                    </div>
+                    <h3 className="typo-game-title text-sm font-semibold text-white group-hover:text-pink-300 transition-colors mt-0.5">
+                      {game.title}
+                    </h3>
+                    <p className="typo-body text-xs text-slate-400 line-clamp-2 mt-1">
+                      {game.description}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </section>
 
@@ -323,6 +321,7 @@ export default function GameContentBelowFold({ data }: GameContentBelowFoldProps
           </div>
         </section>
       </div>
+      <BackToGameButton />
       <Footer />
     </div>
   );

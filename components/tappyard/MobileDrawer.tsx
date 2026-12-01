@@ -91,7 +91,7 @@ export default function MobileDrawer({
 
   const categories: { label: GameCategory | 'All'; name: string; Icon: typeof LayoutGrid }[] = [
     { label: 'All', name: 'All Games', Icon: LayoutGrid },
-    { label: 'Arcade', name: 'Arcade 3D', Icon: Gamepad2 },
+    { label: 'Arcade', name: 'Arcade & City Eaters', Icon: Gamepad2 },
     { label: 'Puzzle', name: 'Brain & Puzzle', Icon: Puzzle },
     { label: 'Relaxing', name: 'Zen & Stress Relief', Icon: Sparkles },
     { label: 'Casual', name: '1-Tap Casual', Icon: Coffee },
@@ -103,16 +103,20 @@ export default function MobileDrawer({
       <div
         onClick={onClose}
         className={`fixed inset-0 z-50 bg-black/70 backdrop-blur-sm transition-opacity duration-300 md:hidden ${isOpen
-          ? 'opacity-100 pointer-events-auto'
-          : 'opacity-0 pointer-events-none'
+          ? 'opacity-100 visible pointer-events-auto'
+          : 'opacity-0 invisible pointer-events-none'
           }`}
         aria-hidden="true"
       />
 
       {/* Slide-out drawer from RIGHT side */}
       <aside
-        className={`fixed top-0 bottom-0 right-0 z-50 w-full max-w-[340px] bg-[#0a0f1d] border-l border-slate-800/90 flex flex-col transition-transform duration-300 ease-out md:hidden ${isOpen ? 'translate-x-0' : 'translate-x-full'
-          }`}
+        aria-hidden={!isOpen}
+        className={`fixed top-0 bottom-0 right-0 z-50 w-full max-w-[340px] bg-[#0a0f1d] border-l border-slate-800/90 flex flex-col transition-all duration-300 ease-out md:hidden ${
+          isOpen
+            ? 'translate-x-0 visible pointer-events-auto'
+            : 'translate-x-full invisible pointer-events-none'
+        }`}
         role="dialog"
         aria-modal="true"
         aria-label="Mobile Navigation Menu"

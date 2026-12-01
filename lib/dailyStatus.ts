@@ -1,0 +1,61 @@
+'use client';
+
+// Factual Daily Challenge local state reader for Daily Run games.
+// Always read inside useEffect after hydration (SSR-safe for Next.js Cache Components).
+
+export interface DailyChallengeStatus {
+  hasDaily: boolean;
+  playedToday: boolean;
+  dailyBest: number;
+  streak: number;
+}
+
+function getTodayDateString(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getGameDailyStatus(gameId: string): DailyChallengeStatus {
+  if (typeof window === 'undefined') {
+    return { hasDaily: false, playedToday: false, dailyBest: 0, streak: 0 };
+  }
+
+  const today = getTodayDateString();
+
+  try {
+    if (gameId === 'void-feast') {
+      const best =
+        parseInt(localStorage.getItem(`tappyard-voidfeast-daily-best-${today}`) || '0', 10) || 0;
+      const played =
+        localStorage.getItem(`tappyard-voidfeast-daily-played-${today}`) === '1' || best > 0;
+      const streak =
+        parseInt(localStorage.getItem('tappyard-voidfeast-daily-streak') || '0', 10) || 0;
+      return { hasDaily: true, playedToday: played, dailyBest: best, streak };
+    }
+
+    if (gameId === 'belt-sort') {
+      const best =
+        parseInt(localStorage.getItem(`tappyard-beltsort-daily-best-${today}`) || '0', 10) || 0;
+      const played =
+        localStorage.getItem(`tappyard-beltsort-daily-played-${today}`) === '1' || best > 0;
+      const streak =
+        parseInt(localStorage.getItem('tappyard-beltsort-daily-streak') || '0', 10) || 0;
+      return { hasDaily: true, playedToday: played, dailyBest: best, streak };
+    }
+
+    if (gameId === 'neon-ricochet') {
+      const best =
+        parseInt(localStorage.getItem(`tappyard-ricochet-daily:${today}`) || '0', 10) || 0;
+      const streak =
+        parseInt(localStorage.getItem('tappyard-ricochet-daily-streak') || '0', 10) || 0;
+      return { hasDaily: true, playedToday: best > 0, dailyBest: best, streak };
+    }
+  } catch {
+    return { hasDaily: false, playedToday: false, dailyBest: 0, streak: 0 };
+  }
+
+  return { hasDaily: false, playedToday: false, dailyBest: 0, streak: 0 };
+}
