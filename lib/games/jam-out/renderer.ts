@@ -39,10 +39,22 @@ export interface FloatingTag {
   color: string;
   life: number;
   maxLife: number;
+  scale?: number;
+}
+
+export interface BlockerHighlight {
+  pieceId: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  timer: number;
 }
 
 export interface JamOutVisualState {
   pieces: JamOutPiece[];
+  totalPieces: number;
+  piecesLeft: number;
   sliding: SlidingPieceAnim[];
   layout: BoardLayoutMetrics;
   timeSec: number;
@@ -52,7 +64,10 @@ export interface JamOutVisualState {
   comboPopTimer: number;
   unlockTimers: Map<number, number>;
   hintPieceId: number | null;
+  hoveredPieceId: number | null;
+  blockerHighlight: BlockerHighlight | null;
   boardShakeTimer: number;
+  boardBounceTimer: number;
   edgeFlashColor: string | null;
   edgeFlashAlpha: number;
   particles: StickerParticle[];
@@ -158,23 +173,27 @@ function drawStickerPiece(
     scaleY?: number;
     offsetX?: number;
     offsetY?: number;
+    shadowOffset?: number;
     alpha?: number;
     redFlash?: number;
     whiteFlash?: number;
     isHinted?: boolean;
+    isHovered?: boolean;
     timeSec?: number;
   }
 ): void {
   const span = getPieceSpanRect(piece, layout);
   const rx = Math.max(5, Math.min(10, layout.cell * 0.24));
-  const cx = span.x + span.w * 0.5 + (opts.offsetX ?? 0);
-  const cy = span.y + span.h * 0.5 + (opts.offsetY ?? 0);
+  const hoverLift = opts.isHovered ? -1.5 : 0;
+  const cx = span.x + span.w * 0.5 + (opts.offsetX ?? 0) + hoverLift;
+  const cy = span.y + span.h * 0.5 + (opts.offsetY ?? 0) + hoverLift;
   const sx = (opts.scale ?? 1) * (opts.scaleX ?? 1);
   const sy = (opts.scale ?? 1) * (opts.scaleY ?? 1);
   if (sx <= 0.02 || sy <= 0.02) return;
 
   const baseColor =
     JAM_OUT_CONFIG.PALETTE.pieces[piece.color % JAM_OUT_CONFIG.PALETTE.pieces.length];
+  const shadowOff = opts.shadowOffset ?? (opts.isHovered ? 5 : 3.5);
 
   ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
@@ -186,7 +205,7 @@ function drawStickerPiece(
 
   // Hard offset ink shadow (no blur!)
   ctx.fillStyle = JAM_OUT_CONFIG.PALETTE.ink;
-  drawRoundedRectPath(ctx, -halfW + 3.5, -halfH + 3.5, span.w, span.h, rx);
+  drawRoundedRectPath(ctx, -halfW + shadowOff, -halfH + shadowOff, span.w, span.h, rx);
   ctx.fill();
 
   // Flat solid fill body
@@ -196,7 +215,7 @@ function drawStickerPiece(
 
   // Crisp flat glossy sticker highlight bar (top-left flat pill, no gradient)
   const horiz = piece.dir === 'L' || piece.dir === 'R';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.fillStyle = opts.isHovered ? 'rgba(255, 255, 255, 0.58)' : 'rgba(255, 255, 255, 0.42)';
   if (horiz) {
     drawRoundedRectPath(ctx, -halfW + 5, -halfH + 3.5, Math.max(8, span.w - 10), 4, 2);
   } else {
@@ -261,19 +280,19 @@ function drawGraphPaperBackground(ctx: CanvasRenderingContext2D, w: number, h: n
   ctx.stroke();
 }
 
-function drawComboHeaderBar(
+function drawTopStatusBar(
   ctx: CanvasRenderingContext2D,
   state: JamOutVisualState
 ): void {
-  const { combo, comboTimerSec, comboPopTimer } = state;
-  if (combo < 2 || comboTimerSec <= 0) return;
+  const { combo, comboTimerSec, comboPopTimer, totalPieces, piecesLeft } = state;
+  const isComboActive = combo >= 2 && comboTimerSec > 0;
+
+  if (!isComboActive && totalPieces <= 0) return;
 
   const popScale =
-    !state.reducedMotion && comboPopTimer > 0
+    isComboActive && !state.reducedMotion && comboPopTimer > 0
       ? 1 + 0.25 * (comboPopTimer / 0.25)
       : 1;
-  const tierColor = getComboBarTierColor(combo);
-  const frac = clamp(comboTimerSec / JAM_OUT_CONFIG.TIMING.comboWindowSec, 0, 1);
 
   ctx.save();
   ctx.translate(180, 21);
@@ -281,37 +300,170 @@ function drawComboHeaderBar(
 
   // Sticker pill backing
   ctx.fillStyle = JAM_OUT_CONFIG.PALETTE.ink;
-  drawRoundedRectPath(ctx, -104 + 3, -15 + 3, 208, 30, 10);
+  drawRoundedRectPath(ctx, -112 + 3, -15 + 3, 224, 30, 10);
   ctx.fill();
 
-  ctx.fillStyle = JAM_OUT_CONFIG.PALETTE.paper;
-  drawRoundedRectPath(ctx, -104, -15, 208, 30, 10);
+  const isFever = isComboActive && combo >= 5;
+  ctx.fillStyle = isFever ? '#fff7d6' : JAM_OUT_CONFIG.PALETTE.paper;
+  drawRoundedRectPath(ctx, -112, -15, 224, 30, 10);
   ctx.fill();
   ctx.strokeStyle = JAM_OUT_CONFIG.PALETTE.ink;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = isFever ? 3 : 2.6;
   ctx.stroke();
 
-  // Combo label
-  ctx.fillStyle = JAM_OUT_CONFIG.PALETTE.ink;
-  ctx.font = '900 13px "Archivo Black", "Space Grotesk", system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`COMBO x${combo}`, -92, -3);
-
-  // Timer meter bar inside pill
-  const barW = 184;
-  const barX = -92;
+  const barW = 200;
+  const barX = -100;
   const barY = 7;
-  ctx.fillStyle = '#e2e8f0';
-  drawRoundedRectPath(ctx, barX, barY, barW, 5, 2.5);
-  ctx.fill();
 
-  ctx.fillStyle = tierColor;
-  drawRoundedRectPath(ctx, barX, barY, Math.max(4, barW * frac), 5, 2.5);
-  ctx.fill();
+  if (isComboActive) {
+    const tierColor = getComboBarTierColor(combo);
+    const frac = clamp(comboTimerSec / JAM_OUT_CONFIG.TIMING.comboWindowSec, 0, 1);
+
+    ctx.fillStyle = JAM_OUT_CONFIG.PALETTE.ink;
+    ctx.font = '900 12px "Archivo Black", "Space Grotesk", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`COMBO x${combo}`, -100, -3);
+
+    const badge = combo >= 8 ? 'FEVER!' : combo >= 5 ? 'MAX x5' : 'CHAIN';
+    ctx.font = '900 10px "Space Grotesk", system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = tierColor === JAM_OUT_CONFIG.PALETTE.yellow ? '#b45309' : tierColor;
+    ctx.fillText(badge, 100, -3);
+
+    ctx.fillStyle = '#e2e8f0';
+    drawRoundedRectPath(ctx, barX, barY, barW, 5, 2.5);
+    ctx.fill();
+
+    ctx.fillStyle = tierColor;
+    drawRoundedRectPath(ctx, barX, barY, Math.max(4, barW * frac), 5, 2.5);
+    ctx.fill();
+  } else {
+    const cleared = Math.max(0, totalPieces - piecesLeft);
+    const frac = clamp(cleared / Math.max(1, totalPieces), 0, 1);
+    const isFinalStretch = piecesLeft > 0 && piecesLeft <= 3;
+
+    ctx.fillStyle = JAM_OUT_CONFIG.PALETTE.ink;
+    ctx.font = '900 11px "Space Grotesk", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`CLEAR ${cleared} / ${totalPieces}`, -100, -3);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle =
+      piecesLeft === 0
+        ? JAM_OUT_CONFIG.PALETTE.teal
+        : isFinalStretch
+          ? JAM_OUT_CONFIG.PALETTE.coral
+          : 'rgba(17,17,17,0.6)';
+    ctx.fillText(
+      piecesLeft === 0 ? 'DONE!' : isFinalStretch ? `FINAL ${piecesLeft}!` : `${Math.round(frac * 100)}%`,
+      100,
+      -3
+    );
+
+    ctx.fillStyle = '#e2e8f0';
+    drawRoundedRectPath(ctx, barX, barY, barW, 5, 2.5);
+    ctx.fill();
+
+    if (frac > 0) {
+      ctx.fillStyle =
+        piecesLeft === 0
+          ? JAM_OUT_CONFIG.PALETTE.yellow
+          : isFinalStretch
+            ? JAM_OUT_CONFIG.PALETTE.coral
+            : JAM_OUT_CONFIG.PALETTE.teal;
+      drawRoundedRectPath(ctx, barX, barY, Math.max(5, barW * frac), 5, 2.5);
+      ctx.fill();
+    }
+
+    // 25% / 50% / 75% tick marks
+    ctx.fillStyle = 'rgba(17,17,17,0.35)';
+    for (const q of [0.25, 0.5, 0.75]) {
+      ctx.fillRect(barX + barW * q - 0.5, barY, 1.2, 5);
+    }
+  }
+
   ctx.strokeStyle = JAM_OUT_CONFIG.PALETTE.ink;
   ctx.lineWidth = 1.2;
   drawRoundedRectPath(ctx, barX, barY, barW, 5, 2.5);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawSpeedLinesForSlide(
+  ctx: CanvasRenderingContext2D,
+  sl: SlidingPieceAnim,
+  layout: BoardLayoutMetrics,
+  offsetPx: number,
+  s: number
+): void {
+  if (s <= 0.04) return;
+  const span = getPieceSpanRect(sl.piece, layout);
+  const cx = span.x + span.w * 0.5 + DX[sl.piece.dir] * offsetPx;
+  const cy = span.y + span.h * 0.5 + DY[sl.piece.dir] * offsetPx;
+  const tailLen = (14 + 22 * s) * (1 - s * 0.4);
+  const dirX = DX[sl.piece.dir];
+  const dirY = DY[sl.piece.dir];
+  const perpX = -dirY;
+  const perpY = dirX;
+  const halfAlong = (dirX !== 0 ? span.w : span.h) * 0.5;
+  const halfAcross = (dirX !== 0 ? span.h : span.w) * 0.34;
+
+  ctx.save();
+  ctx.globalAlpha = 0.75 * (1 - s * 0.5);
+  ctx.strokeStyle = JAM_OUT_CONFIG.PALETTE.ink;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (const lane of [-1, 0, 1]) {
+    const sx = cx - dirX * (halfAlong + 4) + perpX * (lane * halfAcross);
+    const sy = cy - dirY * (halfAlong + 4) + perpY * (lane * halfAcross);
+    const mult = lane === 0 ? 1.15 : 0.78;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx - dirX * tailLen * mult, sy - dirY * tailLen * mult);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawBlockerClash(ctx: CanvasRenderingContext2D, blocker: BlockerHighlight | null): void {
+  if (!blocker || blocker.timer <= 0) return;
+  const prog = clamp(blocker.timer / JAM_OUT_CONFIG.TIMING.blockerFlashDurationSec, 0, 1);
+
+  ctx.save();
+  ctx.globalAlpha = prog;
+
+  // Dashed clash line from tapped piece to blocker cell
+  ctx.strokeStyle = JAM_OUT_CONFIG.PALETTE.coral;
+  ctx.lineWidth = 3.2;
+  ctx.setLineDash([6, 4]);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(blocker.fromX, blocker.fromY);
+  ctx.lineTo(blocker.toX, blocker.toY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Chunky X impact marker on the blocking cell
+  const sz = 7 + (1 - prog) * 4;
+  ctx.translate(blocker.toX, blocker.toY);
+  ctx.fillStyle = JAM_OUT_CONFIG.PALETTE.yellow;
+  ctx.strokeStyle = JAM_OUT_CONFIG.PALETTE.ink;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, sz + 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = JAM_OUT_CONFIG.PALETTE.ink;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-sz * 0.55, -sz * 0.55);
+  ctx.lineTo(sz * 0.55, sz * 0.55);
+  ctx.moveTo(sz * 0.55, -sz * 0.55);
+  ctx.lineTo(-sz * 0.55, sz * 0.55);
   ctx.stroke();
 
   ctx.restore();
@@ -411,17 +563,24 @@ function drawComicWordsAndTags(
   }
 
   for (const tag of state.floatingTags) {
-    const t = clamp(1 - tag.life / tag.maxLife, 0, 1);
+    const progress = clamp(tag.life / tag.maxLife, 0, 1);
+    const alpha = progress > 0.68 ? clamp(1 - (progress - 0.68) / 0.32, 0, 1) : 1;
+    const pop = state.reducedMotion ? 1 : easeOutBack(Math.min(1, progress * 4.5));
+    const scale = (tag.scale ?? 1) * pop;
+    const tx = clamp(tag.x, 42, 318);
     ctx.save();
-    ctx.globalAlpha = t;
+    ctx.globalAlpha = alpha;
+    ctx.translate(tx, tag.y);
+    ctx.scale(scale, scale);
     ctx.font = '900 16px "Archivo Black", "Space Grotesk", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = JAM_OUT_CONFIG.PALETTE.ink;
     ctx.lineWidth = 4;
-    ctx.strokeText(tag.text, tag.x, tag.y);
+    ctx.lineJoin = 'round';
+    ctx.strokeText(tag.text, 0, 0);
     ctx.fillStyle = tag.color;
-    ctx.fillText(tag.text, tag.x, tag.y);
+    ctx.fillText(tag.text, 0, 0);
     ctx.restore();
   }
 }
@@ -446,7 +605,7 @@ export function renderJamOutScene(
     ctx.restore();
   }
 
-  // Board shake offset during bump
+  // Board shake offset during bump + subtle celebratory bounce on clear
   let shakeX = 0;
   let shakeY = 0;
   if (state.boardShakeTimer > 0 && !state.reducedMotion) {
@@ -455,8 +614,19 @@ export function renderJamOutScene(
     shakeY = Math.cos(state.timeSec * 52) * (amp * 0.7);
   }
 
+  let boardScale = 1;
+  if (state.boardBounceTimer > 0 && !state.reducedMotion) {
+    const bProg = 1 - state.boardBounceTimer / JAM_OUT_CONFIG.TIMING.boardBounceDurationSec;
+    boardScale = 1 + 0.032 * Math.sin(bProg * Math.PI);
+  }
+
+  const boardCx = ox + boardWidth * 0.5;
+  const boardCy = oy + boardHeight * 0.5;
+
   ctx.save();
-  ctx.translate(shakeX, shakeY);
+  ctx.translate(boardCx + shakeX, boardCy + shakeY);
+  ctx.scale(boardScale, boardScale);
+  ctx.translate(-boardCx, -boardCy);
 
   // White Board Panel + 5px Hard Offset Shadow + 3px Ink Border
   const boardPad = 6;
@@ -512,7 +682,7 @@ export function renderJamOutScene(
       whiteFlash = bell * 0.68;
     }
 
-    // Bump shake along axis (0.28s) + red flash overlay
+    // Bump shake along axis (0.28s) + red flash overlay (including blocker flash!)
     let bumpOffsetX = 0;
     let bumpOffsetY = 0;
     let redFlash = 0;
@@ -524,6 +694,9 @@ export function renderJamOutScene(
         bumpOffsetX = DX[p.dir] * osc;
         bumpOffsetY = DY[p.dir] * osc;
       }
+    } else if (state.blockerHighlight && state.blockerHighlight.pieceId === p.id && state.blockerHighlight.timer > 0) {
+      const blProg = state.blockerHighlight.timer / JAM_OUT_CONFIG.TIMING.blockerFlashDurationSec;
+      redFlash = blProg * 0.55;
     }
 
     drawStickerPiece(ctx, p, state.layout, {
@@ -533,11 +706,12 @@ export function renderJamOutScene(
       redFlash,
       whiteFlash,
       isHinted: state.hintPieceId === p.id,
+      isHovered: state.hoveredPieceId === p.id && p.bump <= 0 && !state.reducedMotion,
       timeSec: state.timeSec,
     });
   }
 
-  // Draw Exiting Sliding Pieces (Pull-back anticipation, Stretch & Squash, 50% end fade)
+  // Draw Exiting Sliding Pieces (Pull-back anticipation, Speed lines, Stretch & Squash, 50% end fade)
   for (const sl of state.sliding) {
     const pullSec = JAM_OUT_CONFIG.TIMING.pullDurationSec;
     const pullDist = JAM_OUT_CONFIG.TIMING.pullDistanceRatio * cell;
@@ -558,6 +732,10 @@ export function renderJamOutScene(
     const scaleY = horiz ? squash : stretch;
     const alpha = 1 - 0.5 * s;
 
+    if (!state.reducedMotion && sl.t > pullSec) {
+      drawSpeedLinesForSlide(ctx, sl, state.layout, offset, s);
+    }
+
     drawStickerPiece(ctx, sl.piece, state.layout, {
       scaleX,
       scaleY,
@@ -567,10 +745,14 @@ export function renderJamOutScene(
     });
   }
 
+  if (!state.reducedMotion) {
+    drawBlockerClash(ctx, state.blockerHighlight);
+  }
+
   ctx.restore(); // end board shake transform
 
-  // Combo Bar inside top 44px reserve
-  drawComboHeaderBar(ctx, state);
+  // Progress / Combo Bar inside top 44px reserve
+  drawTopStatusBar(ctx, state);
 
   // Particles & Comic Words
   drawParticles(ctx, state);

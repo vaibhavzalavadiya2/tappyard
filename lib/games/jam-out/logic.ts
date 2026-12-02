@@ -1,10 +1,11 @@
 // Jam Out — Pure Rules, Hit-Testing, Combo, Scoring, Stars, Share Card & Storage Logic
 
 import { JAM_OUT_CONFIG } from './config';
-import { buildOcc, isFree } from './generator';
+import { buildOcc, exitCells, isFree } from './generator';
 import type {
   BoardLayoutMetrics,
   ComboState,
+  GridCell,
   JamOutPiece,
   JamOutStorageV1,
 } from './types';
@@ -230,6 +231,44 @@ export function getFreePieceIds(pieces: JamOutPiece[], C: number, R: number): Se
   return freeSet;
 }
 
+export interface BlockingHit {
+  blockerId: number;
+  cell: GridCell;
+}
+
+/**
+ * Returns the first blocking piece + cell along a blocked piece's exit ray, or null if free.
+ */
+export function findFirstBlockingHit(
+  piece: JamOutPiece,
+  occ: number[],
+  C: number,
+  R: number
+): BlockingHit | null {
+  const ex = exitCells(piece, C, R);
+  for (let i = 0; i < ex.length; i++) {
+    const id = occ[ex[i].y * C + ex[i].x];
+    if (id !== -1) {
+      return { blockerId: id, cell: ex[i] };
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns a 7-day calendar window ending at `todayDate` (oldest -> newest).
+ */
+export function getRecentWeekDates(todayDate: string): string[] {
+  const out: string[] = [];
+  let cursor = todayDate;
+  for (let i = 0; i < 7; i++) {
+    if (!cursor) break;
+    out.unshift(cursor);
+    cursor = getPreviousDateStr(cursor);
+  }
+  return out;
+}
+
 export function createDefaultJamOutStorage(): JamOutStorageV1 {
   return {
     dailyDate: null,
@@ -239,8 +278,18 @@ export function createDefaultJamOutStorage(): JamOutStorageV1 {
     lastPlayed: null,
     dailyClearedToday: false,
     dailyBestStars: 0,
+    dailyThreeStarDate: null,
+    totalBoardsCleared: 0,
+    totalPiecesCleared: 0,
+    bestCombo: 0,
+    perfectDailies: 0,
+    recentDates: [],
     soundEnabled: true,
   };
+}
+
+function readSafeNonNegInt(val: unknown): number {
+  return typeof val === 'number' && Number.isFinite(val) ? Math.max(0, Math.floor(val)) : 0;
 }
 
 export function loadJamOutStorage(): JamOutStorageV1 {
@@ -256,18 +305,20 @@ export function loadJamOutStorage(): JamOutStorageV1 {
         typeof parsed.dailyBest === 'number' && Number.isFinite(parsed.dailyBest)
           ? parsed.dailyBest
           : null,
-      bestQuick:
-        typeof parsed.bestQuick === 'number' && Number.isFinite(parsed.bestQuick)
-          ? Math.max(0, Math.floor(parsed.bestQuick))
-          : 0,
-      streak:
-        typeof parsed.streak === 'number' && Number.isFinite(parsed.streak)
-          ? Math.max(0, Math.floor(parsed.streak))
-          : 0,
+      bestQuick: readSafeNonNegInt(parsed.bestQuick),
+      streak: readSafeNonNegInt(parsed.streak),
       lastPlayed: typeof parsed.lastPlayed === 'string' ? parsed.lastPlayed : null,
       dailyClearedToday: Boolean(parsed.dailyClearedToday),
-      dailyBestStars:
-        typeof parsed.dailyBestStars === 'number' ? parsed.dailyBestStars : 0,
+      dailyBestStars: readSafeNonNegInt(parsed.dailyBestStars),
+      dailyThreeStarDate:
+        typeof parsed.dailyThreeStarDate === 'string' ? parsed.dailyThreeStarDate : null,
+      totalBoardsCleared: readSafeNonNegInt(parsed.totalBoardsCleared),
+      totalPiecesCleared: readSafeNonNegInt(parsed.totalPiecesCleared),
+      bestCombo: readSafeNonNegInt(parsed.bestCombo),
+      perfectDailies: readSafeNonNegInt(parsed.perfectDailies),
+      recentDates: Array.isArray(parsed.recentDates)
+        ? parsed.recentDates.filter((d): d is string => typeof d === 'string').slice(-14)
+        : [],
       soundEnabled: parsed.soundEnabled !== false,
     };
   } catch {

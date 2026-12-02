@@ -8,6 +8,7 @@ import {
   Check,
   Copy,
   Flame,
+  Gem,
   Heart,
   Home,
   Lightbulb,
@@ -47,10 +48,11 @@ import {
   computeQuickLevelBonus,
   computeQuickStars,
   createDefaultJamOutStorage,
+  findFirstBlockingHit,
   findFirstFreePiece,
   formatDailyTime,
   getComboMilestoneWord,
-  getFreePieceIds,
+  getRecentWeekDates,
   hitTestPiece,
   loadJamOutStorage,
   resetComboState,
@@ -59,6 +61,7 @@ import {
 } from '@/lib/games/jam-out/logic';
 import {
   renderJamOutScene,
+  type BlockerHighlight,
   type JamOutVisualState,
 } from '@/lib/games/jam-out/renderer';
 import type {
@@ -95,18 +98,24 @@ interface EngineState {
   hearts: number;
   score: number;
   combo: number;
+  maxComboRun: number;
   comboTimerSec: number;
   comboPopTimer: number;
   tapLog: ('clear' | 'bump')[];
   unlockTimers: Map<number, number>;
   hintPieceId: number | null;
+  hoveredPieceId: number | null;
+  blockerHighlight: BlockerHighlight | null;
   boardShakeTimer: number;
+  boardBounceTimer: number;
   edgeFlashColor: string | null;
   edgeFlashAlpha: number;
   confettiTimer: number;
   confettiSpawnAccum: number;
   clearLockTimer: number;
   pendingOutcome: 'next_level' | 'daily_win' | 'quick_over' | null;
+  sessionDiamonds: number;
+  piecesClearedSinceSave: number;
   progressMilestonesHit: Set<number>;
   particles: JamOutVisualState['particles'];
   wordPops: JamOutVisualState['wordPops'];
@@ -123,8 +132,26 @@ interface ResultSummary {
   bumps: number;
   streak: number;
   isNewBest: boolean;
+  previousDailyBest: number | null;
+  diamondsEarned: number;
+  maxCombo: number;
+  lastBoardCleared: number;
+  lastBoardTotal: number;
   shareText: string;
   tapLog: ('clear' | 'bump')[];
+}
+
+function getWeekdayShortLabel(dateStr: string): string {
+  const parts = dateStr.split('-').map((n) => parseInt(n, 10));
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+  const day = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay();
+  return ['S', 'M', 'T', 'W', 'T', 'F', 'S'][day] ?? '';
+}
+
+function mergeRecentDate(existing: string[] | undefined, today: string): string[] {
+  const set = new Set(existing ?? []);
+  set.add(today);
+  return Array.from(set).sort().slice(-14);
 }
 
 function makeEmptyEngine(): EngineState {
@@ -149,18 +176,24 @@ function makeEmptyEngine(): EngineState {
     hearts: 3,
     score: 0,
     combo: 0,
+    maxComboRun: 0,
     comboTimerSec: 0,
     comboPopTimer: 0,
     tapLog: [],
     unlockTimers: new Map(),
     hintPieceId: null,
+    hoveredPieceId: null,
+    blockerHighlight: null,
     boardShakeTimer: 0,
+    boardBounceTimer: 0,
     edgeFlashColor: null,
     edgeFlashAlpha: 0,
     confettiTimer: 0,
     confettiSpawnAccum: 0,
     clearLockTimer: 0,
     pendingOutcome: null,
+    sessionDiamonds: 0,
+    piecesClearedSinceSave: 0,
     progressMilestonesHit: new Set(),
     particles: [],
     wordPops: [],
@@ -282,6 +315,8 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       cur.levelElapsedSec = 0;
       cur.hintsRemaining = JAM_OUT_CONFIG.GAMEPLAY.hintsPerRun;
       cur.hintPieceId = null;
+      cur.hoveredPieceId = null;
+      cur.blockerHighlight = null;
       cur.unlockTimers = new Map();
       cur.clearLockTimer = 0;
       cur.pendingOutcome = null;
@@ -289,6 +324,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       cur.wordPops = [];
       cur.floatingTags = [];
       cur.particles = [];
+      cur.boardBounceTimer = 0;
       cur.edgeFlashColor = null;
       cur.edgeFlashAlpha = 0;
       cur.confettiTimer = 0;
@@ -301,8 +337,11 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         cur.hearts = JAM_OUT_CONFIG.GAMEPLAY.quickStartingHearts;
         cur.score = 0;
         cur.combo = 0;
+        cur.maxComboRun = 0;
         cur.comboTimerSec = 0;
         cur.comboPopTimer = 0;
+        cur.sessionDiamonds = 0;
+        cur.piecesClearedSinceSave = 0;
         cur.tapLog = [];
       } else {
         cur.combo = 0;
@@ -345,19 +384,37 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
   const finalizeRunOutcome = useCallback(
     (outcome: 'next_level' | 'daily_win' | 'quick_over') => {
       const e = engRef.current;
+      const today = todayRef.current || getLocalDateString();
+      const curStore = storageRef.current;
+
+      const basePiecesCleared = e.piecesClearedSinceSave;
+      e.piecesClearedSinceSave = 0;
+      const baseBestCombo = Math.max(curStore.bestCombo ?? 0, e.maxComboRun);
 
       if (outcome === 'next_level') {
         const bonus = computeQuickLevelBonus(e.level);
         e.score += bonus;
-        addWalletDiamonds(JAM_OUT_CONFIG.DIAMONDS.quickLevelClear);
+        const isMilestone = e.level % JAM_OUT_CONFIG.DIAMONDS.quickMilestoneEveryLevels === 0;
+        const levelDiamonds =
+          JAM_OUT_CONFIG.DIAMONDS.quickLevelClear +
+          (isMilestone ? JAM_OUT_CONFIG.DIAMONDS.quickMilestoneBonus : 0);
+        e.sessionDiamonds += levelDiamonds;
+        addWalletDiamonds(levelDiamonds);
         notifyLocalDataChanged('wallet');
 
-        const curStore = storageRef.current;
+        const nextBest = Math.max(curStore.bestQuick, e.score);
+        const nextStore: JamOutStorageV1 = {
+          ...curStore,
+          bestQuick: nextBest,
+          bestCombo: baseBestCombo,
+          totalBoardsCleared: (curStore.totalBoardsCleared ?? 0) + 1,
+          totalPiecesCleared: (curStore.totalPiecesCleared ?? 0) + basePiecesCleared,
+          recentDates: mergeRecentDate(curStore.recentDates, today),
+        };
+        setStorage(nextStore);
+        storageRef.current = nextStore;
+        saveJamOutStorage(nextStore);
         if (e.score > curStore.bestQuick) {
-          const nextStore: JamOutStorageV1 = { ...curStore, bestQuick: e.score };
-          setStorage(nextStore);
-          storageRef.current = nextStore;
-          saveJamOutStorage(nextStore);
           setGameBestScore(JAM_OUT_CONFIG.SLUG, e.score);
           notifyLocalDataChanged('score');
         }
@@ -368,32 +425,48 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       }
 
       if (outcome === 'daily_win') {
-        const today = todayRef.current || getLocalDateString();
         const totalSec = computeDailyTotalSeconds(e.elapsedSec, e.bumps, e.hintsUsed);
         const stars = computeDailyStars(e.bumps);
-        const curStore = storageRef.current;
         const isFirstToday = curStore.dailyDate !== today || !curStore.dailyClearedToday;
+        const prevThreeStarBonus = curStore.dailyThreeStarDate === today;
+        const earnedThreeStarBonus = stars === 3 && !prevThreeStarBonus;
         const nextStreak = computeNextStreak(curStore.streak, curStore.lastPlayed, today);
         const prevBestToday = curStore.dailyDate === today ? curStore.dailyBest : null;
         const isNewBest = prevBestToday === null || totalSec < prevBestToday;
         const nextDailyBest = isNewBest ? totalSec : prevBestToday;
+
+        let diamondsEarned = 0;
+        if (isFirstToday) diamondsEarned += JAM_OUT_CONFIG.DIAMONDS.dailyFirstClear;
+        if (earnedThreeStarBonus) diamondsEarned += JAM_OUT_CONFIG.DIAMONDS.dailyThreeStarBonus;
 
         const nextStore: JamOutStorageV1 = {
           ...curStore,
           dailyDate: today,
           dailyBest: nextDailyBest,
           dailyClearedToday: true,
-          dailyBestStars: Math.max(curStore.dailyBestStars ?? 0, stars),
+          dailyBestStars:
+            curStore.dailyDate === today
+              ? Math.max(curStore.dailyBestStars ?? 0, stars)
+              : stars,
+          dailyThreeStarDate:
+            stars === 3 ? today : (curStore.dailyThreeStarDate ?? null),
           streak: nextStreak,
           lastPlayed: today,
+          bestCombo: baseBestCombo,
+          totalBoardsCleared: (curStore.totalBoardsCleared ?? 0) + 1,
+          totalPiecesCleared: (curStore.totalPiecesCleared ?? 0) + basePiecesCleared,
+          perfectDailies:
+            (curStore.perfectDailies ?? 0) + (e.bumps === 0 ? 1 : 0),
+          recentDates: mergeRecentDate(curStore.recentDates, today),
         };
         setStorage(nextStore);
         storageRef.current = nextStore;
         saveJamOutStorage(nextStore);
 
-        if (isFirstToday) {
-          addWalletDiamonds(JAM_OUT_CONFIG.DIAMONDS.dailyFirstClear);
+        if (diamondsEarned > 0) {
+          addWalletDiamonds(diamondsEarned);
           notifyLocalDataChanged('wallet');
+          jamOutAudio.playDiamondChime();
         }
         notifyLocalDataChanged('progress');
 
@@ -416,6 +489,11 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
           bumps: e.bumps,
           streak: nextStreak,
           isNewBest,
+          previousDailyBest: prevBestToday,
+          diamondsEarned,
+          maxCombo: e.maxComboRun,
+          lastBoardCleared: e.totalPieces,
+          lastBoardTotal: e.totalPieces,
           shareText,
           tapLog: [...e.tapLog],
         });
@@ -425,7 +503,6 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       }
 
       // Quick Play Game Over (0 hearts)
-      const curStore = storageRef.current;
       const isNewBest = e.score > curStore.bestQuick;
       const bestScore = isNewBest ? e.score : curStore.bestQuick;
       const stars = computeQuickStars(e.level);
@@ -433,6 +510,9 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       const nextStore: JamOutStorageV1 = {
         ...curStore,
         bestQuick: bestScore,
+        bestCombo: baseBestCombo,
+        totalPiecesCleared: (curStore.totalPiecesCleared ?? 0) + basePiecesCleared,
+        recentDates: mergeRecentDate(curStore.recentDates, today),
       };
       setStorage(nextStore);
       storageRef.current = nextStore;
@@ -451,6 +531,11 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         bumps: e.bumps,
         streak: curStore.streak,
         isNewBest,
+        previousDailyBest: null,
+        diamondsEarned: e.sessionDiamonds,
+        maxCombo: e.maxComboRun,
+        lastBoardCleared: Math.max(0, e.totalPieces - e.piecesLeft),
+        lastBoardTotal: e.totalPieces,
         shareText: '',
         tapLog: [...e.tapLog],
       });
@@ -518,7 +603,12 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
     jamOutAudio.setMuted(nextMuted);
   }, [muted]);
 
-  // Auto-pause when tab hides + Keyboard controls (P/Esc pause, H hint, M mute)
+  const restartActiveMode = useCallback(() => {
+    if (engRef.current.mode === 'daily') startDailyPuzzle();
+    else startQuickPlay();
+  }, [startDailyPuzzle, startQuickPlay]);
+
+  // Auto-pause when tab hides + Keyboard controls (P/Esc pause, H hint, M mute, R instant restart)
   useEffect(() => {
     const onVis = () => {
       if (document.hidden && screenRef.current === 'playing' && engRef.current.clearLockTimer <= 0) {
@@ -527,6 +617,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       }
     };
     const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       const k = ev.key.toLowerCase();
       if (k === 'm') {
         ev.preventDefault();
@@ -534,6 +625,12 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       } else if (k === 'h' && screenRef.current === 'playing') {
         ev.preventDefault();
         handleTriggerHint();
+      } else if (
+        k === 'r' &&
+        (screenRef.current === 'playing' || screenRef.current === 'paused' || screenRef.current === 'result')
+      ) {
+        ev.preventDefault();
+        restartActiveMode();
       } else if (k === 'p' || k === 'escape') {
         if (screenRef.current === 'playing') {
           ev.preventDefault();
@@ -552,7 +649,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [handleToggleMute, handleTriggerHint]);
+  }, [handleToggleMute, handleTriggerHint, restartActiveMode]);
 
   const spawnConfettiBurst = (x: number, y: number, count: number, biasVx = 0, biasVy = 0) => {
     if (reducedMotionRef.current) return;
@@ -578,33 +675,57 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
     }
   };
 
+  const eventToLogicalCoords = (ev: React.PointerEvent<HTMLCanvasElement>): { lx: number; ly: number } | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return {
+      lx: ((ev.clientX - rect.left) / rect.width) * JAM_OUT_CONFIG.CANVAS.logicalWidth,
+      ly: ((ev.clientY - rect.top) / rect.height) * JAM_OUT_CONFIG.CANVAS.logicalHeight,
+    };
+  };
+
+  const handleCanvasHover = useCallback((ev: React.PointerEvent<HTMLCanvasElement>) => {
+    if (screenRef.current !== 'playing') return;
+    const e = engRef.current;
+    if (e.clearLockTimer > 0) {
+      e.hoveredPieceId = null;
+      return;
+    }
+    const pt = eventToLogicalCoords(ev);
+    if (!pt) return;
+    const hovered = hitTestPiece(e.pieces, e.layout, pt.lx, pt.ly);
+    e.hoveredPieceId = hovered ? hovered.id : null;
+  }, []);
+
+  const handleCanvasLeave = useCallback(() => {
+    engRef.current.hoveredPieceId = null;
+  }, []);
+
   const handleCanvasTap = useCallback(
     (ev: React.PointerEvent<HTMLCanvasElement>) => {
       if (screenRef.current !== 'playing') return;
       const e = engRef.current;
       if (e.clearLockTimer > 0) return;
 
-      const canvas = canvasRef.current;
-      if (!canvas) return;
+      const pt = eventToLogicalCoords(ev);
+      if (!pt) return;
 
       jamOutAudio.unlock();
       ev.preventDefault();
 
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const lx = ((ev.clientX - rect.left) / rect.width) * JAM_OUT_CONFIG.CANVAS.logicalWidth;
-      const ly = ((ev.clientY - rect.top) / rect.height) * JAM_OUT_CONFIG.CANVAS.logicalHeight;
-
-      const piece = hitTestPiece(e.pieces, e.layout, lx, ly);
+      const piece = hitTestPiece(e.pieces, e.layout, pt.lx, pt.ly);
       if (!piece) return;
 
       const occ = buildOcc(e.pieces, e.cols, e.rows);
       const freeNow = isFree(piece, occ, e.cols, e.rows);
 
       if (freeNow) {
-        const preFreeIds = getFreePieceIds(e.pieces, e.cols, e.rows);
         piece.alive = false;
+        e.hoveredPieceId = null;
         e.piecesLeft = Math.max(0, e.piecesLeft - 1);
+        e.piecesClearedSinceSave += 1;
         e.taps += 1;
         e.tapLog.push('clear');
         if (e.hintPieceId === piece.id) e.hintPieceId = null;
@@ -615,6 +736,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         });
         e.combo = nextCombo.combo;
         e.comboTimerSec = nextCombo.timerSec;
+        if (e.combo > e.maxComboRun) e.maxComboRun = e.combo;
         if (e.combo >= 2) e.comboPopTimer = 0.25;
 
         const exitList = exitCells(piece, e.cols, e.rows);
@@ -630,13 +752,25 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
 
         // Board-edge exit confetti burst
         const head = piece.cells[piece.cells.length - 1];
+        const headX = e.layout.ox + (head.x + 0.5) * e.layout.cell;
+        const headY = e.layout.oy + (head.y + 0.5) * e.layout.cell;
         const edgeCell = exitList.length > 0 ? exitList[exitList.length - 1] : head;
         const exitEdgeX = e.layout.ox + (edgeCell.x + 0.5 + DX[piece.dir] * 0.5) * e.layout.cell;
         const exitEdgeY = e.layout.oy + (edgeCell.y + 0.5 + DY[piece.dir] * 0.5) * e.layout.cell;
         spawnConfettiBurst(exitEdgeX, exitEdgeY, 10, DX[piece.dir] * 80, DY[piece.dir] * 80);
 
         if (e.mode === 'quick') {
-          e.score += computeQuickClearPoints(e.combo);
+          const pts = computeQuickClearPoints(e.combo);
+          e.score += pts;
+          e.floatingTags.push({
+            text: e.combo >= 5 ? `+${pts}🔥` : `+${pts}`,
+            x: headX,
+            y: headY - 8,
+            color: pts >= 30 ? JAM_OUT_CONFIG.PALETTE.yellow : JAM_OUT_CONFIG.PALETTE.paper,
+            life: 0,
+            maxLife: 0.62,
+            scale: e.combo >= 5 ? 1.15 : 0.92,
+          });
         }
 
         jamOutAudio.playSlideClear(e.combo);
@@ -646,40 +780,6 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         } catch {
           // ignore
         }
-
-        // Newly unlocked piece detection (0.4s pulse + 5 sparkles + soft tick)
-        const postFreeIds = getFreePieceIds(e.pieces, e.cols, e.rows);
-        let anyUnlocked = false;
-        for (const id of postFreeIds) {
-          if (!preFreeIds.has(id)) {
-            anyUnlocked = true;
-            e.unlockTimers.set(id, JAM_OUT_CONFIG.TIMING.unlockPulseDurationSec);
-            const unlockedP = e.pieces[id];
-            if (unlockedP && !reducedMotionRef.current) {
-              const uh = unlockedP.cells[unlockedP.cells.length - 1];
-              const sx = e.layout.ox + (uh.x + 0.5) * e.layout.cell;
-              const sy = e.layout.oy + (uh.y + 0.5) * e.layout.cell;
-              for (let s = 0; s < 5; s++) {
-                const a = (s / 5) * Math.PI * 2;
-                e.particles.push({
-                  x: sx,
-                  y: sy,
-                  vx: Math.cos(a) * 55,
-                  vy: Math.sin(a) * 55,
-                  size: 6,
-                  color: '#ffffff',
-                  rot: 0,
-                  vrot: 6,
-                  life: 0,
-                  maxLife: 0.38,
-                  gravity: 0,
-                  shape: 'sparkle',
-                });
-              }
-            }
-          }
-        }
-        if (anyUnlocked) jamOutAudio.playUnlockTick();
 
         // Combo 3/5/8/12 Milestone Word vs Progress 25/50/75% Word
         let showedComboWord = false;
@@ -748,6 +848,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
               ? JAM_OUT_CONFIG.TIMING.lockAfterDailyClearSec
               : JAM_OUT_CONFIG.TIMING.lockAfterQuickClearSec;
           e.pendingOutcome = e.mode === 'daily' ? 'daily_win' : 'next_level';
+          e.boardBounceTimer = JAM_OUT_CONFIG.TIMING.boardBounceDurationSec;
           e.confettiTimer = 1.0;
           e.edgeFlashColor = JAM_OUT_CONFIG.PALETTE.yellow;
           e.edgeFlashAlpha = 1.0;
@@ -761,6 +862,23 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
             scale: 1.15,
             isStarburst: true,
           });
+          if (e.mode === 'quick') {
+            const lvlBonus = computeQuickLevelBonus(e.level);
+            const isMilestone = e.level % JAM_OUT_CONFIG.DIAMONDS.quickMilestoneEveryLevels === 0;
+            const lvlDiamonds =
+              JAM_OUT_CONFIG.DIAMONDS.quickLevelClear +
+              (isMilestone ? JAM_OUT_CONFIG.DIAMONDS.quickMilestoneBonus : 0);
+            e.floatingTags.push({
+              text: `+${lvlBonus} PTS · +${lvlDiamonds}💎`,
+              x: 180,
+              y: 252,
+              color: JAM_OUT_CONFIG.PALETTE.teal,
+              life: 0,
+              maxLife: 1.0,
+              scale: 1.08,
+            });
+            jamOutAudio.playDiamondChime();
+          }
           jamOutAudio.playClearFanfare();
         }
 
@@ -768,7 +886,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         return;
       }
 
-      // Blocked Piece -> BUMP!
+      // Blocked Piece -> BUMP + Blocker Clash Highlight!
       piece.bump = JAM_OUT_CONFIG.TIMING.bumpDurationSec;
       e.boardShakeTimer = JAM_OUT_CONFIG.TIMING.bumpDurationSec;
       e.taps += 1;
@@ -783,6 +901,41 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       const head = piece.cells[piece.cells.length - 1];
       const bx = e.layout.ox + (head.x + 0.5) * e.layout.cell;
       const by = e.layout.oy + (head.y + 0.5) * e.layout.cell;
+
+      const blockingHit = findFirstBlockingHit(piece, occ, e.cols, e.rows);
+      if (blockingHit) {
+        const tx = e.layout.ox + (blockingHit.cell.x + 0.5) * e.layout.cell;
+        const ty = e.layout.oy + (blockingHit.cell.y + 0.5) * e.layout.cell;
+        e.blockerHighlight = {
+          pieceId: blockingHit.blockerId,
+          fromX: bx,
+          fromY: by,
+          toX: tx,
+          toY: ty,
+          timer: JAM_OUT_CONFIG.TIMING.blockerFlashDurationSec,
+        };
+        if (!reducedMotionRef.current) {
+          for (let k = 0; k < 7; k++) {
+            const ang = (k / 7) * Math.PI * 2;
+            const spd = 55 + Math.random() * 75;
+            e.particles.push({
+              x: tx,
+              y: ty,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              size: 4.5 + Math.random() * 2.5,
+              color: k % 2 === 0 ? JAM_OUT_CONFIG.PALETTE.coral : JAM_OUT_CONFIG.PALETTE.yellow,
+              rot: Math.random() * Math.PI,
+              vrot: 9,
+              life: 0,
+              maxLife: 0.32,
+              gravity: 120,
+              shape: 'square',
+            });
+          }
+        }
+      }
+
       e.floatingTags.push({
         text: e.mode === 'daily' ? '+3s' : 'BLOCKED',
         x: bx,
@@ -830,6 +983,8 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       renderJamOutScene(ctx, {
         pieces: e.pieces,
+        totalPieces: e.totalPieces,
+        piecesLeft: e.piecesLeft,
         sliding: e.sliding,
         layout: e.layout,
         timeSec: e.timeSec,
@@ -839,7 +994,10 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         comboPopTimer: e.comboPopTimer,
         unlockTimers: e.unlockTimers,
         hintPieceId: e.hintPieceId,
+        hoveredPieceId: e.hoveredPieceId,
+        blockerHighlight: e.blockerHighlight,
         boardShakeTimer: e.boardShakeTimer,
+        boardBounceTimer: e.boardBounceTimer,
         edgeFlashColor: e.edgeFlashColor,
         edgeFlashAlpha: e.edgeFlashAlpha,
         particles: e.particles,
@@ -909,11 +1067,16 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         }
         if (e.comboPopTimer > 0) e.comboPopTimer = Math.max(0, e.comboPopTimer - dt);
 
-        // Piece bump shake timers
+        // Piece bump shake, blocker clash & board bounce timers
         for (const p of e.pieces) {
           if (p.bump > 0) p.bump = Math.max(0, p.bump - dt);
         }
         if (e.boardShakeTimer > 0) e.boardShakeTimer = Math.max(0, e.boardShakeTimer - dt);
+        if (e.boardBounceTimer > 0) e.boardBounceTimer = Math.max(0, e.boardBounceTimer - dt);
+        if (e.blockerHighlight) {
+          e.blockerHighlight.timer -= dt;
+          if (e.blockerHighlight.timer <= 0) e.blockerHighlight = null;
+        }
         if (e.edgeFlashAlpha > 0) e.edgeFlashAlpha = Math.max(0, e.edgeFlashAlpha - dt * 2.5);
 
         // Unlock pulse timers
@@ -1040,6 +1203,10 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
   }, [result]);
 
   const dailyDoneToday = storage.dailyDate === todayStr && Boolean(storage.dailyClearedToday);
+  const dailyStarsToday = dailyDoneToday ? Math.min(3, Math.max(1, storage.dailyBestStars ?? 1)) : 0;
+  const recentWeekDates = getRecentWeekDates(todayStr);
+  const playedDateSet = new Set(storage.recentDates ?? []);
+  if (dailyDoneToday) playedDateSet.add(todayStr);
 
   return (
     <div className={`bg-[#dfe7ff] text-[#111111] ${fontClassName}`}>
@@ -1110,56 +1277,105 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                   </p>
                 </div>
 
-                {/* Mini Neo-Brutalist Board Sticker Preview */}
-                <div className="jo-card mt-3 w-full max-w-[260px] p-3">
-                  <svg viewBox="0 0 220 92" className="w-full h-auto" aria-hidden="true">
+                {/* Mini Neo-Brutalist Animated Sticker Demo Preview */}
+                <div className="jo-card mt-2.5 w-full max-w-[260px] overflow-hidden p-2.5">
+                  <svg viewBox="0 0 220 92" className="w-full h-auto overflow-visible" aria-hidden="true">
                     {/* Yellow horizontal -> */}
-                    <rect x="13" y="13" width="96" height="30" rx="7" fill="#111111" />
-                    <rect x="10" y="10" width="96" height="30" rx="7" fill="#ffd23f" stroke="#111111" strokeWidth="3" />
-                    <rect x="15" y="14" width="84" height="4" rx="2" fill="rgba(255,255,255,0.45)" />
-                    <path d="M88 21 L98 25 L88 29 M80 25 H97" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <g className="jo-demo-r">
+                      <rect x="13" y="13" width="96" height="30" rx="7" fill="#111111" />
+                      <rect x="10" y="10" width="96" height="30" rx="7" fill="#ffd23f" stroke="#111111" strokeWidth="3" />
+                      <rect x="15" y="14" width="84" height="4" rx="2" fill="rgba(255,255,255,0.45)" />
+                      <path d="M88 21 L98 25 L88 29 M80 25 H97" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </g>
 
                     {/* Coral vertical down */}
-                    <rect x="123" y="13" width="32" height="68" rx="7" fill="#111111" />
-                    <rect x="120" y="10" width="32" height="68" rx="7" fill="#ff5a5f" stroke="#111111" strokeWidth="3" />
-                    <rect x="124" y="15" width="4" height="56" rx="2" fill="rgba(255,255,255,0.42)" />
-                    <path d="M132 62 L136 70 L140 62 M136 53 V69" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <g className="jo-demo-d">
+                      <rect x="123" y="13" width="32" height="68" rx="7" fill="#111111" />
+                      <rect x="120" y="10" width="32" height="68" rx="7" fill="#ff5a5f" stroke="#111111" strokeWidth="3" />
+                      <rect x="124" y="15" width="4" height="56" rx="2" fill="rgba(255,255,255,0.42)" />
+                      <path d="M132 62 L136 70 L140 62 M136 53 V69" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </g>
 
                     {/* Teal horizontal <- */}
-                    <rect x="17" y="53" width="88" height="28" rx="7" fill="#111111" />
-                    <rect x="14" y="50" width="88" height="28" rx="7" fill="#2ec4b6" stroke="#111111" strokeWidth="3" />
-                    <rect x="19" y="54" width="76" height="4" rx="2" fill="rgba(255,255,255,0.42)" />
-                    <path d="M32 60 L22 64 L32 68 M23 64 H40" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <g className="jo-demo-l">
+                      <rect x="17" y="53" width="88" height="28" rx="7" fill="#111111" />
+                      <rect x="14" y="50" width="88" height="28" rx="7" fill="#2ec4b6" stroke="#111111" strokeWidth="3" />
+                      <rect x="19" y="54" width="76" height="4" rx="2" fill="rgba(255,255,255,0.42)" />
+                      <path d="M32 60 L22 64 L32 68 M23 64 H40" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </g>
 
                     {/* Violet vertical up */}
-                    <rect x="171" y="17" width="32" height="64" rx="7" fill="#111111" />
-                    <rect x="168" y="14" width="32" height="64" rx="7" fill="#7b6cff" stroke="#111111" strokeWidth="3" />
-                    <rect x="172" y="19" width="4" height="52" rx="2" fill="rgba(255,255,255,0.42)" />
-                    <path d="M180 30 L184 22 L188 30 M184 23 V39" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <g className="jo-demo-u">
+                      <rect x="171" y="17" width="32" height="64" rx="7" fill="#111111" />
+                      <rect x="168" y="14" width="32" height="64" rx="7" fill="#7b6cff" stroke="#111111" strokeWidth="3" />
+                      <rect x="172" y="19" width="4" height="52" rx="2" fill="rgba(255,255,255,0.42)" />
+                      <path d="M180 30 L184 22 L188 30 M184 23 V39" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </g>
                   </svg>
+                </div>
+
+                {/* Compact 7-Day Activity Stamp Strip */}
+                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#111111] bg-white px-2.5 py-1 shadow-[2px_2px_0_#111111]">
+                  {recentWeekDates.map((d) => {
+                    const played = playedDateSet.has(d);
+                    const isToday = d === todayStr;
+                    return (
+                      <div key={d} className="flex flex-col items-center gap-0.5">
+                        <span
+                          className={`flex h-5 w-5 items-center justify-center rounded-md border-[1.8px] border-[#111111] text-[9px] font-black ${
+                            played
+                              ? 'bg-[#ffd23f] text-[#111111]'
+                              : isToday
+                                ? 'bg-[#dfe7ff] text-[#111111]'
+                                : 'bg-slate-100 text-[#111111]/45'
+                          }`}
+                        >
+                          {played ? '✓' : getWeekdayShortLabel(d)}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Mode Selection CTA Stack */}
-              <div className="flex w-full flex-col gap-3 pb-1">
+              <div className="flex w-full flex-col gap-2.5 pb-1">
                 <button
                   type="button"
                   data-testid="jo-start-daily"
                   onClick={startDailyPuzzle}
-                  className="jo-btn jo-btn-yellow flex w-full items-center justify-between px-4 py-3.5 text-left"
+                  className="jo-btn jo-btn-yellow flex w-full items-center justify-between px-4 py-3 text-left"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl border-[2.5px] border-[#111111] bg-white">
                       <Calendar className="h-5 w-5 text-[#111111]" />
                     </div>
                     <div>
-                      <div className="jo-font-display text-lg uppercase leading-none">
-                        Daily Puzzle
+                      <div className="flex items-center gap-2">
+                        <span className="jo-font-display text-lg uppercase leading-none">
+                          Daily Puzzle
+                        </span>
+                        {dailyDoneToday && (
+                          <span className="inline-flex items-center gap-0.5 rounded-md border-[1.8px] border-[#111111] bg-white px-1.5 py-0.5 text-[10px] font-black leading-none">
+                            {[1, 2, 3].map((st) => (
+                              <Star
+                                key={st}
+                                className={`h-2.5 w-2.5 ${
+                                  st <= dailyStarsToday
+                                    ? 'fill-[#ffd23f] text-[#111111]'
+                                    : 'fill-slate-200 text-[#111111]/30'
+                                }`}
+                              />
+                            ))}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-1 text-xs font-bold text-[#111111]/85">
                         {dailyDoneToday && storage.dailyBest !== null
-                          ? `Cleared (${formatDailyTime(storage.dailyBest)}) · Replay`
-                          : '9x12 Shared Board · +3s Bump Penalty'}
+                          ? `Best ${formatDailyTime(storage.dailyBest)} · ${
+                              dailyStarsToday < 3 ? 'Replay for ★★★ (+4 💎)' : 'Beat PB'
+                            }`
+                          : '9x12 · +6 💎 (+4 💎 for ★★★)'}
                       </div>
                     </div>
                   </div>
@@ -1288,17 +1504,29 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                   data-testid="jo-board-canvas"
                   aria-label="Jam Out interactive puzzle board"
                   onPointerDown={handleCanvasTap}
+                  onPointerMove={handleCanvasHover}
+                  onPointerLeave={handleCanvasLeave}
                   className="block touch-none select-none cursor-pointer"
                 />
               </div>
 
-              {/* Compact Bottom Mode & Sound Bar */}
+              {/* Compact Bottom Mode, Quick Restart & Sound Bar */}
               <div className="flex items-center justify-between text-[11px] font-bold text-[#111111]/80 px-0.5">
                 <span>
                   {hud.mode === 'daily' ? `Daily · ${todayStr}` : `Endless Level ${hud.level}`}
                 </span>
-                <div className="flex items-center gap-2">
-                  <span>H Hint · P Pause</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="hidden sm:inline">H Hint · R Reset · P Pause</span>
+                  <button
+                    type="button"
+                    onClick={restartActiveMode}
+                    aria-label="Quick Restart board"
+                    title="Restart (R)"
+                    className="inline-flex items-center gap-1 rounded-lg border-2 border-[#111111] bg-white px-2 py-0.5 text-[10px] font-black shadow-[2px_2px_0_#111111]"
+                  >
+                    <RotateCcw className="h-3 w-3 text-[#111111]" />
+                    <span>R</span>
+                  </button>
                   <button
                     type="button"
                     onClick={handleToggleMute}
@@ -1316,8 +1544,9 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
               </div>
             </div>
           )}
+        </div>
 
-          {/* ================= HOW TO PLAY MODAL ================= */}
+        {/* ================= HOW TO PLAY MODAL ================= */}
           {screen === 'howto' && (
             <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#dfe7ff]/95 p-4">
               <div className="jo-card flex w-full max-w-[390px] flex-col gap-3 p-4">
@@ -1393,6 +1622,27 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                     <div className="text-[10px] font-black uppercase text-[#111111]/65">Streak</div>
                     <div className="jo-font-display mt-1 text-base">🔥 {storage.streak}</div>
                   </div>
+                  <div className="jo-hud-tile p-2.5">
+                    <div className="text-[10px] font-black uppercase text-[#111111]/65">Best Combo</div>
+                    <div className="jo-font-display mt-1 text-base">
+                      {(storage.bestCombo ?? 0) > 0 ? `x${storage.bestCombo}` : '--'}
+                    </div>
+                  </div>
+                  <div className="jo-hud-tile p-2.5">
+                    <div className="text-[10px] font-black uppercase text-[#111111]/65">Boards</div>
+                    <div className="jo-font-display mt-1 text-base">
+                      {(storage.totalBoardsCleared ?? 0).toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="jo-hud-tile p-2.5">
+                    <div className="text-[10px] font-black uppercase text-[#111111]/65">0-Bump</div>
+                    <div className="jo-font-display mt-1 text-base">
+                      {(storage.perfectDailies ?? 0).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-xl border-2 border-[#111111] bg-[#dfe7ff] px-3 py-1.5 text-center text-xs font-black text-[#111111]/85">
+                  Total Pieces Jammed: {(storage.totalPiecesCleared ?? 0).toLocaleString()}
                 </div>
               </div>
             </div>
@@ -1400,7 +1650,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
 
           {/* ================= PAUSED OVERLAY ================= */}
           {screen === 'paused' && (
-            <div className="fixed sm:absolute inset-0 z-40 flex items-center justify-center bg-[#111111]/45 p-4">
+            <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#111111]/45 p-4">
               <div className="jo-card flex w-full max-w-[320px] flex-col gap-2.5 p-5 text-center">
                 <h2 className="jo-font-display text-2xl uppercase">Paused</h2>
                 <button
@@ -1441,14 +1691,21 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
           {screen === 'result' && result && (
             <div
               data-testid="jo-result-overlay"
-              className="fixed sm:absolute inset-0 z-40 flex items-center justify-center bg-[#111111]/45 p-4 overflow-y-auto"
+              className="absolute inset-0 z-40 flex items-center justify-center bg-[#111111]/45 p-4 overflow-y-auto"
             >
               <div className="jo-card flex w-full max-w-[370px] flex-col items-center gap-3 p-5 text-center">
-                {result.isNewBest && (
-                  <span className="rounded-lg border-2 border-[#111111] bg-[#ff5a5f] px-3 py-0.5 text-xs font-black uppercase text-white">
-                    NEW BEST!
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {result.isNewBest && (
+                    <span className="rounded-lg border-2 border-[#111111] bg-[#ff5a5f] px-3 py-0.5 text-xs font-black uppercase text-white">
+                      NEW BEST!
+                    </span>
+                  )}
+                  {result.diamondsEarned > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#111111] bg-[#2ec4b6] px-2.5 py-0.5 text-xs font-black uppercase text-[#111111]">
+                      <Gem className="h-3 w-3" /> +{result.diamondsEarned} 💎
+                    </span>
+                  )}
+                </div>
 
                 <h2 className="jo-font-display text-2xl uppercase">
                   {result.mode === 'daily' ? 'Daily Complete!' : 'Run Over!'}
@@ -1467,6 +1724,24 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                       }`}
                     />
                   ))}
+                </div>
+
+                {/* Next-Star / Near-Miss Replay Hook */}
+                <div className="w-full rounded-xl border-2 border-[#111111] bg-[#ffd23f]/35 px-3 py-1.5 text-xs font-black text-[#111111]">
+                  {result.mode === 'daily'
+                    ? result.stars < 3
+                      ? `${result.bumps - 1} fewer bump${result.bumps - 1 === 1 ? '' : 's'} unlocks ★★★ (+4 💎)!`
+                      : result.previousDailyBest !== null && result.isNewBest
+                        ? `${(result.previousDailyBest - result.totalSeconds).toFixed(1)}s faster than your best!`
+                        : result.bumps === 0
+                          ? '0 Bumps — Flawless Daily Solve!'
+                          : `Max ★★★ · Peak Combo x${Math.max(1, result.maxCombo)}`
+                    : `Cleared ${Math.round(
+                        (result.lastBoardCleared / Math.max(1, result.lastBoardTotal)) * 100
+                      )}% of Level ${result.levelReached} (${Math.max(
+                        0,
+                        result.lastBoardTotal - result.lastBoardCleared
+                      )} left) · Peak x${Math.max(1, result.maxCombo)}`}
                 </div>
 
                 {/* Summary Stat Tiles */}
@@ -1557,7 +1832,6 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
               </div>
             </div>
           )}
-        </div>
       </section>
     </div>
   );

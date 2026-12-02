@@ -9,6 +9,8 @@ import {
   computeDailyStars,
   computeNextStreak,
   computeQuickStars,
+  findFirstBlockingHit,
+  getRecentWeekDates,
   resetComboState,
   tickComboTimer,
 } from '../logic';
@@ -102,5 +104,26 @@ describe('Jam Out generator and core mechanics', () => {
     expect(computeNextStreak(1, '2026-12-31', '2027-01-01')).toBe(2);
     expect(computeNextStreak(2, '2027-01-01', '2027-01-01')).toBe(2);
     expect(computeNextStreak(5, '2027-01-01', '2027-01-03')).toBe(1);
+
+    expect(getRecentWeekDates('2027-01-03')).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ]);
+
+    const pieces = [
+      { id: 0, cells: [{ x: 0, y: 1 }, { x: 1, y: 1 }], dir: 'R' as const, color: 0, alive: true, bump: 0 },
+      { id: 1, cells: [{ x: 3, y: 1 }, { x: 3, y: 0 }], dir: 'U' as const, color: 1, alive: true, bump: 0 },
+    ];
+    const occ = buildOcc(pieces, 6, 8);
+    expect(findFirstBlockingHit(pieces[0], occ, 6, 8)).toEqual({
+      blockerId: 1,
+      cell: { x: 3, y: 1 },
+    });
+    expect(findFirstBlockingHit(pieces[1], occ, 6, 8)).toBeNull();
   });
 });

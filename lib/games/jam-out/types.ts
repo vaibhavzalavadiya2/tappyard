@@ -36,6 +36,12 @@ export interface JamOutStorageV1 {
   lastPlayed: string | null;
   dailyClearedToday?: boolean;
   dailyBestStars?: number;
+  dailyThreeStarDate?: string | null;
+  totalBoardsCleared?: number;
+  totalPiecesCleared?: number;
+  bestCombo?: number;
+  perfectDailies?: number;
+  recentDates?: string[];
   soundEnabled?: boolean;
 }
 

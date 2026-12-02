@@ -123,9 +123,66 @@
   animation: joStarPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Home screen mini sticker demo loop: pieces slide out sequentially and pop back */
+@keyframes joDemoRight {
+  0%, 10% { transform: translate(0, 0); opacity: 1; }
+  22%, 78% { transform: translate(115px, 0); opacity: 0; }
+  88% { transform: translate(0, 0) scale(1.04); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes joDemoDown {
+  0%, 28% { transform: translate(0, 0); opacity: 1; }
+  40%, 78% { transform: translate(0, 88px); opacity: 0; }
+  90% { transform: translate(0, 0) scale(1.04); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes joDemoLeft {
+  0%, 46% { transform: translate(0, 0); opacity: 1; }
+  58%, 78% { transform: translate(-115px, 0); opacity: 0; }
+  92% { transform: translate(0, 0) scale(1.04); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes joDemoUp {
+  0%, 62% { transform: translate(0, 0); opacity: 1; }
+  74%, 78% { transform: translate(0, -88px); opacity: 0; }
+  94% { transform: translate(0, 0) scale(1.04); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+.jo-demo-r {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: joDemoRight 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.jo-demo-d {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: joDemoDown 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.jo-demo-l {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: joDemoLeft 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.jo-demo-u {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: joDemoUp 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .jo-punch,
-  .jo-star-pop {
+  .jo-star-pop,
+  .jo-demo-r,
+  .jo-demo-d,
+  .jo-demo-l,
+  .jo-demo-u {
     animation: none !important;
   }
 }

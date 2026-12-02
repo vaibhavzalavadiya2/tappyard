@@ -69,6 +69,8 @@ const {
   computeDailyStars,
   computeNextStreak,
   computeQuickStars,
+  findFirstBlockingHit,
+  getRecentWeekDates,
   resetComboState,
   tickComboTimer,
 } = loadTs('lib/games/jam-out/logic.ts');
@@ -218,6 +220,22 @@ console.log('1. Board geometry (Daily 31/41/44 & Quick L1 46): OK');
   assert.equal(computeNextStreak(1, '2026-12-31', '2027-01-01'), 2);
   assert.equal(computeNextStreak(2, '2027-01-01', '2027-01-01'), 2); // same day replay keeps streak
   assert.equal(computeNextStreak(5, '2027-01-01', '2027-01-03'), 1); // missed day resets streak
+
+  // Recent 7-day window crossing month/year boundary
+  const week = getRecentWeekDates('2027-01-03');
+  assert.equal(week.length, 7);
+  assert.equal(week[0], '2026-12-28');
+  assert.equal(week[6], '2027-01-03');
+
+  // First blocking hit identification (cells go tail -> head in piece.dir)
+  const testPieces = [
+    { id: 0, cells: [{ x: 0, y: 1 }, { x: 1, y: 1 }], dir: 'R', color: 0, alive: true, bump: 0 },
+    { id: 1, cells: [{ x: 3, y: 1 }, { x: 3, y: 0 }], dir: 'U', color: 1, alive: true, bump: 0 },
+  ];
+  const occ = buildOcc(testPieces, 6, 8);
+  const hit = findFirstBlockingHit(testPieces[0], occ, 6, 8);
+  assert.deepEqual(hit, { blockerId: 1, cell: { x: 3, y: 1 } });
+  assert.equal(findFirstBlockingHit(testPieces[1], occ, 6, 8), null);
 }
-console.log('3. Combo window/reset, star rules, 12-per-row share format & streak boundaries: OK');
+console.log('3. Combo window/reset, star rules, 12-per-row share format, blocker hit & streak boundaries: OK');
 console.log('ALL JAM OUT AUTOMATED TESTS PASSED!');

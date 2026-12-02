@@ -35,6 +35,8 @@ export const JAM_OUT_CONFIG = {
     dailyBumpPenaltySec: 3,
     dailyHintPenaltySec: 5,
     bannerDurationSec: 0.85,
+    blockerFlashDurationSec: 0.34,
+    boardBounceDurationSec: 0.32,
     scorePunchDurationSec: 0.26,
     scoreCountupMs: 700,
     resultStarStaggerSec: 0.18,
@@ -63,6 +65,9 @@ export const JAM_OUT_CONFIG = {
 
   DIAMONDS: {
     quickLevelClear: 2,
+    quickMilestoneEveryLevels: 5,
+    quickMilestoneBonus: 5,
     dailyFirstClear: 6,
+    dailyThreeStarBonus: 4,
   },
 } as const;
