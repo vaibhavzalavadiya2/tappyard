@@ -29,6 +29,8 @@ export default function Footer() {
         return 'hover:text-sky-400';
       case 'bendroom':
         return 'hover:text-cyan-400';
+      case 'jam-out':
+        return 'hover:text-amber-300';
       default:
         return 'hover:text-purple-400';
     }

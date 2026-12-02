@@ -185,6 +185,21 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'jam-out') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#dfe7ff] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect width="64" height="64" fill="#dfe7ff" />
+            <rect x="10" y="10" width="44" height="44" rx="8" fill="#ffffff" stroke="#111111" strokeWidth="2.5" />
+            <rect x="15" y="16" width="22" height="10" rx="3" fill="#ffd23f" stroke="#111111" strokeWidth="2" />
+            <rect x="15" y="32" width="10" height="16" rx="3" fill="#2ec4b6" stroke="#111111" strokeWidth="2" />
+            <rect x="30" y="36" width="19" height="11" rx="3" fill="#ff5a5f" stroke="#111111" strokeWidth="2" />
+            <rect x="40" y="15" width="10" height="17" rx="3" fill="#7b6cff" stroke="#111111" strokeWidth="2" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -1578,6 +1593,63 @@ export default function GameThumbnail({
           {/* Glowing Marble */}
           <circle cx="144" cy="122" r="12.5" fill="#30DDF4" stroke="#fff" strokeWidth="2" />
           <ellipse cx="140" cy="117" rx="3.8" ry="2.2" fill="#fff" opacity="0.88" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'jam-out') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#dfe7ff] ${className}`}>
+        {/* Light Neo-Brutalist Sticker Style card artwork (distinct from all dark/neon cards) */}
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <rect width="320" height="200" fill="#dfe7ff" />
+          <path
+            d="M28 0 V200 M56 0 V200 M84 0 V200 M112 0 V200 M140 0 V200 M168 0 V200 M196 0 V200 M224 0 V200 M252 0 V200 M280 0 V200 M308 0 V200 M0 28 H320 M0 56 H320 M0 84 H320 M0 112 H320 M0 140 H320 M0 168 H320 M0 196 H320"
+            stroke="rgba(17,17,17,0.08)"
+            strokeWidth="1"
+          />
+
+          {/* White Board Panel + Hard Offset Ink Shadow (scaled to fit 1:1 Hero square without edge clipping) */}
+          <g transform="translate(160, 100) scale(0.84) translate(-160, -100)">
+          <rect x="64" y="22" width="198" height="160" rx="14" fill="#111111" />
+          <rect x="58" y="16" width="198" height="160" rx="14" fill="#ffffff" stroke="#111111" strokeWidth="3.5" />
+
+          {/* Yellow right-arrow block */}
+          <rect x="78" y="34" width="96" height="32" rx="7" fill="#111111" />
+          <rect x="74" y="30" width="96" height="32" rx="7" fill="#ffd23f" stroke="#111111" strokeWidth="3" />
+          <rect x="80" y="35" width="84" height="4" rx="2" fill="rgba(255,255,255,0.45)" />
+          <path d="M148 41 L159 46 L148 51 M138 46 H157" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Violet tall down-arrow block */}
+          <rect x="206" y="34" width="32" height="92" rx="7" fill="#111111" />
+          <rect x="202" y="30" width="32" height="92" rx="7" fill="#7b6cff" stroke="#111111" strokeWidth="3" />
+          <rect x="207" y="36" width="4" height="78" rx="2" fill="rgba(255,255,255,0.42)" />
+          <path d="M213 102 L218 113 L223 102 M218 92 V111" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Teal tall up-arrow block */}
+          <rect x="78" y="76" width="32" height="84" rx="7" fill="#111111" />
+          <rect x="74" y="72" width="32" height="84" rx="7" fill="#2ec4b6" stroke="#111111" strokeWidth="3" />
+          <rect x="79" y="78" width="4" height="70" rx="2" fill="rgba(255,255,255,0.42)" />
+          <path d="M85 90 L90 79 L95 90 M90 81 V98" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Coral wide left-arrow block */}
+          <rect x="118" y="78" width="76" height="32" rx="7" fill="#111111" />
+          <rect x="114" y="74" width="76" height="32" rx="7" fill="#ff5a5f" stroke="#111111" strokeWidth="3" />
+          <rect x="120" y="79" width="64" height="4" rx="2" fill="rgba(255,255,255,0.42)" />
+          <path d="M134 85 L123 90 L134 95 M125 90 H144" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Sky wide right-arrow block */}
+          <rect x="118" y="130" width="120" height="32" rx="7" fill="#111111" />
+          <rect x="114" y="126" width="120" height="32" rx="7" fill="#4dabf7" stroke="#111111" strokeWidth="3" />
+          <rect x="120" y="131" width="108" height="4" rx="2" fill="rgba(255,255,255,0.42)" />
+          <path d="M214 137 L225 142 L214 147 M204 142 H223" stroke="#111111" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
         </svg>
       </div>
     );

@@ -1,0 +1,131 @@
+/* Jam Out — Light Neo-Brutalist Sticker UI Design System
+   Deliberate standalone look (#dfe7ff graph paper, #111 3px borders, zero blur shadows). */
+
+.jo-root {
+  background-color: #dfe7ff;
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 17, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: #111111;
+  font-family: var(--font-space-grotesk), 'Space Grotesk', system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.jo-font-display {
+  font-family: var(--font-archivo-black), var(--font-space-grotesk), 'Archivo Black', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.jo-card {
+  background-color: #ffffff;
+  border: 3px solid #111111;
+  box-shadow: 5px 5px 0 #111111;
+  border-radius: 16px;
+}
+
+.jo-hud-tile {
+  background-color: #ffffff;
+  border: 2.5px solid #111111;
+  box-shadow: 2px 2px 0 #111111;
+  border-radius: 12px;
+  transition: background-color 0.14s ease, transform 0.1s ease;
+}
+
+.jo-hud-tile-flash {
+  background-color: #ff5a5f !important;
+  color: #ffffff !important;
+}
+
+.jo-btn {
+  border: 2.5px solid #111111;
+  box-shadow: 2px 2px 0 #111111;
+  border-radius: 14px;
+  font-weight: 800;
+  color: #111111;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.jo-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #111111;
+}
+
+.jo-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 #111111;
+}
+
+.jo-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.jo-btn-yellow {
+  background-color: #ffd23f;
+}
+
+.jo-btn-violet {
+  background-color: #7b6cff;
+  color: #ffffff;
+}
+
+.jo-btn-teal {
+  background-color: #2ec4b6;
+}
+
+.jo-btn-coral {
+  background-color: #ff5a5f;
+  color: #ffffff;
+}
+
+.jo-btn-white {
+  background-color: #ffffff;
+}
+
+/* Punch scale for HUD score/time updates */
+@keyframes joPunch {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.jo-punch {
+  animation: joPunch 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Result star staggered pop with overshoot */
+@keyframes joStarPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.25) rotate(-18deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.22) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.jo-star-pop {
+  animation: joStarPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jo-punch,
+  .jo-star-pop {
+    animation: none !important;
+  }
+}

@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
+  'jam-out',
   'bendroom',
   'void-feast',
   'neon-ricochet',
@@ -85,7 +86,7 @@ export default function HomeClient() {
           ? true
           : selectedFilter === 'Daily'
             ? Boolean(getGameUiMeta(g.id)?.hasDailyMode)
-            : g.category === selectedFilter;
+            : g.category === selectedFilter || Boolean(g.secondaryCategories?.includes(selectedFilter));
 
       if (!matchesFilter) return false;
       if (!q) return true;
@@ -106,7 +107,9 @@ export default function HomeClient() {
       Daily: GAMES_CATALOGUE.filter((g) => Boolean(getGameUiMeta(g.id)?.hasDailyMode)).length,
     };
     GAME_CATEGORIES.forEach((cat) => {
-      counts[cat] = GAMES_CATALOGUE.filter((g) => g.category === cat).length;
+      counts[cat] = GAMES_CATALOGUE.filter(
+        (g) => g.category === cat || Boolean(g.secondaryCategories?.includes(cat))
+      ).length;
     });
     return counts;
   }, []);
@@ -209,7 +212,7 @@ export default function HomeClient() {
 
           {/* Symmetrical Discovery Grid: 2x4 on mobile, 3-col on tablet, balanced 4x2 on desktop */}
           {filteredGames.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5">
               {filteredGames.map((game, idx) => (
                 <div
                   key={game.id}

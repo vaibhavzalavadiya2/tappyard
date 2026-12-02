@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
+  'jam-out',
   'bendroom',
   'void-feast',
   'neon-ricochet',
@@ -168,6 +169,15 @@ export default function HeroFeatured() {
 
   const getTheme = (id: string) => {
     switch (id) {
+      case 'jam-out':
+        return {
+          bg: 'from-[#1f2937] via-[#312e81] to-[#111827]',
+          border: 'border-amber-400/55',
+          glow1: 'bg-amber-400/20',
+          glow2: 'bg-teal-400/20',
+          btn: 'bg-gradient-to-r from-amber-400 via-yellow-400 to-teal-400 shadow-amber-400/35 hover:shadow-amber-300/55',
+          badge: 'bg-amber-400/20 text-amber-200 border-amber-300/45',
+        };
       case 'bendroom':
         return {
           bg: 'from-[#070B24] via-[#101C4D] to-[#1D0F47]',

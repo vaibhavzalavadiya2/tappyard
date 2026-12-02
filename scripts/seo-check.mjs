@@ -221,6 +221,7 @@ const HTML_ROUTES = [
   { route: '/games/neon-ricochet', file: 'games/neon-ricochet.html', minWords: 150 },
   { route: '/games/void-feast', file: 'games/void-feast.html', minWords: 150 },
   { route: '/games/bendroom', file: 'games/bendroom.html', minWords: 150 },
+  { route: '/games/jam-out', file: 'games/jam-out.html', minWords: 150 },
   { route: '/games/2048-puzzle', file: 'games/2048-puzzle.html', minWords: 150 },
   { route: '/games/color-zen', file: 'games/color-zen.html', minWords: 150 },
   { route: '/games/quick-tap', file: 'games/quick-tap.html', minWords: 150 },
@@ -236,6 +237,7 @@ const HTML_ROUTES = [
   { route: '/games-like/slope', file: 'games-like/slope.html', minWords: 500 },
   { route: '/games-like/tetris', file: 'games-like/tetris.html', minWords: 500 },
   { route: '/guides/brick-breaker-tips', file: 'guides/brick-breaker-tips.html', minWords: 500 },
+  { route: '/guides/jam-out-tips', file: 'guides/jam-out-tips.html', minWords: 500 },
   { route: '/games-like/brick-breaker', file: 'games-like/brick-breaker.html', minWords: 500 },
   { route: '/games-like/hole-io', file: 'games-like/hole-io.html', minWords: 500 },
 ];

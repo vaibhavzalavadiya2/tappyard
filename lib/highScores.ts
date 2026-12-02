@@ -10,6 +10,7 @@ export type GameStatId =
   | 'neon-ricochet'
   | 'void-feast'
   | 'bendroom'
+  | 'jam-out'
   | '2048-puzzle'
   | 'cupcake-2048'
   | 'color-zen'
@@ -28,6 +29,7 @@ export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
   { id: 'neon-ricochet', title: 'Neon Ricochet', unit: 'pts', storageKey: 'tappyard-ricochet-best' },
   { id: 'void-feast', title: 'Void Feast', unit: 'pts', storageKey: 'tappyard-voidfeast-best' },
   { id: 'bendroom', title: 'BENDROOM', unit: 'stars', storageKey: 'tappyard-bendroom-best' },
+  { id: 'jam-out', title: 'Jam Out', unit: 'pts' },
   { id: '2048-puzzle', title: '2048 Neon Fusion', unit: 'pts', storageKey: 'tappyard-2048-best' },
   { id: 'cupcake-2048', title: 'Cupcake 2048', unit: 'pts', storageKey: 'tappyard-cupcake-2048-best' },
   { id: 'color-zen', title: 'Block Grid Zen', unit: 'pts', storageKey: 'tappyard-blockzen-best' },
@@ -50,6 +52,19 @@ export function getGameBestScore(gameId: GameStatId): number {
 
   if (gameId === 'jelly-bounce') {
     return loadProgress().bestDistance || 0;
+  }
+
+  if (gameId === 'jam-out') {
+    try {
+      const raw = localStorage.getItem('jo.v1');
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw) as { bestQuick?: number };
+      return typeof parsed.bestQuick === 'number' && Number.isFinite(parsed.bestQuick)
+        ? Math.max(0, Math.floor(parsed.bestQuick))
+        : 0;
+    } catch {
+      return 0;
+    }
   }
 
   const meta = GAME_STAT_DEFINITIONS.find((g) => g.id === gameId);
@@ -79,6 +94,24 @@ export function setGameBestScore(
       saveProgress(p, { silentSync: options?.silentSync });
     }
     return p.bestDistance;
+  }
+
+  if (gameId === 'jam-out') {
+    try {
+      const current = getGameBestScore('jam-out');
+      const next = Math.max(current, cleanScore);
+      const raw = localStorage.getItem('jo.v1');
+      const existing = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+      if (next > current || options?.silentSync) {
+        localStorage.setItem('jo.v1', JSON.stringify({ ...existing, bestQuick: next }));
+        if (!options?.silentSync && next > current) {
+          notifyLocalDataChanged('score');
+        }
+      }
+      return next;
+    } catch {
+      return cleanScore;
+    }
   }
 
   const meta = GAME_STAT_DEFINITIONS.find((g) => g.id === gameId);

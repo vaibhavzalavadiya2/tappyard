@@ -1,72 +1,30 @@
-# TAPPYARD Technical & SEO Fixes (`CHANGES.md`)
+# CHANGES — Jam Out & TAPPYARD Updates
 
-Summary of all trust, technical SEO, structured data, performance, internal linking, and build-verification improvements applied across TAPPYARD (`tappyard.com`).
+## Files Added
+- `lib/games/jam-out/types.ts` — Grid, piece, sliding animation, layout, and `jo.v1` storage interfaces.
+- `lib/games/jam-out/config.ts` — Centralized timing, combo, scoring, logical canvas (`360x440`), and neo-brutalist color tokens (`#dfe7ff`, `#111`, `#fff`, `#ffd23f`, `#7b6cff`, `#ff5a5f`, `#2ec4b6`, `#4dabf7`).
+- `lib/games/jam-out/generator.ts` — Pure deterministic solvable-by-construction puzzle generator (`hashStr`, `mulberry`, `exitCells`, `buildOcc`, `isFree`, `levelParams`, `genLevel`) with exit-length bias and zero `Math.random` / DOM dependencies.
+- `lib/games/jam-out/logic.ts` — Layout geometry, 12%-expanded hit testing (exact cell first then expanded margin), 1.3s combo state machine, star rules, 12-per-row Daily share formatter, calendar UTC streak math, and `jo.v1` localStorage persistence wrapped in `try/catch`.
+- `lib/games/jam-out/audio.ts` — First-gesture procedural Web Audio API synthesizer (pentatonic combo scaling, unlock tick, milestone & progress arpeggios, bump sawtooth sweep, clear fanfare, mute persistence).
+- `lib/games/jam-out/renderer.ts` — Neo-brutalist Canvas 2D renderer (`#dfe7ff` graph paper, `3px` ink outlines, hard offset shadows, `0.08s` pull-back anticipation, `0.42s` slide squash/stretch, unlock white flash & 5 sparkles, confetti rain, comic starbursts, and `prefers-reduced-motion` gating).
+- `components/games/JamOut/JamOut.css` — Light neo-brutalist card/button depression and count-up/star pop styles.
+- `components/games/JamOut/JamOutClient.tsx` — Interactive client game shell (`Menu`, `Daily Puzzle`, `Quick Play`, `How to Play`, `Stats`, `Paused`, `Result` overlays, keyboard `H`/`P`/`Esc`/`M`).
+- `components/games/JamOut/JamOutLoader.tsx` — Client wrapper importing `JamOutClient` with `next/dynamic(..., { ssr: false })`.
+- `app/games/jam-out/page.tsx` — Server-rendered `/games/jam-out` route with self-hosted `Archivo Black` + `Space Grotesk` via `next/font/local`, optimized metadata, SSR `<GameHeader>`, dynamic game loader, and below-the-fold FAQ/guide copy.
+- `app/guides/jam-out-tips/page.tsx` — 500+ word original Jam Out strategy guide linking `/games/jam-out` and 3 related games (`bendroom`, `2048-puzzle`, `belt-sort`).
+- `public/fonts/ArchivoBlack-Regular.woff2` & `scripts/generate-jamout-og.mjs` & `public/og/jam-out-og.png` (`24.8 KB`).
+- `lib/games/jam-out/__tests__/jam-out.test.ts`, `tests/e2e/jam-out.spec.ts`, `scripts/test-jamout.mjs`.
 
----
+## Files Updated
+- `data/games.ts`, `data/gameMeta.ts`, `data/gameContent.ts` — Registered `jam-out` (`Puzzle` + `secondaryCategories: ['Arcade']`, `NEW` badge, real `updatedAt`, Semrush-researched `slide puzzle game` / `slide puzzle online` / `block slide` copy); updated SEO copy for `bendroom`, `void-feast`, `neon-ricochet`, and `belt-sort`.
+- `lib/highScores.ts`, `lib/dailyStatus.ts`, `components/tappyard/AccountModal.tsx` — Added `'jam-out'` reading/writing `bestQuick` and Daily status from `jo.v1`.
+- `components/tappyard/GameThumbnail.tsx`, `HomeClient.tsx`, `HotGamesRow.tsx`, `HeroFeatured.tsx`, `GameCard.tsx`, `Footer.tsx` — Added Jam Out neo-brutalist thumbnail art, priority ordering, secondary category filtering, clipped-edge fix on Hot Games strip, equalized card heights, and `#ffd23f` accent styling.
+- `app/privacy/page.tsx` — Documented `jo.v1` localStorage fields (`dailyDate`, `dailyBest`, `bestQuick`, `streak`, `lastPlayed`).
+- `lib/seoRoutes.ts`, `scripts/seo-check.mjs`, `scripts/verify-og-images.mjs`, `package.json` — Added `/games/jam-out`, `/guides/jam-out-tips`, and `"test:jamout"`.
 
-## 1. Trust & Policy Cleanup (Zero Fake Ratings, Reviews, or Play Counts)
-- **What changed:**
-  - Removed hardcoded `ratingValue: '4.9'` and `reviewCount: '184'` `aggregateRating` JSON-LD from [`CupcakeContentBelowFold.tsx`](file:///C:/Projects/tappyard/components/games/Cupcake2048/CupcakeContentBelowFold.tsx).
-  - Removed `rating` and `playsCount` fields from `GameItem` and all catalogue objects in [`data/games.ts`](file:///C:/Projects/tappyard/data/games.ts), keeping clean plain badges (`Original` / `NEW`).
-  - Removed star ratings and `"plays"` strings from [`GameCard.tsx`](file:///C:/Projects/tappyard/components/tappyard/GameCard.tsx), [`HeroFeatured.tsx`](file:///C:/Projects/tappyard/components/tappyard/HeroFeatured.tsx), and [`MobileDrawer.tsx`](file:///C:/Projects/tappyard/components/tappyard/MobileDrawer.tsx), and adjusted `"everyone plays"` phrasing in [`data/gameContent.ts`](file:///C:/Projects/tappyard/data/gameContent.ts).
-- **How to verify:** Run `npm run seo:check` — asserts zero `aggregateRating`, `ratingValue`, `ratingCount`, `reviewCount`, `"Review"`, or `\bplays\b` tokens in every built route's HTML and JSON-LD.
-
-## 2. Dynamic Deduplicated Sitemap (`sitemap.xml`)
-- **What changed:**
-  - Built [`buildSitemapEntries()`](file:///C:/Projects/tappyard/lib/seoRoutes.ts) consumed directly by [`app/sitemap.ts`](file:///C:/Projects/tappyard/app/sitemap.ts) so games come automatically from `GAMES_CATALOGUE` (`data/games.ts`), deduplicated (removed duplicate `/games/cupcake-2048`), excluding `noindex` routes, omitting ignored `changefreq` and `priority` tags, using distinct per-page `updatedAt` ISO dates (`lastModified`), and throwing a build-time error if duplicates occur.
-- **How to verify:** Run `npm run seo:check` (tests `buildSitemapEntries()` directly + inspects built `.next/server/app/sitemap.xml.body`).
-
-## 3. Robots.txt Crawling Access
-- **What changed:**
-  - Removed `Disallow: /_next/` from both the wildcard rule and AI crawler rules in [`app/robots.ts`](file:///C:/Projects/tappyard/app/robots.ts) while keeping `Disallow: /api/`, `sitemap`, and all existing AI bot allow rules intact.
-- **How to verify:** Run `npm run seo:check` or view `/robots.txt`.
-
-## 4. Updated Copy, Catalogue-Driven Lists & Metadata Hygiene
-- **What changed:**
-  - Removed stale `"four main game genres"` and `"Phaser 3D"` strings from [`HomeClient.tsx`](file:///C:/Projects/tappyard/components/tappyard/HomeClient.tsx), [`Footer.tsx`](file:///C:/Projects/tappyard/components/tappyard/Footer.tsx), [`HeroFeatured.tsx`](file:///C:/Projects/tappyard/components/tappyard/HeroFeatured.tsx), [`public/llms.txt`](file:///C:/Projects/tappyard/public/llms.txt), and [`public/llms-full.txt`](file:///C:/Projects/tappyard/public/llms-full.txt) (accurately describing `HTML5 Canvas & WebGL via Phaser`).
-  - Drove Home Page genre sections (`Arcade`, `Puzzle`, `Relaxing`, `Casual`) and Footer **Popular Games** / **Game Genres** lists directly from `GAMES_CATALOGUE` & `GAME_CATEGORIES` (`Cupcake 2048` and `Conveyor Sort Rush` now render automatically).
-  - Removed `keywords` metadata arrays across all pages (`app/layout.tsx`, `app/page.tsx`, `app/games/*`, `app/guides/*`, `app/games-like/*`).
-- **How to verify:** Run `npm run seo:check`.
-
-## 5. Clean Server-Rendered Structured Data (`lib/structuredData.ts`)
-- **What changed:**
-  - Centralized `buildWebSiteJsonLd`, `buildOrganizationJsonLd`, `buildVideoGameJsonLd`, `buildFaqJsonLd`, `buildBreadcrumbJsonLd`, and `buildArticleJsonLd` in [`lib/structuredData.ts`](file:///C:/Projects/tappyard/lib/structuredData.ts).
-  - Home page ([`app/page.tsx`](file:///C:/Projects/tappyard/app/page.tsx)) renders `WebSite`, `Organization`, and `FAQPage` sourced from shared [`HOME_FAQS`](file:///C:/Projects/tappyard/data/homeFaqs.ts) (matching rendered copy verbatim).
-  - All game pages render clean `VideoGame`, `BreadcrumbList`, and `FAQPage` JSON-LD without any rating objects.
-- **How to verify:** `npm run seo:check` validates every JSON-LD builder and all HTML outputs.
-
-## 6. Page Metadata & Build-Time Validation
-- **What changed:**
-  - Standardized all 25 routes to unique `50–60` character `<title>` values, unique `140–155` character descriptions (including Conveyor Sort Rush), `alternates.canonical`, Open Graph, and Twitter card metadata.
-  - Wired `node scripts/seo-check.mjs` directly into `npm run build` in [`package.json`](file:///C:/Projects/tappyard/package.json) so invalid or duplicate titles/descriptions fail the build automatically.
-- **How to verify:** `npm run build` & `npm run seo:check`.
-
-## 7. Trust Pages & Footer Links (`/about`, `/contact`, `/privacy`, `/terms`)
-- **What changed:**
-  - Created [`app/about/page.tsx`](file:///C:/Projects/tappyard/app/about/page.tsx) and [`app/contact/page.tsx`](file:///C:/Projects/tappyard/app/contact/page.tsx) (reading `process.env.CONTACT_EMAIL`).
-  - Updated [`app/privacy/page.tsx`](file:///C:/Projects/tappyard/app/privacy/page.tsx) (documenting `localStorage` keys and existing Google Analytics / Microsoft Clarity telemetry) and [`app/terms/page.tsx`](file:///C:/Projects/tappyard/app/terms/page.tsx) with `<Footer />` and `CONTACT_EMAIL`.
-  - Linked all four pages in [`Footer.tsx`](file:///C:/Projects/tappyard/components/tappyard/Footer.tsx) and registered them in `buildSitemapEntries()`.
-- **How to verify:** Visit `/about`, `/contact`, `/privacy`, `/terms` or inspect build check table in `npm run seo:check`.
-
-## 8. Real Category Pages
-- **What changed:**
-  - Created [`app/category/[slug]/page.tsx`](file:///C:/Projects/tappyard/app/category/[slug]/page.tsx) for `/category/arcade`, `/category/puzzle`, `/category/relaxing`, and `/category/casual` (`120+` words intro, catalogue game grid, `BreadcrumbList`, category switcher, and `<Footer />`).
-  - Updated Footer, Home genre links, and Breadcrumbs in [`GameContentBelowFold.tsx`](file:///C:/Projects/tappyard/components/tappyard/GameContentBelowFold.tsx) & [`CupcakeContentBelowFold.tsx`](file:///C:/Projects/tappyard/components/games/Cupcake2048/CupcakeContentBelowFold.tsx) to link directly to `/category/*`.
-- **How to verify:** `npm run seo:check`.
-
-## 9. Internal Linking & 5 New Content Pages (500+ Words Each)
-- **What changed:**
-  - Added [`ContentArticleShell.tsx`](file:///C:/Projects/tappyard/components/tappyard/ContentArticleShell.tsx) and published 5 new 500+ word guides/collections:
-    - [`app/games-like/2048/page.tsx`](file:///C:/Projects/tappyard/app/games-like/2048/page.tsx)
-    - [`app/games-like/slope/page.tsx`](file:///C:/Projects/tappyard/app/games-like/slope/page.tsx)
-    - [`app/games-like/tetris/page.tsx`](file:///C:/Projects/tappyard/app/games-like/tetris/page.tsx)
-    - [`app/guides/cupcake-2048-strategy/page.tsx`](file:///C:/Projects/tappyard/app/guides/cupcake-2048-strategy/page.tsx)
-    - [`app/guides/conveyor-sort-tips/page.tsx`](file:///C:/Projects/tappyard/app/guides/conveyor-sort-tips/page.tsx)
-  - Updated every game page (`GameContentBelowFold.tsx`, `CupcakeContentBelowFold.tsx`) to display **3 Related Games**, links to its matching guide/`games-like` page, and a bottom **"More games on TAPPYARD"** catalogue strip.
-- **How to verify:** `npm run seo:check` verifies word counts (`>= 500` words on each new guide/collection page), schemas, and metadata.
-
-## 10. Performance, Code Splitting & 404 Navigation
-- **What changed:**
-  - Switched dedicated `app/games/*/page.tsx` routes to load interactive client bundles via `next/dynamic` while keeping SSR HTML (`<h1>`, rules, FAQs, JSON-LD) server-rendered on the initial response.
-  - Added explicit `width={40}` `height={40}` on avatar `<img>` in [`AccountModal.tsx`](file:///C:/Projects/tappyard/components/tappyard/AccountModal.tsx), enforced `< 300 KB` OG images, and updated [`app/not-found.tsx`](file:///C:/Projects/tappyard/app/not-found.tsx) with category + game links.
-- **How to verify:** `npm run build`, `npm run seo:check`, and `npm run test:beltsort`.
+## How to Verify
+1. `npm run test:jamout` — Runs 3,900 generated boards (300 seeds x Daily 9x12 + Quick Levels 1–12), overlap/bounds/determinism/initial-free checks, combo/stars/share/streak unit assertions.
+2. `npm run test:bendroom` — Runs 50-level forward-physics BENDROOM solver + physics invariants.
+3. `npm run build` — Runs production Next.js build (`next build`) and `scripts/seo-check.mjs` across all 33 routes, sitemap, `robots.txt`, and JSON-LD policies.
+4. `npm run check-og` — Verifies all OG images exist on disk (`< 300 KB`).
+5. Live E2E check on `http://localhost:3100/games/jam-out` via Chrome DevTools (`Daily` full solve -> Result screen + `Quick` 3-bump Run Over).

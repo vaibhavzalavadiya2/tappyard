@@ -57,6 +57,7 @@ function readInitialBestScores(): Record<GameStatId, number> {
     'neon-ricochet': 0,
     'void-feast': 0,
     bendroom: 0,
+    'jam-out': 0,
     '2048-puzzle': 0,
     'cupcake-2048': 0,
     'color-zen': 0,

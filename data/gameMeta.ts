@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  'jam-out': {
+    id: 'jam-out',
+    tagline: 'Slide Block Arrow Puzzle',
+    heroTag: 'NEW SLIDE PUZZLE',
+    controlsShort: 'Tap Free Pieces / H Hint',
+    controlsLines: [
+      'Tap or Click any piece to slide it out in its arrow direction',
+      'Chain clears within 1.3s to stack Combos (up to x5 multiplier)',
+      'Press H for a free-piece hint, P / Esc to pause, M to mute',
+    ],
+    sessionInfo: 'Daily 9x12 + Quick Play',
+    hasDailyMode: true,
+    scoreUnit: 'pts',
+    nextGameId: 'bendroom',
+  },
   bendroom: {
     id: 'bendroom',
     tagline: 'Elastic Wall Physics Puzzle',

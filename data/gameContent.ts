@@ -1,6 +1,64 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  'jam-out': {
+    gameId: 'jam-out',
+    gameTitle: 'Jam Out',
+    category: 'Puzzle',
+    canonicalUrl: 'https://tappyard.com/games/jam-out',
+    introHeading: 'Play Jam Out — Free Slide Puzzle Game & Block Slide Online',
+    introText:
+      'Jam Out is a fast neo-brutalist slide puzzle game built for instant browser focus and rhythmic tapping. Every grid packs multi-cell sticker blocks stamped with a directional exit arrow. Tap any unobstructed piece to zip it straight off the board, opening corridors behind it so locked pieces spring free. Whether you race the shared 9x12 Daily Puzzle or push deeper through endless Quick Play levels with 3 hearts, every board is solvable by construction with zero downloads.',
+    howToPlay:
+      'Scan the board for pieces whose arrow path to the outer border is completely open. Every removal strictly frees grid space, so any clear piece is always safe to slide out. Chaining exits within 1.3 seconds builds your COMBO meter from x2 up through COOL!, SUPER!, WILD!, and INSANE! while scaling Quick Play clear points up to x5. Tapping a blocked piece causes a bump shake (+3 seconds in Daily Puzzle, or -1 heart in Quick Play). Use your one tactical Hint (key H) per run to highlight a guaranteed free block.',
+    controls: {
+      touch:
+        'Tap any unobstructed piece directly on the board to launch it in its arrow direction. Tap the teal Hint bulb or yellow Pause icon at the top HUD.',
+      keyboardMouse:
+        'Click unobstructed arrow pieces with your mouse. Press H to highlight a free block hint, P or Escape to pause/resume, and M to toggle sound effects.',
+    },
+    tips: [
+      'Start by scanning near outer edges in this slide puzzle online—short 2-cell edge pieces rarely stay blocked for long.',
+      'Follow the tail of a cleared piece immediately: newly unlocked pieces pulse white and sparkle right as their blocker exits.',
+      'Hold a steady 1.3-second tap rhythm instead of double-tapping blindly so you keep combos alive without eating a +3s bump penalty.',
+      'Look ahead one step before clearing long 3-cell or 4-cell blocks; clearing them opens multi-lane chains toward SUPER! and WILD! bonuses.',
+      'Save your single Hint per Daily Puzzle for dense middle clusters where two perpendicular arrows overlap visually.',
+    ],
+    supportingPageLink: {
+      href: '/guides/jam-out-tips',
+      label: 'Jam Out Strategy Guide',
+      anchorText: 'Read Jam Out Strategy Guide: Slide Puzzle Scanning, Combos & Daily Tips',
+    },
+    faqs: [
+      {
+        question: 'Is every board in this sliding puzzle game guaranteed solvable?',
+        answer:
+          'Yes. Both Daily Puzzle (9x12) and endless Quick Play levels generate boards in reverse removal order so every new piece placed already has a completely unobstructed exit path, guaranteeing 100% solvability.',
+      },
+      {
+        question: 'How does the Daily Puzzle work in Jam Out?',
+        answer:
+          'Every calendar day seeds an identical 9x12 board for all players globally. Your final score is elapsed time plus +3 seconds per bump and +5 seconds if you use your Hint, with 1 to 3 stars and a copyable green/red emoji grid.',
+      },
+      {
+        question: 'What happens if I bump a blocked piece in Quick Play?',
+        answer:
+          'Bumping a blocked block triggers a board shake, resets your active combo timer, and removes 1 of your 3 hearts. Losing all 3 hearts ends the run and records your high score locally.',
+      },
+      {
+        question: 'How is Jam Out different from classic 15 slide puzzle games?',
+        answer:
+          'Instead of shuffling tiles inside a cramped 4x4 frame, Jam Out flows like an inverted block escape puzzle: pieces fly completely off the board once their arrow lane is clear, rewarding speed reading and combo chains.',
+      },
+    ],
+    about: {
+      genre: 'Slide Puzzle Game & Arcade Block Escape',
+      platform: 'Web browser (Mobile, Tablet, Desktop)',
+      price: 'Free (Zero Downloads or Installs)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   bendroom: {
     gameId: 'bendroom',
     gameTitle: 'BENDROOM',

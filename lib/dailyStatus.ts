@@ -71,6 +71,26 @@ export function getGameDailyStatus(gameId: string): DailyChallengeStatus {
         streak: parsed?.dailyStreak ?? 0,
       };
     }
+
+    if (gameId === 'jam-out') {
+      const raw = localStorage.getItem('jo.v1');
+      if (!raw) {
+        return { hasDaily: true, playedToday: false, dailyBest: 0, streak: 0 };
+      }
+      const parsed = JSON.parse(raw) as {
+        dailyDate?: string | null;
+        dailyBest?: number | null;
+        dailyClearedToday?: boolean;
+        streak?: number;
+      };
+      const playedToday = parsed?.dailyDate === today && Boolean(parsed?.dailyClearedToday);
+      return {
+        hasDaily: true,
+        playedToday,
+        dailyBest: playedToday && typeof parsed?.dailyBest === 'number' ? Math.round(parsed.dailyBest) : 0,
+        streak: parsed?.streak ?? 0,
+      };
+    }
   } catch {
     return { hasDaily: false, playedToday: false, dailyBest: 0, streak: 0 };
   }

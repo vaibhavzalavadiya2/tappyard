@@ -9,6 +9,7 @@ import { Flame, Shuffle } from 'lucide-react';
 
 // Put newest & highest-hook arcade launches first so mobile visitors see them without scrolling
 const PRIORITY_ORDER = [
+  'jam-out',
   'bendroom',
   'void-feast',
   'neon-ricochet',
@@ -21,6 +22,7 @@ const PRIORITY_ORDER = [
 ];
 
 const SHORT_LABELS: Record<string, string> = {
+  'jam-out': 'Jam Out',
   bendroom: 'Bendroom',
   'void-feast': 'Void Feast',
   'neon-ricochet': 'Ricochet',

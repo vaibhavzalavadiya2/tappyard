@@ -14,15 +14,15 @@ export const BENDROOM_CONFIG = {
     MUTED: 'tappyard-bendroom-muted',
   },
 
-  // Playable interior chamber (360 x 520 portrait arena) with 80px outer bleed inside 520 x 680 logical canvas
-  // so walls can stretch up to 75px outward without clipping off the canvas edge!
+  // Playable interior chamber (360 x 520 portrait arena) with 110px outer bleed inside 580 x 740 logical canvas
+  // so walls can stretch up to 75px outward plus grab ring & neon glow without clipping off the canvas edge!
   WORLD: {
     width: 360,
     height: 520,
-    bleedX: 80,
-    bleedY: 80,
-    canvasWidth: 520,
-    canvasHeight: 680,
+    bleedX: 110,
+    bleedY: 110,
+    canvasWidth: 580,
+    canvasHeight: 740,
     cornerRadius: 36,
     boundaryNodeCount: 64,
   },

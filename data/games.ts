@@ -7,6 +7,7 @@ export interface GameItem {
   title: string;
   description: string;
   category: GameCategory;
+  secondaryCategories?: GameCategory[];
   thumbnail: string;
   route: string;
   sourceType: GameSourceType;
@@ -171,6 +172,23 @@ export const GAMES_CATALOGUE: GameItem[] = [
     accentColor: '#30DDF4',
     updatedAt: '2026-12-01T20:30:00+05:30',
   },
+  {
+    id: 'jam-out',
+    title: 'Jam Out',
+    description:
+      'Tap sliding arrow blocks in clear order! Play a snappy free slide puzzle game online with 9x12 Daily Puzzles, 1.3s combo chains & endless Quick Play.',
+    category: 'Puzzle',
+    secondaryCategories: ['Arcade'],
+    thumbnail: 'jam-out',
+    route: '/games/jam-out',
+    sourceType: 'owned',
+    featured: true,
+    tags: ['Slide Puzzle Game', 'Slide Puzzle Online', 'Block Slide', 'Sliding Puzzle Game', 'Arcade', 'Daily Challenge'],
+    badge: 'NEW',
+    accentColor: '#ffd23f',
+    updatedAt: '2026-12-02T19:00:00+05:30',
+    guidesHref: '/guides/jam-out-tips',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {
@@ -183,7 +201,9 @@ export function getGameById(id: string): GameItem | undefined {
 
 export function getGamesByCategory(category: GameCategory | 'All'): GameItem[] {
   if (category === 'All') return GAMES_CATALOGUE;
-  return GAMES_CATALOGUE.filter((g) => g.category === category);
+  return GAMES_CATALOGUE.filter(
+    (g) => g.category === category || Boolean(g.secondaryCategories?.includes(category))
+  );
 }
 
 export function searchGames(query: string, category: GameCategory | 'All' = 'All'): GameItem[] {
