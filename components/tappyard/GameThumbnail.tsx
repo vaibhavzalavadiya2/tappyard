@@ -1655,6 +1655,56 @@ export default function GameThumbnail({
     );
   }
 
+  if (id === 'tension') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#14182B] ${className}`}>
+        {/* Tactile Physics Toy SVG artwork centered inside 1:1 Hero safe-zone */}
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <rect width="320" height="200" fill="#14182B" />
+          <rect x="64" y="10" width="192" height="180" rx="18" fill="#20263D" stroke="rgba(248,250,252,0.1)" strokeWidth="2" />
+
+          {/* Target ring */}
+          <circle cx="160" cy="48" r="26" fill="rgba(93,226,208,0.14)" />
+          <circle cx="160" cy="48" r="20" fill="rgba(20,24,43,0.7)" stroke="#5DE2D0" strokeWidth="4" />
+          <circle cx="160" cy="48" r="12" fill="none" stroke="rgba(248,250,252,0.5)" strokeWidth="2" />
+          <circle cx="160" cy="48" r="7" fill="#FFD166" />
+
+          {/* Predicted trajectory dots */}
+          <circle cx="160" cy="116" r="2.8" fill="rgba(248,250,252,0.75)" />
+          <circle cx="160" cy="100" r="2.5" fill="rgba(248,250,252,0.6)" />
+          <circle cx="160" cy="84" r="2.2" fill="rgba(248,250,252,0.45)" />
+
+          {/* Stretched elastic ribbon */}
+          <path
+            d="M84 128 Q160 198 236 128"
+            fill="none"
+            stroke="rgba(167,139,250,0.28)"
+            strokeWidth="14"
+            strokeLinecap="round"
+          />
+          <path
+            d="M84 128 Q160 198 236 128"
+            fill="none"
+            stroke="#A78BFA"
+            strokeWidth="7"
+            strokeLinecap="round"
+          />
+          <circle cx="84" cy="128" r="5" fill="#F8FAFC" />
+          <circle cx="236" cy="128" r="5" fill="#F8FAFC" />
+
+          {/* Golden ball cradled at apex */}
+          <circle cx="160" cy="148" r="12" fill="#FFD166" />
+          <circle cx="155" cy="143" r="3" fill="rgba(255,255,255,0.55)" />
+        </svg>
+      </div>
+    );
+  }
+
   // Fallback for other games
   return (
     <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 via-fuchsia-900 to-purple-950 ${className}`}>

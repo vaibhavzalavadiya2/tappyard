@@ -15,7 +15,8 @@
     "test:ricochet": "node scripts/test-ricochet.mjs",
     "test:voidfeast": "node scripts/test-voidfeast.mjs",
     "test:bendroom": "node scripts/test-bendroom.mjs",
-    "test:jamout": "node scripts/test-jamout.mjs"
+    "test:jamout": "node scripts/test-jamout.mjs",
+    "test:tension": "node scripts/test-tension.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.4.6",

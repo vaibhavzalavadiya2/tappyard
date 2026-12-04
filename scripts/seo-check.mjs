@@ -222,6 +222,7 @@ const HTML_ROUTES = [
   { route: '/games/void-feast', file: 'games/void-feast.html', minWords: 150 },
   { route: '/games/bendroom', file: 'games/bendroom.html', minWords: 150 },
   { route: '/games/jam-out', file: 'games/jam-out.html', minWords: 150 },
+  { route: '/games/tension', file: 'games/tension.html', minWords: 150 },
   { route: '/games/2048-puzzle', file: 'games/2048-puzzle.html', minWords: 150 },
   { route: '/games/color-zen', file: 'games/color-zen.html', minWords: 150 },
   { route: '/games/quick-tap', file: 'games/quick-tap.html', minWords: 150 },

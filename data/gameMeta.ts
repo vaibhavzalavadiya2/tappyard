@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  tension: {
+    id: 'tension',
+    tagline: 'Catch. Stretch. Snap.',
+    heroTag: 'NEW PHYSICS ARCADE',
+    controlsShort: 'Catch & Pull Ribbon',
+    controlsLines: [
+      'Glide horizontally to position the elastic ribbon under falling balls',
+      'Pull downward and sideways to stretch tension and preview your arc',
+      'Release to snap into target rings, score bank shots & save missed balls',
+    ],
+    sessionInfo: '60s Precision · 3 Lives',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: 'jam-out',
+  },
   'jam-out': {
     id: 'jam-out',
     tagline: 'Slide Block Arrow Puzzle',

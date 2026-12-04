@@ -189,6 +189,22 @@ export const GAMES_CATALOGUE: GameItem[] = [
     updatedAt: '2026-12-02T19:00:00+05:30',
     guidesHref: '/guides/jam-out-tips',
   },
+  {
+    id: 'tension',
+    title: 'TENSION',
+    description:
+      'Play a free ball bounce game & slingshot physics game online! Catch falling balls on an elastic ribbon, stretch to aim arcs & hit moving target rings.',
+    category: 'Arcade',
+    secondaryCategories: ['Puzzle'],
+    thumbnail: 'tension',
+    route: '/games/tension',
+    sourceType: 'owned',
+    featured: true,
+    tags: ['Physics Games', 'Ball Bounce Game', 'Slingshot Games', 'Puzzle Physics Games', 'Bounce Ball Game'],
+    badge: 'NEW',
+    accentColor: '#A78BFA',
+    updatedAt: '2026-12-04T19:00:00+05:30',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {

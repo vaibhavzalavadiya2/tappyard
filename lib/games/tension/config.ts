@@ -1,0 +1,133 @@
+// TENSION — Centralized Physics, Tuning, Color Tokens & Progression Config
+
+import type { BallPhysicsSpec, BallVariant } from './types';
+
+export const TENSION_CONFIG = {
+  SLUG: 'tension',
+  TITLE: 'TENSION',
+  TAGLINE: 'Catch. Stretch. Snap.',
+  CANONICAL_URL: 'https://tappyard.com/games/tension',
+  STORAGE_KEY: 'tappyard-tension-v1',
+  BEST_SCORE_KEY: 'tappyard-tension-best',
+
+  ARENA: {
+    width: 360,
+    height: 640,
+    dangerFloorY: 622,
+    targetMinY: 86,
+    targetMaxY: 256,
+    targetMarginX: 52,
+    maxDpr: 2,
+  },
+
+  PHYSICS: {
+    gravity: 520,
+    fixedDt: 1 / 120,
+    maxFrameDt: 0.05,
+    ballRadius: 13,
+    initialFallVy: 90,
+    ribbonRestY: 485,
+    ribbonWidth: 116,
+    maxPullX: 100,
+    maxPullY: 125,
+    minLaunchPullY: 16,
+    launchVelXFactor: 5.4,
+    launchVelYFactor: 8.4,
+    launchMinVy: 430,
+    wallRestitution: 0.8,
+    ceilingRestitution: 0.65,
+    ribbonSpringK: 260,
+    ribbonDamping: 11.5,
+    nearMissThresholdY: 534,
+    hitStopPerfectSec: 0.048,
+    trajectorySteps: 64,
+    trajectoryDt: 1 / 60,
+  },
+
+  GAMEPLAY: {
+    roundDurationSec: 60,
+    startingLives: 3,
+    maxCombo: 5,
+    points: {
+      catch: 10,
+      targetHit: 100,
+      perfectHit: 150,
+      wallBounceBonus: 50,
+      nearMissRecovery: 25,
+    },
+    perfectRatio: 0.42, // within 42% of target radius = Perfect Center Hit
+    targetBaseRadius: 29,
+    targetMinRadius: 22,
+  },
+
+  DIAMONDS: {
+    roundFinish: 2,
+    newBestBonus: 3,
+  },
+
+  PALETTE: {
+    bg: '#14182B',
+    arena: '#20263D',
+    arenaGrid: 'rgba(248, 250, 252, 0.045)',
+    ribbon: '#A78BFA',
+    ribbonTaut: '#FF647C',
+    ribbonGlow: 'rgba(167, 139, 250, 0.22)',
+    primaryBall: '#FFD166',
+    secondaryAccent: '#5DE2D0',
+    success: '#72E6A0',
+    danger: '#FF647C',
+    text: '#F8FAFC',
+    mutedText: '#94A3B8',
+  },
+} as const;
+
+export const BALL_SPECS: Record<BallVariant, BallPhysicsSpec> = {
+  normal: {
+    variant: 'normal',
+    label: 'Standard',
+    color: '#FFD166',
+    accentColor: '#FFF3C4',
+    radius: 13,
+    gravityScale: 1.0,
+    launchScale: 1.0,
+    wallRestitution: 0.8,
+    ceilingRestitution: 0.65,
+    ribbonSagScale: 1.0,
+  },
+  heavy: {
+    variant: 'heavy',
+    label: 'Heavy',
+    color: '#F59E0B',
+    accentColor: '#78350F',
+    radius: 15,
+    gravityScale: 1.18,
+    launchScale: 0.84,
+    wallRestitution: 0.72,
+    ceilingRestitution: 0.56,
+    ribbonSagScale: 1.42,
+  },
+  light: {
+    variant: 'light',
+    label: 'Light',
+    color: '#5DE2D0',
+    accentColor: '#E0FBF7',
+    radius: 11.5,
+    gravityScale: 0.78,
+    launchScale: 1.14,
+    wallRestitution: 0.84,
+    ceilingRestitution: 0.72,
+    ribbonSagScale: 0.68,
+  },
+  bouncy: {
+    variant: 'bouncy',
+    label: 'Bouncy',
+    color: '#F472B6',
+    accentColor: '#FCE7F3',
+    radius: 13,
+    gravityScale: 0.96,
+    launchScale: 1.04,
+    wallRestitution: 0.95,
+    ceilingRestitution: 0.88,
+    ribbonSagScale: 0.95,
+  },
+};

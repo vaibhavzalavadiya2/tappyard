@@ -1,6 +1,59 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  tension: {
+    gameId: 'tension',
+    gameTitle: 'TENSION',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/tension',
+    introHeading: 'Play TENSION — Free Physics Games, Ball Bounce & Slingshot Game Online',
+    introText:
+      'TENSION stands out among free physics games and ball bounce games online with a tactile Catch, Stretch, and Snap mechanic. Position the elastic lavender ribbon underneath falling balls, pull downward like a real slingshot game to aim your trajectory arc, and launch into moving target rings above. Master gravity, wall-bounce bank shots, near-miss recoveries, and four distinct ball weights—Standard, Heavy, Light, and Bouncy—across crisp 60-second browser rounds.',
+    howToPlay:
+      'In this physics ball game, slide the elastic ribbon horizontally to catch a falling ball (+10 pts). Pull downward and sideways to stretch the ribbon and inspect your live trajectory preview—pulling left launches right, and pulling farther down builds power. Release to snap into target rings (+100 pts, or +150 pts for a Perfect bullseye, plus +50 pts for wall-bounce bank shots) while stacking up to a 5x combo. If a shot misses, catch the returning ball before it crosses the danger floor to earn a +25 Near-Miss Save.',
+    controls: {
+      touch:
+        'Slide one thumb horizontally anywhere in the arena to position the ribbon, keep dragging downward and sideways after catching, and lift your thumb to snap.',
+      keyboardMouse:
+        'Move your mouse horizontally to position the ribbon, hold click and drag down to stretch and aim, then release to launch. Keyboard: A/D or Arrow keys to move/aim, Arrow Down to stretch, Space/Enter to snap, P to pause, M to mute, and R to restart.',
+    },
+    tips: [
+      'Pulling less than the minimum threshold settles the ribbon safely without launching—use this in tricky puzzle physics games moments to re-center before committing.',
+      'Watch the ball markings as the 60-second round progresses: Heavy amber balls sag the ribbon deeper and launch slower, while Light mint balls float higher.',
+      'Use Bouncy orchid balls like a classic bounce ball game to bank trick shots off side walls (+50 pts bonus multiplied by your active combo).',
+      'Missed a target? Stay ready near the bottom—most free bouncing ball shots fall back into reach for a +25 Near-Miss Save.',
+      'Aim for the inner gold bullseye (Perfect Hit) to trigger a crisp impact pause and maximize your 5x combo score.',
+    ],
+    faqs: [
+      {
+        question: 'How does slingshot aiming work in this ball bounce game?',
+        answer:
+          'TENSION uses inverse slingshot aiming: pulling the ribbon downward and to the left launches the ball upward and to the right. The dotted trajectory preview simulates the exact same gravity and wall-bounce physics as real flight.',
+      },
+      {
+        question: 'Do missed shots in TENSION immediately cost a life?',
+        answer:
+          'No. Unlike strict one-chance target shooting games, missing the ring lets the ball fall back toward the bottom of the arena so you can recover it on the elastic ribbon. You only lose a life if it drops past the red danger floor.',
+      },
+      {
+        question: 'What are the different ball weights in this online physics game?',
+        answer:
+          'After 15 seconds, rounds introduce Light balls (faster launch, gentler gravity), Heavy balls (stronger gravity, deeper ribbon sag), and Bouncy balls (higher wall and ceiling restitution for bank shots). Each type has distinct inner markings as well as color.',
+      },
+      {
+        question: 'Can I replay the interactive tutorial before playing ranked 60s rounds?',
+        answer:
+          'Yes. Click the Tutorial button on the TENSION start screen at any time to practice catching, stretching, and snapping without the 60-second timer running.',
+      },
+    ],
+    about: {
+      genre: 'Physics Games & Ball Bounce Slingshot Game',
+      platform: 'Web browser (Mobile, Tablet, Desktop)',
+      price: 'Free (Zero Downloads or Installs)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   'jam-out': {
     gameId: 'jam-out',
     gameTitle: 'Jam Out',
