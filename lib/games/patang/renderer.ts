@@ -7,6 +7,105 @@ import { PATANG_CONFIG } from './config';
 import { clamp, inZone, markerAt, windAt } from './logic';
 import type { KiteEntity, PatangSimulationState } from './types';
 
+let bgCanvas: HTMLCanvasElement | null = null;
+function getBgCanvas(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (!bgCanvas) {
+    const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H } = PATANG_CONFIG;
+    bgCanvas = document.createElement('canvas');
+    bgCanvas.width = W;
+    bgCanvas.height = H;
+    const bctx = bgCanvas.getContext('2d');
+    if (bctx) {
+      const skyGrad = bctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, '#3a9fe0');
+      skyGrad.addColorStop(0.45, '#72c5f2');
+      skyGrad.addColorStop(0.82, '#ffecc7');
+      skyGrad.addColorStop(1, '#ffd9a8');
+      bctx.fillStyle = skyGrad;
+      bctx.fillRect(0, 0, W, H);
+
+      const sunX = 78;
+      const sunY = 74;
+      const sunGlow = bctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 96);
+      sunGlow.addColorStop(0, 'rgba(255,250,224,0.95)');
+      sunGlow.addColorStop(0.4, 'rgba(255,232,164,0.45)');
+      sunGlow.addColorStop(1, 'rgba(255,232,164,0)');
+      bctx.fillStyle = sunGlow;
+      bctx.beginPath();
+      bctx.arc(sunX, sunY, 96, 0, Math.PI * 2);
+      bctx.fill();
+
+      bctx.fillStyle = '#fff8df';
+      bctx.beginPath();
+      bctx.arc(sunX, sunY, 22, 0, Math.PI * 2);
+      bctx.fill();
+    }
+  }
+  return bgCanvas;
+}
+
+const skylineCache = new Map<number, HTMLCanvasElement>();
+function getSkylineCanvas(
+  baseY: number,
+  fill: string,
+  accent: string,
+  silhouetteSeed: number,
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = skylineCache.get(silhouetteSeed);
+  if (cached) return cached;
+  const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H } = PATANG_CONFIG;
+  const c = document.createElement('canvas');
+  c.width = W + 40;
+  c.height = H;
+  const sctx = c.getContext('2d');
+  if (sctx) {
+    sctx.translate(20, 0);
+    const blocks = [
+      { x: -16, w: 54, h: 68, dome: false, tank: true },
+      { x: 34, w: 62, h: 92, dome: true, tank: false },
+      { x: 92, w: 48, h: 56, dome: false, tank: false },
+      { x: 136, w: 68, h: 84, dome: false, tank: true },
+      { x: 200, w: 52, h: 64, dome: true, tank: false },
+      { x: 248, w: 64, h: 98, dome: false, tank: true },
+      { x: 308, w: 68, h: 72, dome: true, tank: false },
+    ];
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      const h = b.h + ((i + silhouetteSeed) % 2 === 0 ? 10 : -4);
+      const y = baseY - h;
+      sctx.fillStyle = fill;
+      sctx.fillRect(b.x, y, b.w, h + 40);
+      if (b.dome) {
+        sctx.beginPath();
+        sctx.arc(b.x + b.w * 0.5, y, 13, Math.PI, 0);
+        sctx.fill();
+        sctx.fillRect(b.x + b.w * 0.5 - 1.5, y - 20, 3, 8);
+      } else if (b.tank) {
+        sctx.fillStyle = accent;
+        sctx.fillRect(b.x + b.w * 0.28, y - 13, 18, 13);
+        sctx.fillRect(b.x + b.w * 0.25, y - 15, 24, 3);
+      }
+      sctx.fillStyle = accent;
+      for (let wy = y + 12; wy < baseY - 14; wy += 16) {
+        for (let wx = b.x + 8; wx < b.x + b.w - 10; wx += 14) {
+          if ((wx + wy + i) % 3 !== 0) sctx.fillRect(wx, wy, 5, 7);
+        }
+      }
+    }
+    if (silhouetteSeed === 2) {
+      const hazeGrad = sctx.createLinearGradient(0, 315, 0, PATANG_CONFIG.GY);
+      hazeGrad.addColorStop(0, 'rgba(255,241,214,0)');
+      hazeGrad.addColorStop(1, 'rgba(255,235,204,0.58)');
+      sctx.fillStyle = hazeGrad;
+      sctx.fillRect(-20, 315, W + 40, PATANG_CONFIG.GY - 315);
+    }
+  }
+  skylineCache.set(silhouetteSeed, c);
+  return c;
+}
+
 let overlayCanvas: HTMLCanvasElement | null = null;
 function getOverlayCanvas(): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
@@ -151,49 +250,10 @@ function drawSkylineLayer(
     return;
   }
 
-  ctx.save();
-  ctx.translate(offsetX, 0);
-  ctx.fillStyle = fill;
-  const blocks = [
-    { x: -16, w: 54, h: 68, dome: false, tank: true },
-    { x: 34, w: 62, h: 92, dome: true, tank: false },
-    { x: 92, w: 48, h: 56, dome: false, tank: false },
-    { x: 136, w: 68, h: 84, dome: false, tank: true },
-    { x: 200, w: 52, h: 64, dome: true, tank: false },
-    { x: 248, w: 64, h: 98, dome: false, tank: true },
-    { x: 308, w: 68, h: 72, dome: true, tank: false },
-  ];
-
-  for (let i = 0; i < blocks.length; i++) {
-    const b = blocks[i];
-    const h = b.h + ((i + silhouetteSeed) % 2 === 0 ? 10 : -4);
-    const y = baseY - h;
-    ctx.fillStyle = fill;
-    ctx.fillRect(b.x, y, b.w, h + 40);
-
-    // Rooftop dome or water tank detail
-    if (b.dome) {
-      ctx.beginPath();
-      ctx.arc(b.x + b.w * 0.5, y, 13, Math.PI, 0);
-      ctx.fill();
-      ctx.fillRect(b.x + b.w * 0.5 - 1.5, y - 20, 3, 8);
-    } else if (b.tank) {
-      ctx.fillStyle = accent;
-      ctx.fillRect(b.x + b.w * 0.28, y - 13, 18, 13);
-      ctx.fillRect(b.x + b.w * 0.25, y - 15, 24, 3);
-    }
-
-    // Subtle sunlit window dots
-    ctx.fillStyle = accent;
-    for (let wy = y + 12; wy < baseY - 14; wy += 16) {
-      for (let wx = b.x + 8; wx < b.x + b.w - 10; wx += 14) {
-        if ((wx + wy + i) % 3 !== 0) {
-          ctx.fillRect(wx, wy, 5, 7);
-        }
-      }
-    }
+  const cached = getSkylineCanvas(baseY, fill, accent, silhouetteSeed);
+  if (cached) {
+    ctx.drawImage(cached, offsetX - 20, 0);
   }
-  ctx.restore();
 }
 
 function drawRooftops(ctx: CanvasRenderingContext2D, camX: number, time: number, reducedMotion: boolean): void {
@@ -551,15 +611,9 @@ function drawPatangKite(
   const bot: [number, number] = [j[4] * 0.4, h + j[5] * 0.4];
   const left: [number, number] = [-w + j[6] * 0.4, -1 + j[7] * 0.4];
 
-  // Upper-left lit gradient
-  const litGrad = ctx.createLinearGradient(-w, -h, w, h);
-  litGrad.addColorStop(0, '#ffffff');
-  litGrad.addColorStop(0.35, primaryColor);
-  litGrad.addColorStop(1, primaryColor);
-
   // 4 facets: two coloured (top-left, bottom-right), two cream (top-right, bottom-left)
   // Top-left (primary lit)
-  ctx.fillStyle = litGrad;
+  ctx.fillStyle = primaryColor;
   ctx.beginPath();
   ctx.moveTo(...top);
   ctx.lineTo(0, 0);
@@ -676,13 +730,19 @@ function drawTimingGauge(ctx: CanvasRenderingContext2D, state: PatangSimulationS
   ctx.fill();
   ctx.stroke();
 
-  // Combo badge on gauge if combo > 0
-  if (state.combo > 0) {
-    ctx.font = '700 10px var(--font-mukta), sans-serif';
-    ctx.fillStyle = PALETTE.ink;
-    ctx.textAlign = 'center';
-    ctx.fillText(`PECH COMBO x${state.combo}`, LOGICAL_WIDTH * 0.5, gy - 8);
-  }
+  // Clear action cue right above the gauge
+  ctx.font = '700 11px var(--font-mukta), sans-serif';
+  ctx.textAlign = 'center';
+  const cueText = hitReady
+    ? 'TAP KHEENCH NOW!'
+    : state.combo > 0
+      ? `WAIT FOR GREEN · COMBO x${state.combo}`
+      : 'WAIT FOR GREEN...';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = PALETTE.paper;
+  ctx.strokeText(cueText, LOGICAL_WIDTH * 0.5, gy - 8);
+  ctx.fillStyle = hitReady ? PALETTE.leaf : PALETTE.ink;
+  ctx.fillText(cueText, LOGICAL_WIDTH * 0.5, gy - 8);
 
   ctx.restore();
 }
@@ -698,14 +758,11 @@ export function renderPatangScene(
   // Parallax camera offset slightly tracks player kite X around center
   const camOffset = (W * 0.5 - state.player.x) * 0.65;
 
-  // 1) Sky gradient
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-  skyGrad.addColorStop(0, '#3a9fe0');
-  skyGrad.addColorStop(0.45, '#72c5f2');
-  skyGrad.addColorStop(0.82, '#ffecc7');
-  skyGrad.addColorStop(1, '#ffd9a8');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, W, H);
+  // 1 & 2) Cached sky gradient + sun glow + sun
+  const bg = getBgCanvas();
+  if (bg) {
+    ctx.drawImage(bg, 0, 0, W, H);
+  }
 
   ctx.save();
   if (!reducedMotion && state.shakeTimer > 0) {
@@ -714,23 +771,6 @@ export function renderPatangScene(
     const sy = Math.cos(t * 64) * mag;
     ctx.translate(sx, sy);
   }
-
-  // 2) Sun glow + sun
-  const sunX = 78 + camOffset * 0.012;
-  const sunY = 74;
-  const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 96);
-  sunGlow.addColorStop(0, 'rgba(255,250,224,0.95)');
-  sunGlow.addColorStop(0.4, 'rgba(255,232,164,0.45)');
-  sunGlow.addColorStop(1, 'rgba(255,232,164,0)');
-  ctx.fillStyle = sunGlow;
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, 96, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#fff8df';
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, 22, 0, Math.PI * 2);
-  ctx.fill();
 
   // 3) 3 layers of shaded clouds (parallax 0.015 to 0.05)
   const drift = reducedMotion ? 0 : t;
@@ -791,13 +831,6 @@ export function renderPatangScene(
     2,
     'skyline-1.webp',
   );
-
-  // Haze gradient at horizon
-  const hazeGrad = ctx.createLinearGradient(0, 315, 0, PATANG_CONFIG.GY);
-  hazeGrad.addColorStop(0, 'rgba(255,241,214,0)');
-  hazeGrad.addColorStop(1, 'rgba(255,235,204,0.58)');
-  ctx.fillStyle = hazeGrad;
-  ctx.fillRect(0, 315, W, PATANG_CONFIG.GY - 315);
 
   // 7) Rooftops (parallax 0.02)
   drawRooftops(ctx, camOffset, t, reducedMotion);
@@ -886,6 +919,34 @@ export function renderPatangScene(
     ctx.moveTo(hx, hy - 7);
     ctx.lineTo(hx, hy + 7);
     ctx.stroke();
+  }
+
+  // 10b) Visual "CROSS HERE" guide on nearest rival string when not yet in a duel
+  if (state.duels.length === 0 && state.outcome === 'none' && !state.player.cut) {
+    const targetRival = state.rivals.find((r) => r.alive);
+    if (targetRival) {
+      const gx = targetRival.spec.ax * 0.38 + targetRival.x * 0.62;
+      const gy = RIVAL_AY * 0.38 + targetRival.y * 0.62;
+      const pulseR = reducedMotion ? 13 : 13 + Math.sin(t * 5) * 2.2;
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = PALETTE.paper;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(gx, gy, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (state.level.id === 1 || state.time < 6) {
+        ctx.font = '700 10px var(--font-mukta), sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.strokeText('CROSS HERE', gx, gy - pulseR - 5);
+        ctx.fillStyle = PALETTE.gold;
+        ctx.fillText('CROSS HERE', gx, gy - pulseR - 5);
+      }
+      ctx.restore();
+    }
   }
 
   // 11) Kites (rivals first, then player kite + compact integrity pill above damaged/active rivals)

@@ -147,7 +147,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const maxDpr = rect.width < 500 ? 1.5 : PATANG_CONFIG.MAX_DPR;
+      const maxDpr = rect.width < 500 ? 1 : PATANG_CONFIG.MAX_DPR;
       const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const pw = Math.max(1, Math.round(rect.width * dpr));
       const ph = Math.max(1, Math.round(rect.height * dpr));
@@ -859,11 +859,22 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
             onClick={(e) => {
               if (e.detail === 0) handleKheench();
             }}
-            className={`pt-kheench pt-display relative shrink-0 overflow-hidden rounded-2xl px-6 py-2.5 text-xl cursor-pointer disabled:opacity-55 ${
+            className={`pt-kheench relative shrink-0 overflow-hidden rounded-2xl px-5 py-2 cursor-pointer disabled:opacity-55 ${
               screen === 'playing' && hud.duelLive ? 'pt-kheench-live' : ''
-            }`}
+            } ${screen === 'playing' && hud.inSweetSpot ? '!bg-[#3a9d5d] !text-[#fffaf0]' : ''}`}
           >
-            <span className="relative z-10">KHEENCH!</span>
+            <span className="pt-display relative z-10 block text-lg leading-none">
+              {screen === 'playing' && hud.inSweetSpot ? 'PULL NOW!' : 'KHEENCH!'}
+            </span>
+            <span className="relative z-10 mt-0.5 block text-[10px] font-bold uppercase tracking-wide opacity-90">
+              {screen !== 'playing'
+                ? 'Pull String'
+                : !hud.duelLive
+                  ? 'Cross String'
+                  : hud.inSweetSpot
+                    ? 'Hit Green!'
+                    : 'Wait Green'}
+            </span>
             {hud.cooldownPct > 0 && screen === 'playing' && (
               <span
                 className="absolute inset-y-0 left-0 bg-[#3b2a20]/20"
