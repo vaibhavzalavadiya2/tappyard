@@ -16,7 +16,11 @@
     "test:voidfeast": "node scripts/test-voidfeast.mjs",
     "test:bendroom": "node scripts/test-bendroom.mjs",
     "test:jamout": "node scripts/test-jamout.mjs",
-    "test:tension": "node scripts/test-tension.mjs"
+    "test:tension": "node scripts/test-tension.mjs",
+    "test:mender": "node scripts/test-mender.mjs",
+    "test:mender:browser": "node scripts/test-mender-browser.mjs",
+    "test:patang": "node scripts/test-patang.mjs",
+    "test:patang:browser": "node scripts/test-patang-browser.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.4.6",

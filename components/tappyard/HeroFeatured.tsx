@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
+  'patang',
+  'tension',
   'jam-out',
   'bendroom',
   'void-feast',
@@ -169,6 +171,15 @@ export default function HeroFeatured() {
 
   const getTheme = (id: string) => {
     switch (id) {
+      case 'patang':
+        return {
+          bg: 'from-[#3b2a20] via-[#7c351e] to-[#261a14]',
+          border: 'border-orange-400/60',
+          glow1: 'bg-amber-400/20',
+          glow2: 'bg-sky-400/20',
+          btn: 'bg-gradient-to-r from-[#e4572e] via-[#f2a900] to-[#3a9d5d] shadow-orange-500/35 hover:shadow-amber-400/55',
+          badge: 'bg-amber-400/20 text-amber-200 border-amber-300/45',
+        };
       case 'jam-out':
         return {
           bg: 'from-[#1f2937] via-[#312e81] to-[#111827]',

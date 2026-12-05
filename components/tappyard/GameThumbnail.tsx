@@ -200,6 +200,23 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'patang') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#72c5f2] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect width="64" height="64" fill="#4fb4ee" />
+            <circle cx="14" cy="14" r="7" fill="#fff8df" />
+            <line x1="8" y1="60" x2="26" y2="24" stroke="#3b2a20" strokeWidth="1.5" />
+            <line x1="56" y1="60" x2="44" y2="26" stroke="#3b2a20" strokeWidth="1.5" />
+            <polygon points="26,10 38,22 26,35 14,22" fill="#e4572e" stroke="#3b2a20" strokeWidth="2" />
+            <polygon points="26,10 38,22 26,22" fill="#fff1d6" />
+            <polygon points="46,16 55,26 46,36 37,26" fill="#7b3f8c" stroke="#3b2a20" strokeWidth="2" />
+            <polygon points="46,16 55,26 46,26" fill="#fff1d6" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -1700,6 +1717,81 @@ export default function GameThumbnail({
           {/* Golden ball cradled at apex */}
           <circle cx="160" cy="148" r="12" fill="#FFD166" />
           <circle cx="155" cy="143" r="3" fill="rgba(255,255,255,0.55)" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'patang') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#72c5f2] ${className}`}>
+        {/* Warm Gujarat Uttarayan daylight sky, rooftops, crossing red manja strings & two kites */}
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`ptSky-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3a9fe0" />
+              <stop offset="55%" stopColor="#72c5f2" />
+              <stop offset="100%" stopColor="#ffecc7" />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="200" fill={`url(#ptSky-${uid})`} />
+
+          {/* Sun glow */}
+          <circle cx="64" cy="44" r="38" fill="rgba(255,248,223,0.35)" />
+          <circle cx="64" cy="44" r="16" fill="#fff8df" />
+
+          {/* Fluffy paper clouds */}
+          <g fill="#fffaf0">
+            <circle cx="215" cy="42" r="16" />
+            <circle cx="234" cy="37" r="20" />
+            <circle cx="254" cy="43" r="14" />
+          </g>
+
+          {/* Hazy pol skyline */}
+          <path
+            d="M0 172 H42 V146 H74 V166 H102 V138 H134 V172 H188 V142 H222 V166 H258 V136 H294 V168 H320 V200 H0 Z"
+            fill="rgba(104,134,164,0.45)"
+          />
+
+          {/* Left & right rooftops */}
+          <rect x="0" y="176" width="128" height="24" fill="#d9825c" />
+          <rect x="0" y="172" width="130" height="7" fill="#fff1d6" stroke="#3b2a20" strokeWidth="2.2" />
+          <rect x="192" y="176" width="128" height="24" fill="#cf7a56" />
+          <rect x="190" y="172" width="130" height="7" fill="#fff1d6" stroke="#3b2a20" strokeWidth="2.2" />
+
+          {/* Crossing strings in active pech */}
+          <path d="M56 176 Q116 144 176 72" fill="none" stroke="#e4572e" strokeWidth="3" strokeLinecap="round" />
+          <path d="M262 176 Q198 134 114 84" fill="none" stroke="#e4572e" strokeWidth="2.8" strokeLinecap="round" />
+
+          {/* Duel spark glow */}
+          <circle cx="144" cy="108" r="16" fill="rgba(255,207,77,0.45)" />
+          <circle cx="144" cy="108" r="7" fill="#fffaf0" />
+          <path d="M134 108 H154 M144 98 V118" stroke="#fffaf0" strokeWidth="2.5" strokeLinecap="round" />
+
+          {/* Player Patang kite (top center-left, tilted) */}
+          <g transform="translate(114, 74) rotate(-14)">
+            <polygon points="0,24 -6,34 6,34" fill="#e4572e" stroke="#3b2a20" strokeWidth="1.8" />
+            <polygon points="0,-24 20,-1 0,24 -20,-1" fill="#e4572e" stroke="#3b2a20" strokeWidth="2.6" strokeLinejoin="round" />
+            <polygon points="0,-24 20,-1 0,-1" fill="#fff1d6" />
+            <polygon points="-20,-1 0,-1 0,24" fill="#f8e3ba" />
+            <path d="M-20,-1 Q0,-12 20,-1" fill="none" stroke="#3b2a20" strokeWidth="1.6" />
+            <polygon points="0,-24 20,-1 0,24 -20,-1" fill="none" stroke="#3b2a20" strokeWidth="2.6" strokeLinejoin="round" />
+          </g>
+
+          {/* Rival Patang kite (right) */}
+          <g transform="translate(212, 66) rotate(12)">
+            <polygon points="0,22 -5,31 5,31" fill="#7b3f8c" stroke="#3b2a20" strokeWidth="1.8" />
+            <polygon points="0,-22 18,-1 0,22 -18,-1" fill="#7b3f8c" stroke="#3b2a20" strokeWidth="2.5" strokeLinejoin="round" />
+            <polygon points="0,-22 18,-1 0,-1" fill="#fff1d6" />
+            <polygon points="-18,-1 0,-1 0,22" fill="#f8e3ba" />
+            <path d="M-18,-1 Q0,-10 18,-1" fill="none" stroke="#3b2a20" strokeWidth="1.5" />
+            <polygon points="0,-22 18,-1 0,22 -18,-1" fill="none" stroke="#3b2a20" strokeWidth="2.5" strokeLinejoin="round" />
+          </g>
         </svg>
       </div>
     );

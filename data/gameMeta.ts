@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  patang: {
+    id: 'patang',
+    tagline: 'Indian Kite Fighting Game',
+    heroTag: 'NEW KITE DUELS',
+    controlsShort: 'Drag Sky / Space KHEENCH',
+    controlsLines: [
+      'Drag anywhere in the sky with thumb or mouse (or WASD / Arrows) to cross rival strings',
+      'Wait for the duel gauge marker to enter green, then press KHEENCH (or Space)',
+      'Mistiming a pull loses 12% string (DHEEL!); cut every rival kite for 1–3 stars',
+    ],
+    sessionInfo: '3 Rooftop Duels · Touch & Keys',
+    hasDailyMode: false,
+    scoreUnit: 'stars',
+    nextGameId: 'tension',
+  },
   tension: {
     id: 'tension',
     tagline: 'Catch. Stretch. Snap.',

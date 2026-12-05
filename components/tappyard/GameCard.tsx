@@ -6,6 +6,8 @@ import type { GameItem } from '@/data/games';
 import { getGameUiMeta } from '@/data/gameMeta';
 import { getGameBestScore, type GameStatId } from '@/lib/highScores';
 import { getGameDailyStatus, type DailyChallengeStatus } from '@/lib/dailyStatus';
+import { PATANG_CONFIG } from '@/lib/games/patang/config';
+import { isUttarayanSpecialActive } from '@/lib/games/patang/logic';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import GameThumbnail from './GameThumbnail';
 import { Play, Trophy, ArrowRight } from 'lucide-react';
@@ -23,6 +25,7 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
     dailyBest: 0,
     streak: 0,
   });
+  const [showSeasonalBanner, setShowSeasonalBanner] = useState(false);
 
   const meta = getGameUiMeta(game.id);
 
@@ -30,6 +33,7 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
     const refreshClientState = () => {
       setBestScore(getGameBestScore(game.id as GameStatId));
       setDailyStatus(getGameDailyStatus(game.id));
+      setShowSeasonalBanner(game.id === 'patang' && isUttarayanSpecialActive());
     };
 
     refreshClientState();
@@ -62,6 +66,8 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         return 'hover:border-cyan-400/75 hover:shadow-[0_12px_30px_rgba(48,221,244,0.2)]';
       case '#ffd23f':
         return 'hover:border-amber-300/80 hover:shadow-[0_12px_30px_rgba(255,210,63,0.22)]';
+      case '#e4572e':
+        return 'hover:border-orange-400/80 hover:shadow-[0_12px_30px_rgba(228,87,46,0.22)]';
       default:
         return 'hover:border-pink-500/70 hover:shadow-[0_12px_30px_rgba(236,72,153,0.16)]';
     }
@@ -90,6 +96,14 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         {isNew && (
           <span className="typo-button absolute top-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-pink-500 to-fuchsia-600 text-white border border-pink-300/40 shadow-lg shadow-pink-500/30">
             NEW
+          </span>
+        )}
+        {showSeasonalBanner && (
+          <span
+            data-testid="pt-seasonal-banner"
+            className="typo-button absolute top-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide bg-[#f2a900] text-[#3b2a20] border border-[#3b2a20] shadow-md"
+          >
+            {PATANG_CONFIG.UTTARAYAN_BANNER.label}
           </span>
         )}
         {showDailyBadge && (

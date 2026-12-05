@@ -34,6 +34,8 @@ import {
 } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
+  'patang',
+  'tension',
   'jam-out',
   'bendroom',
   'void-feast',

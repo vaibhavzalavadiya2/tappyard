@@ -119,7 +119,7 @@ check('Sitemap generates from catalogue cleanly with zero duplicates, no changef
   for (const slug of ['arcade', 'puzzle', 'relaxing', 'casual']) {
     assert.ok(seen.has(`${SITE_URL}/category/${slug}`), `Missing category in sitemap: /category/${slug}`);
   }
-  for (const p of ['/about', '/contact', '/privacy', '/terms', '/guides/2048-strategy', '/guides/cupcake-2048-strategy', '/guides/conveyor-sort-tips', '/guides/brick-breaker-tips', '/games-like/2048', '/games-like/slope', '/games-like/tetris', '/games-like/conveyor-sort', '/games-like/brick-breaker', '/games-like/hole-io', '/games-like/block-blast', '/games-like/3d-runner-games', '/games-like/flappy-bird']) {
+  for (const p of ['/about', '/contact', '/privacy', '/terms', '/guides/2048-strategy', '/guides/cupcake-2048-strategy', '/guides/conveyor-sort-tips', '/guides/brick-breaker-tips', '/guides/patang-kite-fighting-tips', '/guides/uttarayan-kite-festival-guide', '/games-like/2048', '/games-like/slope', '/games-like/tetris', '/games-like/conveyor-sort', '/games-like/brick-breaker', '/games-like/hole-io', '/games-like/block-blast', '/games-like/3d-runner-games', '/games-like/flappy-bird']) {
     assert.ok(seen.has(`${SITE_URL}${p}`), `Missing route in sitemap: ${p}`);
   }
 
@@ -223,6 +223,7 @@ const HTML_ROUTES = [
   { route: '/games/bendroom', file: 'games/bendroom.html', minWords: 150 },
   { route: '/games/jam-out', file: 'games/jam-out.html', minWords: 150 },
   { route: '/games/tension', file: 'games/tension.html', minWords: 150 },
+  { route: '/games/patang', file: 'games/patang.html', minWords: 150 },
   { route: '/games/2048-puzzle', file: 'games/2048-puzzle.html', minWords: 150 },
   { route: '/games/color-zen', file: 'games/color-zen.html', minWords: 150 },
   { route: '/games/quick-tap', file: 'games/quick-tap.html', minWords: 150 },
@@ -239,6 +240,8 @@ const HTML_ROUTES = [
   { route: '/games-like/tetris', file: 'games-like/tetris.html', minWords: 500 },
   { route: '/guides/brick-breaker-tips', file: 'guides/brick-breaker-tips.html', minWords: 500 },
   { route: '/guides/jam-out-tips', file: 'guides/jam-out-tips.html', minWords: 500 },
+  { route: '/guides/patang-kite-fighting-tips', file: 'guides/patang-kite-fighting-tips.html', minWords: 500 },
+  { route: '/guides/uttarayan-kite-festival-guide', file: 'guides/uttarayan-kite-festival-guide.html', minWords: 500 },
   { route: '/games-like/brick-breaker', file: 'games-like/brick-breaker.html', minWords: 500 },
   { route: '/games-like/hole-io', file: 'games-like/hole-io.html', minWords: 500 },
 ];

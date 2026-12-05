@@ -19,6 +19,8 @@ export const STATIC_SEO_ROUTES: StaticSeoRouteDef[] = [
   { path: '/guides/conveyor-sort-tips', updatedAt: '2026-11-26T18:51:00+05:30' },
   { path: '/guides/brick-breaker-tips', updatedAt: '2026-11-29T13:45:00+05:30' },
   { path: '/guides/jam-out-tips', updatedAt: '2026-12-02T19:00:00+05:30' },
+  { path: '/guides/patang-kite-fighting-tips', updatedAt: '2026-12-05T09:30:00+05:30' },
+  { path: '/guides/uttarayan-kite-festival-guide', updatedAt: '2026-12-05T09:30:00+05:30' },
   { path: '/games-like/block-blast', updatedAt: '2026-11-21T10:13:18+05:30' },
   { path: '/games-like/3d-runner-games', updatedAt: '2026-11-21T10:13:18+05:30' },
   { path: '/games-like/flappy-bird', updatedAt: '2026-11-21T10:13:18+05:30' },

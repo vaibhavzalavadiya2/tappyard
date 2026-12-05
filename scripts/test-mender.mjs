@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import ts from 'typescript';
+const require = createRequire(import.meta.url);
+require.extensions['.ts'] = (mod, file) =>
+  mod._compile(
+    ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+    file,
+  );
+const { Playground, neutral, STEP, firstHit } = require('../game/mender/simulation.ts');
+const { crossing, decodeProgress, encodeProgress } = require('../game/mender/level.ts');
+function run(g, n, controls = {}) {
+  return Array.from({ length: n }, () => g.step({ ...neutral(), ...controls })).flat();
+}
+{
+  const g = new Playground();
+  run(g, 28, { x: 1 });
+  assert.ok(g.p[0] > 0.8);
+  run(g, 30);
+  const base = g.p[1];
+  run(g, 1, { jump: true });
+  run(g, 24);
+  assert.ok(g.p[1] > base + 0.8);
+  run(g, 110);
+  assert.equal(g.grounded, true);
+  g.p = [-2.7, 0.55, 7];
+  run(g, 60, { z: -1 });
+  assert.ok(g.p[2] >= 5.849);
+  run(g, 1, { jump: true, z: -1 });
+  run(g, 73, { z: -1 });
+  assert.ok(g.p[1] >= 1.1 && g.p[2] < 5.8);
+  console.log('Walk, jump, collision with a step and landing on top passed.');
+}
+{
+  const g = new Playground();
+  assert.equal(g.toggle(), 'blocked');
+  g.p = [0, 1.5, 1];
+  const blocked = new Playground({
+    ...crossing,
+    solids: [...crossing.solids, { center: [0, 3.4, -0.8], size: [2, 3, 0.4], material: 'stone' }],
+  });
+  blocked.p = [...g.p];
+  assert.equal(blocked.toggle(), 'blocked');
+  assert.ok(firstHit([0, 2, 0], [0, -5, 3], crossing.solids[0]) <= 1);
+  for (let i = 0; i < 50; i++) {
+    assert.equal(g.toggle(), 'attach');
+    assert.equal(g.toggle(), 'release');
+  }
+  g.toggle();
+  g.v = [2, 3, -4];
+  const v = [...g.v];
+  g.toggle();
+  assert.deepEqual(g.v, v);
+  g.p = [...crossing.anchor];
+  g.p[1] -= 1;
+  g.v = [0, 0, 0];
+  g.rope = 4;
+  g.grounded = false;
+  run(g, 1);
+  assert.equal(g.tension, 0);
+  assert.ok(g.v[1] < 0);
+  g.p = [0, 0, -2.65];
+  g.rope = 4;
+  run(g, 1);
+  assert.ok(g.tension > 0);
+  run(g, 900);
+  assert.ok(Number.isFinite(g.p[1]));
+  assert.ok(g.distance() < 5.36);
+  console.log('Range, occlusion, repeated attach/release, slack, tension and stability passed.');
+}
+for (const releaseZ of [-4.3, -4.8, -5.3]) {
+  const g = new Playground();
+  let jumped = false,
+    attached = false,
+    released = false;
+  const events = [];
+  for (let i = 0; i < 420 && !g.checkpoint; i++) {
+    const jump = !jumped && g.p[2] < 2.3;
+    const hook = jumped && !attached && g.p[2] < 1.7;
+    const release = attached && !released && g.p[2] < releaseZ;
+    events.push(...g.step({ x: 0, z: -1, jump, thread: hook || release }));
+    jumped ||= jump;
+    attached ||= hook;
+    released ||= release;
+  }
+  assert.ok(
+    ['jump', 'attach', 'release', 'checkpoint'].every((e) => events.includes(e)),
+    JSON.stringify({ releaseZ, events, pos: g.p }),
+  );
+  g.p[1] = -12;
+  assert.ok(run(g, 1).includes('return'));
+  assert.deepEqual(g.v, [0, 0, 0]);
+  assert.equal(g.rope, 0);
+  assert.equal(g.p[2], crossing.checkpoints[1].feet[2]);
+}
+for (const bad of [null, '{', '1', '{}', '{"version":999}', '{"version":1,"level":"other"}']) {
+  assert.equal(decodeProgress(bad, crossing).checkpoint, 0);
+}
+const legacy=JSON.stringify({version:1,level:crossing.id,checkpoint:'terrace'});
+assert.deepEqual(decodeProgress(legacy,crossing),{checkpoint:1,milestone:'broken'});
+for(const [cp,milestone] of [[0,'broken'],[1,'broken'],[1,'tied'],[2,'tied'],[2,'rescued'],[3,'rescued'],[3,'restored']]){
+  assert.deepEqual(decodeProgress(encodeProgress(cp,milestone,crossing),crossing),{checkpoint:cp,milestone});
+}
+assert.equal(decodeProgress(encodeProgress(0,'restored',crossing),crossing).milestone,'broken');
+assert.equal(STEP, 1 / 120);
+{
+  const gap=new Playground(crossing,1);
+  gap.p=[0,.4,-18];
+  assert.ok(run(gap,150).includes('return'),'unfinished span has no walkable deck');
+  const g=new Playground(crossing,1);
+  assert.equal(g.toggle(),'attach');
+  assert.ok(run(g,1,{tie:true}).includes('misaligned'));
+  run(g,35,{pull:true});
+  const partial=g.chapter.bridge.angle;
+  assert.ok(partial<.9 && partial>.05);
+  g.toggle();
+  run(g,190);
+  assert.ok(g.chapter.bridge.angle>partial+.15);
+  g.toggle();
+  run(g,180,{pull:true});
+  assert.ok(g.chapter.bridge.seated);
+  assert.ok(run(g,1,{tie:true}).includes('tied'));
+  g.p=[6,-12,-18];
+  assert.ok(run(g,1).includes('return'));
+  assert.equal(g.chapter.tied,true);
+  assert.equal(g.chapter.bridge.angle,0);
+  assert.ok(run(g,330,{z:-1}).includes('checkpoint'));
+  assert.equal(g.checkpoint,2);
+  console.log('Bridge misalignment, pull, release, knot, solid deck and walking to the lantern house passed.');
+  // Approach the latch from the bridge, release a partial pull, then rescue Pip.
+  assert.equal(g.toggle(),'attach');
+  run(g,30,{pull:true});
+  assert.ok(g.chapter.latch>0 && !g.chapter.rescued);
+  g.toggle();run(g,150);
+  assert.ok(g.chapter.latch<.02);
+  g.toggle();
+  assert.ok(run(g,160,{pull:true}).includes('rescued'));
+  const oldPip=[...g.chapter.pip];
+  run(g,22,{x:1});
+  assert.notDeepEqual(g.chapter.pip,oldPip);
+  assert.ok(!run(g,1,{interact:true}).includes('restored'));
+  g.p=[6,-12,-26];
+  assert.ok(run(g,1).includes('return'));
+  assert.equal(g.chapter.rescued,true);
+  assert.equal(g.checkpoint,2);
+  let jumped=false,hooked=false,released=false;
+  const events=[];
+  for(let i=0;i<410 && g.checkpoint!==3;i++){
+    const jump=!jumped && g.p[2]<-29.2;
+    const hook=jumped && !hooked && g.p[2]<-29.8;
+    const cut=hooked && !released && g.p[2]<-36.3;
+    events.push(...g.step({...neutral(),z:-1,jump,thread:hook||cut}));
+    jumped||=jump;hooked||=hook;released||=cut;
+  }
+  assert.ok(['attach','release','checkpoint'].every(e=>events.includes(e)),JSON.stringify({events,p:g.p}));
+  run(g,25,{z:-1});
+  assert.ok(run(g,1,{interact:true}).includes('restored'));
+  assert.ok(!run(g,1,{interact:true}).includes('restored'));
+  console.log('Latch return, Pip rescue and follow, final swing, shrine activation and progress migration passed.');
+}
+{
+  const g = new Playground();
+  g.p = [0, 0.55, 1.03];
+  g.v = [0, 0, -3];
+  run(g, 4);
+  assert.equal(g.grounded, false);
+  assert.ok(run(g, 1, { jump: true }).includes('jump'));
+  g.p = [0, 0.6, 4];
+  g.v = [0, -2, 0];
+  g.grounded = false;
+  run(g, 1, { jump: true });
+  assert.ok(run(g, 12).includes('jump'), 'jump pressed just before landing is buffered');
+  g.p = [0, 5, -2.65];
+  g.v = [0, 17, 0];
+  g.grounded = false;
+  run(g, 12);
+  assert.ok(g.p[1] <= 5.9 - 0.21 - 0.55 + 1e-4, 'ceiling stops upward motion');
+  g.p = [0, 1, -2.65];
+  g.v = [0, 0, 0];
+  g.toggle();
+  run(g, 20, { x: 1 });
+  assert.ok(g.v[0] > 0.5, 'attached lateral steering');
+  console.log('Coyote time, buffered jump, ceiling and lateral swing steering passed.');
+}
+console.log(
+  'Three complete crossings with different release timings, checkpoint respawn and save reload passed.',
+);

@@ -1,0 +1,140 @@
+/* Patang Paper-and-Ink Tactile UI Styles */
+
+.pt-root {
+  --pt-ink: #3b2a20;
+  --pt-cream: #fff1d6;
+  --pt-paper: #fffaf0;
+  --pt-chili: #e4572e;
+  --pt-turmeric: #f2a900;
+  --pt-leaf: #3a9d5d;
+  --pt-sky: #4fb4ee;
+  --pt-plum: #7b3f8c;
+  font-family: var(--font-mukta), system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 50% 0%, #fff7e6 0%, #fff1d6 65%, #f7e1ba 100%);
+  color: var(--pt-ink);
+  overscroll-behavior: none;
+}
+
+.pt-display {
+  font-family: var(--font-yatra-one), Georgia, serif;
+  letter-spacing: 0.015em;
+}
+
+.pt-card {
+  background: var(--pt-paper);
+  border: 2.5px solid var(--pt-ink);
+  box-shadow: 0 6px 0 var(--pt-ink), 0 12px 24px rgba(59, 42, 32, 0.16);
+}
+
+.pt-bubble {
+  position: relative;
+  background: var(--pt-paper);
+  border: 2.5px solid var(--pt-ink);
+  box-shadow: 0 4px 0 var(--pt-ink);
+}
+
+.pt-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -11px;
+  right: 34px;
+  width: 16px;
+  height: 16px;
+  background: var(--pt-paper);
+  border-right: 2.5px solid var(--pt-ink);
+  border-bottom: 2.5px solid var(--pt-ink);
+  transform: rotate(45deg);
+}
+
+.pt-btn {
+  border: 2.5px solid var(--pt-ink);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.52), 0 4px 0 var(--pt-ink);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.pt-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.pt-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 var(--pt-ink);
+}
+
+.pt-kheench {
+  background: linear-gradient(180deg, #ffb938 0%, #f2a900 100%);
+  color: var(--pt-ink);
+  border: 3px solid var(--pt-ink);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -3px 0 rgba(59, 42, 32, 0.18),
+    0 5px 0 var(--pt-ink);
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 80ms ease, box-shadow 80ms ease, background 140ms ease;
+}
+
+.pt-kheench:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 1px 0 var(--pt-ink);
+}
+
+.pt-kheench-live {
+  background: linear-gradient(180deg, #ff7048 0%, #e4572e 100%);
+  color: #fffaf0;
+  animation: ptPulseLive 0.72s ease-in-out infinite alternate;
+}
+
+@keyframes ptPulseLive {
+  from {
+    box-shadow:
+      inset 0 3px 0 rgba(255, 255, 255, 0.5),
+      0 5px 0 var(--pt-ink),
+      0 0 0 0 rgba(228, 87, 46, 0.45);
+  }
+  to {
+    box-shadow:
+      inset 0 3px 0 rgba(255, 255, 255, 0.6),
+      0 5px 0 var(--pt-ink),
+      0 0 0 8px rgba(228, 87, 46, 0);
+  }
+}
+
+.pt-string-flash {
+  animation: ptStringFlash 0.38s ease-out;
+}
+
+@keyframes ptStringFlash {
+  0%,
+  100% {
+    background-color: #fffaf0;
+  }
+  50% {
+    background-color: #ffd3c7;
+  }
+}
+
+.pt-star-pop {
+  animation: ptStarPop 0.42s cubic-bezier(0.22, 1.45, 0.36, 1) backwards;
+}
+
+@keyframes ptStarPop {
+  from {
+    opacity: 0;
+    transform: scale(0.35) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pt-kheench-live,
+  .pt-string-flash,
+  .pt-star-pop {
+    animation: none !important;
+  }
+}

@@ -35,6 +35,17 @@ export interface GameContentData {
     label: string;
     anchorText: string;
   };
+  extraGuideLink?: {
+    href: string;
+    anchorText: string;
+  };
+  creatorNote?: {
+    heading: string;
+    placeholderNotice: string;
+    body: string;
+    aboutHref: string;
+    aboutLabel: string;
+  };
   faqs: GameFAQItem[];
   about: {
     genre: string;
@@ -50,6 +61,7 @@ interface GameContentBelowFoldProps {
 }
 
 export default function GameContentBelowFold({ data }: GameContentBelowFoldProps) {
+  if (!data) return null;
   const categorySlug = data.category.toLowerCase();
   const catalogEntry = getGameById(data.gameId);
 
@@ -136,8 +148,43 @@ export default function GameContentBelowFold({ data }: GameContentBelowFoldProps
                 <span>Read {data.gameTitle} Strategy &amp; Tips Guide</span>
               </Link>
             )}
+            {data.extraGuideLink && (
+              <Link
+                href={data.extraGuideLink.href}
+                className="typo-button inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-amber-200 transition-colors"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{data.extraGuideLink.anchorText}</span>
+              </Link>
+            )}
           </div>
         </section>
+
+        {/* Optional Creator Story / "Why I made this" Block */}
+        {data.creatorNote && (
+          <section className="lg:p-6 p-4 rounded-2xl bg-amber-950/20 border border-amber-500/30 flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="typo-section-heading text-lg sm:text-xl text-white">
+                {data.creatorNote.heading}
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-200 border border-amber-400/35">
+                {data.creatorNote.placeholderNotice}
+              </span>
+            </div>
+            <p className="typo-body text-xs sm:text-sm text-slate-300 leading-relaxed">
+              {data.creatorNote.body}
+            </p>
+            <div>
+              <Link
+                href={data.creatorNote.aboutHref}
+                className="typo-button inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-amber-200 transition-colors"
+              >
+                <span>{data.creatorNote.aboutLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </section>
+        )}
 
         {/* 3. How to Play & Controls */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:p-6 p-4 rounded-xl bg-slate-900/40 border border-slate-800">

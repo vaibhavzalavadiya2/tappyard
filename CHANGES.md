@@ -1,3 +1,36 @@
+# CHANGES — Patang & TAPPYARD Updates
+
+## Patang — Files Added
+- `public/fonts/YatraOne-Regular.woff2`, `public/fonts/Mukta-{400,600,700}.woff2` — Self-hosted Google Font subsets for offline/sandboxed `next/font/local`.
+- `lib/games/patang/types.ts` — Kite, rival, duel, particle, popup, storage (`pt.v1`), and asset manifest interfaces.
+- `lib/games/patang/config.ts` — Tested prototype physics, clamping, wind, damage, cooldown, paper-and-ink palette tokens, storage key (`pt.v1`), and seasonal `2027-01-01..2027-01-20` banner window.
+- `lib/games/patang/levels.ts` — Starter hand-authored duels (`Kaka, Pol No. 7`, `Dadi's Challenge`, `Pinku and Gang`) with `[HUMAN]` voice slots extensible up to 20 levels.
+- `lib/games/patang/logic.ts` — Pure verbatim `segHit`, `markerAt`, `inZone`, `starsFor`, simulation loop (`stepPatangSimulation`, `triggerKheench`), `pt.v1` `try/catch` storage helpers, and `isUttarayanSpecialActive`.
+- `lib/games/patang/assets.ts` & `lib/games/patang/audio.ts` — Optional `[HUMAN]` sprite (`.webp`) & recorded SFX (`.mp3`) loaders with automatic procedural canvas & Web Audio synthesis fallbacks (zero 404 console probes).
+- `lib/games/patang/renderer.ts` — Back-to-front daylight paper-and-ink Canvas 2D renderer (parallax clouds, distant kites, wind streaks, hazy pol skylines, brick rooftops with chimney/tank/clothesline, flyers, red duel sparks, yaw-squashed hand-inked kites with 6-bead tails, timing gauge, cached paper grain, and `prefers-reduced-motion` gating).
+- `components/games/Patang/Patang.css`, `PatangLoader.tsx`, `PatangClient.tsx` — Tactile two-thumb & keyboard/mouse arcade shell (`360x440` `ResizeObserver` DPR<=2 canvas, speech-bubble intro card, Pause `P`/`Esc` + tab-hidden auto-pause, popping 3-star win/lose cards, share copy, level selector).
+- `app/games/patang/page.tsx` — Server-rendered `/games/patang` page (`noindex` NOT set) with asset scanner, `Yatra One` + `Mukta`, SEO metadata, `<GameHeader>`, dynamic `PatangLoader`, and below-fold guides/FAQs + `"Why I made this"` placeholder linking `/about`.
+- `app/guides/patang-kite-fighting-tips/page.tsx` & `app/guides/uttarayan-kite-festival-guide/page.tsx` — 500+ word strategy and Uttarayan (`Fri 15 Jan 2027` / Vasi Uttarayan `Sat 16 Jan 2027`) festival guides linked bidirectionally with `/games/patang`.
+- `scripts/generate-patang-og.mjs` & `public/og/patang-og.png` (`64.5 KB`, `1200x630`).
+- `lib/games/patang/__tests__/patang.test.ts`, `tests/e2e/patang.spec.ts`, `scripts/test-patang.mjs`, `scripts/test-patang-browser.mjs`.
+- `docs/LEVEL_GUIDE.md` & `docs/ASSET_SPEC.md`.
+
+## Patang — Files Updated
+- `data/games.ts`, `data/gameMeta.ts`, `data/gameContent.ts` — Added `patang` (`Arcade` + `Casual`, `NEW` badge, zero fake counts, keyword-researched copy, `"Why I made this"` `[PLACEHOLDER]` block).
+- `components/tappyard/GameContentBelowFold.tsx` — Added optional `creatorNote` and `extraGuideLink` support.
+- `components/tappyard/GameCard.tsx` — Added `#e4572e` hover accent and date-config `"Uttarayan special"` pill (`2027-01-01..2027-01-20`, hidden outside window).
+- `components/tappyard/GameThumbnail.tsx`, `HeroFeatured.tsx`, `HomeClient.tsx`, `HotGamesRow.tsx`, `Footer.tsx` — Added Patang card & avatar SVG artwork and catalogue priority hooks.
+- `lib/highScores.ts`, `components/tappyard/AccountModal.tsx`, `app/privacy/page.tsx` — Read/report personal stars exclusively from `pt.v1` and documented `pt.v1` in Privacy Policy.
+- `lib/seoRoutes.ts`, `scripts/seo-check.mjs`, `scripts/verify-og-images.mjs`, `package.json`, `docs/HUMAN_TODO.md` — Registered `/games/patang` & both guides, added `test:patang` and `test:patang:browser`, and added Patang `[HUMAN]` checklist.
+
+## How to Verify Patang
+1. `npm run test:patang` — Verifies `segHit` (cross, parallel, miss, endpoint), `markerAt` range, `inZone`, `starsFor` thresholds, level schema invariants, seasonal date checks, scripted win across Levels 1–3, and no-stalemate duel resolution.
+2. `npm run build` — Runs `next build` and `scripts/seo-check.mjs` across all 37 routes (titles `50–60`, descriptions `140–155`, single H1, 500+ words on guides, unique sitemap URLs, zero `aggregateRating`/`plays` strings).
+3. `npm run check-og` — Verifies `public/og/patang-og.png` (`64.5 KB` < `300 KB`) and OG metadata across routes.
+4. `npm run test:patang:browser` (unsandboxed Chromium CDP) — Starts production `next start`, beats Duels 1, 2, and 3 on `/games/patang` via real pointer steering + green-zone KHEENCH triggers, checks `pt.v1` persistence, tests portrait touch & pause/resume, visits both guides, and asserts zero console/page errors.
+
+---
+
 # CHANGES — Jam Out & TAPPYARD Updates
 
 ## Files Added

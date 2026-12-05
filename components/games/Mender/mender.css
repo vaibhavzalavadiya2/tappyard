@@ -1,0 +1,321 @@
+.mender {
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 280px;
+  overflow: hidden;
+  color: #fff6dc;
+  background:
+    radial-gradient(circle at 13% 30%, #fff4c7 0 1.8%, #ffedba99 2%, transparent 18%),
+    radial-gradient(ellipse at 16% 41%, #ffe2ab 0%, transparent 38%),
+    linear-gradient(#7094be 0%, #b2c8dc 33%, #f6d6ba 60%, #d9d4e1 88%);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+}
+.mender canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  outline: 0;
+}
+.mender button,
+.mender a {
+  cursor: pointer;
+}
+.mender[data-mode='playing'] canvas {
+  cursor: grab;
+}
+.mender[data-mode='playing'] canvas:active {
+  cursor: grabbing;
+}
+.mdr-replay {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  color: #ffe4a7;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.mender button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.mdr-top {
+  position: absolute;
+  z-index: 3;
+  inset: max(1rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right)) auto
+    max(1.1rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.mdr-top > * {
+  pointer-events: auto;
+}
+.mdr-back,
+.mdr-tool,
+.mdr-keyhelp,
+.mdr-buttons button,
+.mdr-stick {
+  background: #152e32e8;
+  color: #fff5d9;
+  border: 1px solid #e2d2a666;
+}
+.mdr-back,
+.mdr-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  border-radius: 30px;
+  height: 42px;
+  padding: 0 16px;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+}
+.mdr-tool {
+  width: 44px;
+  padding: 0;
+}
+.mdr-intro {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 8rem clamp(1.5rem, 6vw, 7rem) max(3rem, 8vh);
+  background: linear-gradient(transparent, #142c30aa 40%, #10262bf5);
+}
+.mdr-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: #ffe4a7;
+}
+.mdr-kicker span {
+  width: 36px;
+  height: 2px;
+  background: #efbb66;
+}
+.mender h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+.mdr-intro h1 {
+  font-size: clamp(3.25rem, 7vw, 7.2rem);
+  margin: 0.45rem 0 0.75rem;
+}
+.mdr-intro p,
+.mdr-panel p {
+  font-size: clamp(0.875rem, 1.4vw, 1.05rem);
+  line-height: 1.5;
+  max-width: 31rem;
+  color: #f0ebda;
+}
+.mdr-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: #ffe4a4;
+  color: #2a3028;
+  border-radius: 5px;
+  padding: 0.85rem 1.2rem !important;
+  font-size: 0.89rem;
+  font-weight: 700;
+  margin-top: 1.2rem;
+}
+.mdr-scrim {
+  position: absolute;
+  inset: 0;
+  background: #14252b87;
+  display: grid;
+  place-items: center;
+}
+.mdr-panel {
+  background: #1c3536;
+  color: #fff4d8;
+  padding: 1.6rem 2rem;
+  border: 1px solid #caba9273;
+  border-radius: 12px;
+  display: grid;
+  gap: 0.55rem;
+  max-width: min(92%, 28rem);
+}
+.mender > .mdr-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92%, 28rem);
+}
+.mdr-panel h1 {
+  font-size: 2.5rem;
+}
+.mdr-panel button,
+.mdr-panel a {
+  padding: 0.45rem 0;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.mdr-objective {
+  position: absolute;
+  top: max(4.65rem, calc(env(safe-area-inset-top) + 4rem));
+  left: max(1.1rem, env(safe-area-inset-left));
+  padding: 0.85rem 1rem 0.9rem;
+  max-width: min(21rem, calc(100% - 2.2rem));
+  background: #203a3aec;
+  border-left: 2px solid #e8bc6e;
+  border-radius: 0 7px 7px 0;
+  pointer-events: none;
+}
+.mdr-objective h1 {
+  font-size: clamp(1.45rem, 2.5vw, 2.1rem);
+  margin: 0.27rem 0;
+}
+.mdr-objective p,
+.mdr-objective label {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #ece9d8;
+}
+.mdr-objective label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+}
+.mdr-objective meter {
+  accent-color: gold;
+}
+.mdr-keyhelp {
+  position: absolute;
+  bottom: max(1.1rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 30px;
+  padding: 0.55rem 1rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 0.72rem;
+}
+.mdr-keyhelp kbd {
+  border: 1px solid #e0cd9866;
+  border-radius: 4px;
+  padding: 0.1rem 0.28rem;
+  margin-right: 0.2rem;
+  color: #ffdf94;
+}
+.mdr-touch {
+  display: none;
+}
+.mdr-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 46px;
+  height: 46px;
+  border: 1px dashed #fff4b9bb;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 12px #e9b74b55;
+}
+.mdr-marker[hidden] {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 680px) {
+  .mdr-keyhelp {
+    display: none;
+  }
+  .mdr-touch {
+    position: absolute;
+    bottom: max(1.4rem, env(safe-area-inset-bottom));
+    left: max(1.2rem, env(safe-area-inset-left));
+    right: max(1.2rem, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .mdr-stick,
+  .mdr-buttons {
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .mdr-stick {
+    border-radius: 50%;
+    width: 92px;
+    height: 92px;
+    display: grid;
+    place-items: center;
+    background: #173238a8;
+  }
+  .mdr-stick span {
+    width: 37px;
+    height: 37px;
+    border: 1px solid #f7dfacd9;
+    background: #e2d6ad96;
+    border-radius: 50%;
+  }
+  .mdr-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 196px;
+    gap: 8px;
+  }
+  .mdr-buttons button {
+    border-radius: 50%;
+    height: 58px;
+    width: 58px;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 1px;
+    font-size: 10px;
+  }
+  .mdr-buttons .available {
+    background: #e8be72;
+    color: #293a35;
+  }
+  .mdr-objective {
+    max-width: min(17rem, 76%);
+    padding: 0.55rem 0.8rem;
+  }
+  .mdr-intro {
+    padding-bottom: max(2.4rem, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 480px) {
+  .mdr-intro {
+    padding-top: 2rem;
+    padding-bottom: 1rem;
+  }
+  .mdr-intro h1 {
+    font-size: 2.8rem;
+  }
+  .mdr-top {
+    top: 0.5rem;
+  }
+  .mdr-objective {
+    top: 3.6rem;
+  }
+  .mdr-panel {
+    gap: 0.12rem;
+    padding: 0.8rem 1.2rem;
+  }
+  .mdr-panel .mdr-primary {
+    margin-top: 0.4rem;
+  }
+}

@@ -205,6 +205,29 @@ export const GAMES_CATALOGUE: GameItem[] = [
     accentColor: '#A78BFA',
     updatedAt: '2026-12-04T19:00:00+05:30',
   },
+  {
+    id: 'patang',
+    title: 'Patang',
+    description:
+      'Play Patang, a free Indian kite fighting game online! Cross strings over Gujarat rooftops, time KHEENCH pulls on green, cut rivals & shout Kai Po Che!',
+    category: 'Arcade',
+    secondaryCategories: ['Casual'],
+    thumbnail: 'patang',
+    route: '/games/patang',
+    sourceType: 'owned',
+    featured: true,
+    tags: [
+      'Patang Game',
+      'Kite Fighting Game',
+      'Indian Kite Flying Game',
+      'Uttarayan Game',
+      'Kai Po Che',
+    ],
+    badge: 'NEW',
+    accentColor: '#e4572e',
+    updatedAt: '2026-12-05T09:30:00+05:30',
+    guidesHref: '/guides/patang-kite-fighting-tips',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {

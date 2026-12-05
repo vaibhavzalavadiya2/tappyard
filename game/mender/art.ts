@@ -1,0 +1,448 @@
+import { multiply, pose, type Matrix, type Mesh } from './geometry';
+import { ruins, type V3, type Crossing } from './level';
+import type { Instance } from './renderer';
+import type { Playground } from './simulation';
+
+const limestone = 0xc5b798,
+  basalt = 0x626b79,
+  moss = 0x93aa58,
+  gold = 0xffc447;
+function sceneBuilder(parent?: Matrix) {
+  const objects: Instance[] = [];
+  function put(mesh: Mesh, p: V3, size: V3, color: number, pitch = 0, yaw = 0, roll = 0, glow = 0) {
+    const local = pose(p, size, pitch, yaw, roll);
+    objects.push({ mesh, model: parent ? multiply(parent, local) : local, color, glow });
+  }
+  return { objects, put };
+}
+export function scenery(level: Crossing) {
+  const { objects, put } = sceneBuilder();
+  let seed = 17311;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
+  function tree(x: number, y: number, z: number, s: number, amber: boolean) {
+    put('rock', [x, y + 1.35 * s, z], [0.58 * s, 2.8 * s, 0.64 * s], 0x836745, 0, 0, -0.13);
+    for (let j = 0; j < 7; j++) {
+      const a = j * 2.4,
+        r = j ? 0.98 : 0;
+      put(
+        'round',
+        [x + Math.cos(a) * r * s, y + (3.3 + random() * 0.75) * s, z + Math.sin(a) * r * s],
+        [(2.1 + random()) * s, 1.5 * s, 2.3 * s],
+        (amber ? [0xedab4b, 0xf5bd58, 0xdc8848] : [0x648e72, 0x719a69, 0x8ea45e])[j % 3],
+      );
+    }
+  }
+  function arch(x: number, y: number, z: number, s: number) {
+    for (const side of [-1, 1])
+      for (let j = 0; j < 4; j++)
+        put(
+          'block',
+          [x + side * 1.38 * s, y + (j + 0.5) * 0.65 * s, z],
+          [0.55 * s, 0.635 * s, 0.9 * s],
+          j === 3 ? moss : limestone,
+        );
+    for (let j = 0; j < 11; j++) {
+      const a = ((j + 0.5) * Math.PI) / 11;
+      put(
+        'block',
+        [x + 1.38 * s * Math.cos(a), y + (2.55 + 1.38 * Math.sin(a)) * s, z],
+        [0.59 * s, 0.46 * s, 0.92 * s],
+        j % 5 === 0 ? moss : limestone,
+        0,
+        0,
+        a,
+      );
+    }
+  }
+  function mill(x: number, y: number, z: number, s: number) {
+    put('rock', [x, y + 1.25 * s, z], [2.2 * s, 2.7 * s, 2.2 * s], 0xead5ac);
+    put('spire', [x, y + 3.25 * s, z], [2.8 * s, 1.9 * s, 2.8 * s], 0xa56d65);
+    put('round', [x, y + 1.7 * s, z + s], [0.63 * s, 0.9 * s, 0.13 * s], 0xffcb73, 0, 0, 0, 0.7);
+    for (let j = 0; j < 4; j++) {
+      const a = (j * Math.PI) / 2 + 0.38;
+      put(
+        'block',
+        [x - 0.86 * s * Math.sin(a), y + (2.6 + 0.86 * Math.cos(a)) * s, z + 1.18 * s],
+        [0.31 * s, 1.7 * s, 0.12 * s],
+        0xd7ae7a,
+        0,
+        0,
+        a,
+      );
+    }
+  }
+  function island(x: number, y: number, z: number, w: number, d: number, h: number) {
+    put('rock', [x, y - h / 2, z], [w, h, d], basalt, 0, 0.21);
+    put('round', [x, y - 0.2, z], [w * 0.9, 1.4, d * 0.88], moss);
+    for (let j = 0; j < 9; j++) {
+      const a = j * 2.4;
+      put(
+        'rock',
+        [x + Math.sin(a) * w * 0.31, y - h * 0.52, z + Math.cos(a) * d * 0.31],
+        [w * 0.34, h * (0.7 + random() * 0.55), d * 0.36],
+        j % 2 ? 0x778594 : 0x838485,
+      );
+    }
+  }
+  // Distant settlements are geometric silhouettes. Their size and haze establish scale.
+  for (const [x, y, z, s] of [
+    [-16, 1, -20, 1],
+    [17, 1, -27, 1.3],
+    [-7, 6, -43, 0.86],
+    [1, 5, -58, 1.65],
+    [30, 5, -55, 1],
+    [-30, 7, -56, 1.5],
+  ]) {
+    island(x, y, z, 11 * s, 8 * s, 9 * s);
+    if (x === 17 || x === -7) mill(x, y, z, 1.12 * s);
+    else if (x === 1) {
+      arch(x, y + 0.15, z, 1.6 * s);
+      put('ring', [x, y + 3 * s, z], [2.7 * s, 2.7 * s, 1.2 * s], gold, 0, 0, 0, 0.8);
+      put('spire', [x, y + 2.8 * s, z], [0.82 * s, 2 * s, 0.82 * s], 0xffda8c, 0, 0, 0, 0.7);
+    } else arch(x, y + 0.15, z, 1.2 * s);
+    tree(x - 2.6 * s, y, z + 0.4, s * 0.78, x > 0);
+    for (let k = 0; k < 4; k++)
+      put(
+        'round',
+        [x + 0.3 * k, y - 4.6 * s, z + 3.7 * s],
+        [0.4 * s, 10 * s, 0.3 * s],
+        k % 2 ? 0x9ed5db : 0x86becb,
+      );
+  }
+  for (let j = 0; j < 72; j++) {
+    const x = (random() - 0.5) * 150,
+      z = 15 - random() * 108,
+      y = -10 - random() * 3;
+    put(
+      'round',
+      [x, y, z],
+      [7 + random() * 15, 3 + random() * 4, 6 + random() * 8],
+      j % 3 ? 0xdbe3e2 : 0xcfd9e3,
+      0,
+      0,
+      0,
+      0.78,
+    );
+  }
+  level.solids.forEach((solid, index) => {
+    const [x, y, z] = solid.center,
+      [w, h, d] = solid.size,
+      top = y + h / 2;
+    if (solid.material !== 'island') {
+      put('block', solid.center, solid.size, solid.material === 'beam' ? 0x805c43 : limestone);
+      if (solid.material === 'stone' && h > 2) {
+        for (let k = 0; k < 9; k++) {
+          put(
+            'block',
+            [x, y - h / 2 + ((k + 0.5) * h) / 9, z],
+            [w + 0.085, h / 9 - 0.025, d + 0.085],
+            [0xad9d83, 0xbbae97, 0xc6b99f][k % 3],
+            0,
+            0.025 * Math.sin(k),
+          );
+        }
+        put('block', [x, y + 0.78, z + d * 0.55], [0.39, 1.45, 0.035], 0x8c597a);
+        put(
+          'block',
+          [x, y + 0.85, z + d * 0.58],
+          [0.21, 0.21, 0.04],
+          gold,
+          0,
+          0,
+          Math.PI / 4,
+          0.55,
+        );
+      }
+      if (solid.material === 'beam')
+        for (const t of [-0.42, -0.33, 0.33, 0.42]) {
+          const long = w > d;
+          put(
+            'block',
+            [x + (long ? w * t : 0), y, z + (long ? 0 : d * t)],
+            [long ? 0.08 : w + 0.04, h + 0.045, long ? d + 0.04 : 0.08],
+            0xbc9556,
+          );
+        }
+      return;
+    }
+    put('block', [x, y - 0.08, z], [w, h - 0.16, d], basalt);
+    put('block', [x, top - 0.16, z], [w, 0.32, d], moss);
+    for (let j = 0; j < 34; j++) {
+      const axis = j % 2,
+        side = j % 4 < 2 ? 1 : -1,
+        t = random() - 0.5;
+      const px = x + (axis ? side * w * 0.485 : t * w),
+        pz = z + (axis ? t * d : side * d * 0.485);
+      const depth = 2.5 + random() * 3;
+      put(
+        'rock',
+        [px, top - depth / 2 - 0.16, pz],
+        [0.9 + random(), depth, 1.1 + random()],
+        j % 3 === 0 ? 0x9d9583 : 0x778184,
+        0,
+        random(),
+      );
+      put('round', [px, top - 0.17, pz], [0.85, 0.33, 1.1], j % 3 ? moss : 0xb5bc68);
+      if (j % 3 === 0)
+        for (let k = 0; k < 4; k++)
+          put(
+            'round',
+            [px + 0.16 * Math.sin(k), top - 0.24 - k * 0.35, pz + 0.32],
+            [0.27, 0.62, 0.31],
+            0x567f57,
+            0.1,
+            k,
+            0.4,
+          );
+    }
+    for (let j = 0; j < 18; j++) {
+      const px = x + (random() - 0.5) * 2.5,
+        pz = z + (random() - 0.5) * (d - 0.8);
+      put(
+        'round',
+        [px, top + 0.003, pz],
+        [0.5 + random() * 0.5, 0.025, 0.36 + random() * 0.25],
+        j % 2 ? 0xb3ad87 : 0xa8a787,
+        0,
+        random(),
+      );
+    }
+    for (let j = 0; j < 70; j++) {
+      const px = x + (j % 2 ? 1 : -1) * (1.7 + random() * (w / 2 - 1.75)),
+        pz = z + (random() - 0.5) * (d - 0.4);
+      put(
+        'spire',
+        [px, top + 0.12, pz],
+        [0.13, 0.28, 0.12],
+        j % 2 ? 0x688b50 : 0x83a354,
+        0,
+        0,
+        (random() - 0.5) * 0.7,
+      );
+      if (j % 3 === 0) {
+        const color = j % 2 ? 0xc69ae1 : 0xffe4a0;
+        for (let k = 0; k < 4; k++)
+          put(
+            'round',
+            [px + 0.064 * Math.cos(k * 1.57), top + 0.23, pz + 0.064 * Math.sin(k * 1.57)],
+            [0.11, 0.07, 0.11],
+            color,
+          );
+      }
+    }
+    if (index === 1) {
+      island(-5.7, -0.6, -13, 5, 4, 5);
+      tree(-5.8, -0.4, -13, 0.95, true);
+    }
+  });
+  // Checkpoint pads, swing anchors, bridge socket, Pip cage frame, and shrine stonework.
+  for (const idx of [1, 2, 3]) {
+    const cp = level.checkpoints[idx]?.feet;
+    if (cp) put('ring', [cp[0], cp[1] + 0.025, cp[2]], [1.7, 1.7, 0.18], gold, Math.PI / 2, 0, 0, 0.55);
+  }
+  for (const a of [level.anchor, ruins.finalAnchor]) {
+    put('block', [a[0], a[1] + 0.42, a[2]], [0.13, 0.65, 0.13], 0xb18c4f);
+    put('ring', a, [0.86, 0.86, 0.9], gold, 0, 0, 0, 0.85);
+  }
+  // Bridge hinge & terrace tie-socket posts at z = -15
+  for (const side of [-1, 1]) {
+    put('block', [side * 2.25, ruins.hinge[1] + 0.15, ruins.hinge[2]], [0.28, 0.45, 0.32], 0x805c43);
+    put('block', [side * 1.9, -0.05, -15.05], [0.26, 0.48, 0.26], 0xb18c4f);
+    put('ring', [side * 1.9, 0.22, -15.05], [0.34, 0.34, 0.24], gold, 0, Math.PI / 2, 0, 0.45);
+  }
+  // Pip's cage brass frame around solids[11]
+  const [cx, cy, cz] = ruins.cage;
+  put('block', [cx, cy + 1.92, cz], [1.46, 0.14, 1.42], 0x76513e);
+  for (const sx of [-0.62, 0.62])
+    for (const sz of [-0.58, 0.58])
+      put('block', [cx + sx, cy + 0.96, cz + sz], [0.1, 1.92, 0.1], 0xb18c4f);
+  // Lantern Shrine dais & twin stone pillars
+  const [shx, shy, shz] = ruins.shrine;
+  put('block', [shx, shy + 0.56, shz], [2.1, 0.18, 2.0], moss);
+  for (const side of [-0.72, 0.72])
+    put('block', [shx + side, shy + 1.4, shz], [0.32, 1.65, 0.32], limestone);
+  put('block', [shx, shy + 2.28, shz], [1.9, 0.24, 0.46], limestone);
+  put('ring', [shx, shy + 1.55, shz], [1.05, 1.05, 0.38], 0x9b8e78, 0, 0, 0, 0.2);
+  return objects;
+}
+
+export function actors(g: Playground, time: number, intro = false): Instance[] {
+  const speed = Math.hypot(g.v[0], g.v[2]);
+  const stride = g.grounded ? Math.sin(time * 12) * Math.min(speed / 5, 1) : 0;
+  const bob = 0.03 * Math.abs(stride) + 0.013 * Math.sin(time * 3);
+  const root = pose([g.p[0], g.p[1] - 0.55 + bob, g.p[2]], [1, 1, 1], 0, intro ? -1.85 : g.heading);
+  const { put, objects } = sceneBuilder(root);
+  const cream = 0xffdfaa,
+    hood = 0xcd682e,
+    leather = 0x76513e;
+  put('round', [0, 0.45, 0], [0.61, 0.7, 0.49], cream);
+  put('round', [0, 0.88, 0.005], [0.78, 0.71, 0.66], hood);
+  put('round', [0, 0.87, -0.17], [0.65, 0.56, 0.49], cream);
+  for (const side of [-1, 1]) {
+    put(
+      'round',
+      [side * 0.24, 1.27, 0.07],
+      [0.16, 0.64, 0.15],
+      cream,
+      0.32 + 0.07 * Math.sin(time * 4),
+      0,
+      -side * 0.42,
+    );
+    put('round', [side * 0.245, 1.28, 0], [0.08, 0.42, 0.07], 0xe6a477, 0.32, 0, -side * 0.42);
+    put('round', [side * 0.16, 0.93, -0.375], [0.094, 0.135, 0.07], 0x342c30);
+    put('round', [side * 0.16 - 0.013, 0.96, -0.408], [0.026, 0.031, 0.015], 0xfff8df);
+    put(
+      'round',
+      [side * 0.17, 0.15, -0.015 + side * stride * 0.1],
+      [0.22, 0.28, 0.32],
+      leather,
+      side * stride * 0.55,
+    );
+    put(
+      'round',
+      [side * 0.33, g.rope ? 0.7 : 0.51, g.rope ? -0.15 : 0],
+      [0.16, 0.32, 0.17],
+      cream,
+      g.rope ? -1 : side * stride * 0.5,
+      0,
+      side * 0.25,
+    );
+  }
+  put('round', [0, 0.63, 0], [0.66, 0.19, 0.55], 0xaf4932);
+  put(
+    'rock',
+    [-0.11, 0.46, 0.27],
+    [0.47, 0.54, 0.15],
+    0xbe5035,
+    -0.25 - 0.15 * Math.sin(time * 5),
+    0,
+    -0.24,
+  );
+  put('block', [0.1, 0.44, 0.31], [0.33, 0.29, 0.19], leather, -0.09, 0.08);
+  put('block', [0.1, 0.49, 0.415], [0.08, 0.08, 0.025], gold);
+  const world = sceneBuilder();
+  const ground = g.solids.find(
+    (s) =>
+      Math.abs(g.p[0] - s.center[0]) < s.size[0] / 2 &&
+      Math.abs(g.p[2] - s.center[2]) < s.size[2] / 2 &&
+      s.center[1] + s.size[1] / 2 <= g.p[1],
+  );
+  if (ground)
+    world.put(
+      'round',
+      [g.p[0], ground.center[1] + ground.size[1] / 2 + 0.024, g.p[2]],
+      [0.67, 0.016, 0.4],
+      0x687947,
+    );
+
+  // Movable Fallen Bridge panel pivoting around ruins.hinge
+  const bridgeRoot = pose(ruins.hinge, [1, 1, 1], -g.chapter.bridge.angle, 0, 0);
+  const bridgeArt = sceneBuilder(bridgeRoot);
+  bridgeArt.put('block', [0, -0.2, ruins.span / 2], [4.8, 0.4, ruins.span], 0x805c43);
+  for (const bx of [-1.95, 1.95])
+    bridgeArt.put('block', [bx, -0.18, ruins.span / 2], [0.22, 0.44, ruins.span + 0.05], 0xbc9556);
+  bridgeArt.put('block', [0, 0.22, ruins.span], [0.24, 0.45, 0.24], 0xb18c4f);
+  bridgeArt.put(
+    'ring',
+    [0, 0.57, ruins.span],
+    [0.72, 0.72, 0.35],
+    g.chapter.bridge.seated || g.chapter.tied ? 0xffe8a1 : gold,
+    0,
+    0,
+    0,
+    g.chapter.bridge.seated || g.chapter.tied ? 0.95 : 0.65,
+  );
+  objects.push(...bridgeArt.objects);
+
+  // Golden knot strands securing the repaired bridge into the terrace sockets
+  if (g.chapter.tied) {
+    const br = g.chapter.bridge.ring;
+    for (const side of [-1.9, 1.9]) {
+      const mx = (br[0] + side) / 2,
+        my = (br[1] + 0.22) / 2,
+        mz = (br[2] - 15.05) / 2;
+      const len = Math.hypot(side - br[0], 0.22 - br[1], -15.05 - br[2]);
+      world.put('round', [mx, my, mz], [0.09, 0.09, len], gold, 0, Math.atan2(side - br[0], -15.05 - br[2]), 0, 0.9);
+    }
+  }
+
+  // Pip's cage latch gate & ring
+  const lr = g.chapter.latchRing;
+  world.put('block', [lr[0], lr[1] - 0.18, lr[2]], [0.16, 0.75, 0.22], 0xbc9556);
+  world.put('ring', lr, [0.58, 0.58, 0.32], gold, 0, Math.PI / 4, 0, g.chapter.rescued ? 0.3 : 0.8);
+
+  // Pip companion spirit (glowing cyan-gold orb + fluttering ear wisps)
+  const pip = g.chapter.pip;
+  const pipBob = 0.09 * Math.sin(time * 4.6);
+  const pipPos: V3 = [pip[0], pip[1] + pipBob, pip[2]];
+  world.put('round', pipPos, [0.34, 0.36, 0.34], 0x8ef3ff, 0, 0, 0, 0.96);
+  world.put('ring', pipPos, [0.54, 0.54, 0.16], 0xffe49c, Math.PI / 2 + 0.2 * Math.sin(time * 3), time * 1.4, 0, 0.85);
+  for (const side of [-1, 1]) {
+    world.put(
+      'round',
+      [pipPos[0] + side * 0.22, pipPos[1] + 0.12, pipPos[2]],
+      [0.14, 0.22, 0.08],
+      0xc7fbff,
+      0.2,
+      0,
+      -side * (0.55 + 0.18 * Math.sin(time * 9)),
+      0.85,
+    );
+  }
+
+  // Lantern Shrine lantern core + restoration beacons
+  const [shx, shy, shz] = ruins.shrine;
+  const restored = g.chapter.milestone === 'restored';
+  const shrinePulse = restored ? 1 : 0.35 + 0.2 * Math.sin(time * 3.2);
+  world.put(
+    'round',
+    [shx, shy + 1.55, shz],
+    [restored ? 0.58 : 0.36, restored ? 0.64 : 0.4, restored ? 0.58 : 0.36],
+    restored ? 0xffe694 : 0x7aa4b0,
+    0,
+    0,
+    0,
+    shrinePulse,
+  );
+  if (restored) {
+    world.put('ring', [shx, shy + 1.55, shz], [1.45, 1.45, 0.22], 0xffdf80, Math.PI / 2, time * 1.2, 0, 0.95);
+    for (const cp of g.level.checkpoints)
+      world.put('round', [cp.feet[0], cp.feet[1] + 0.18, cp.feet[2]], [0.36, 0.24, 0.36], 0xffdf80, 0, 0, 0, 0.9);
+  }
+
+  // Highlight current active target (swing anchor, bridge ring, or cage latch)
+  const a = g.targetPoint;
+  if (g.canAttach() || g.attached) {
+    const k = 0.96 + 0.05 * Math.sin(time * 4);
+    world.put('ring', a, [k, k, 0.34], 0xffe8a1, 0, 0, 0, 1);
+  }
+  if (g.attached) {
+    const h = g.hand,
+      sag = g.rope ? Math.min(0.7, Math.max(0, g.rope - g.distance()) * 0.48) : 0.04;
+    let last = h;
+    for (let i = 1; i <= 16; i++) {
+      const t = i / 16,
+        p: V3 = [
+          h[0] + (a[0] - h[0]) * t,
+          h[1] + (a[1] - h[1]) * t - sag * 4 * t * (1 - t),
+          h[2] + (a[2] - h[2]) * t,
+        ];
+      const dx = p[0] - last[0],
+        dy = p[1] - last[1],
+        dz = p[2] - last[2],
+        len = Math.hypot(dx, dy, dz);
+      world.put(
+        'round',
+        [(last[0] + p[0]) / 2, (last[1] + p[1]) / 2, (last[2] + p[2]) / 2],
+        [0.058, 0.058, len + 0.045],
+        i % 4 ? 0xffce57 : 0xffedab,
+        -Math.asin(dy / (len || 1)),
+        Math.atan2(dx, dz),
+        0,
+        1,
+      );
+      last = p;
+    }
+  }
+  return objects.concat(world.objects);
+}
