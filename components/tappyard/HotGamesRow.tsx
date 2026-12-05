@@ -9,20 +9,20 @@ import { Flame, Shuffle } from 'lucide-react';
 
 // Put newest & highest-hook arcade launches first so mobile visitors see them without scrolling
 const PRIORITY_ORDER = [
-  'project-mender',
-  'gyroglide',
-  'patang',
-  'tension',
-  'jam-out',
-  'bendroom',
-  'void-feast',
-  'neon-ricochet',
-  'belt-sort',
   'jelly-bounce',
-  'cupcake-2048',
+  'void-feast',
+  'tension',
+  'belt-sort',
+  'project-mender',
+  'patang',
+  'jam-out',
+  'gyroglide',
+  'neon-ricochet',
+  'bendroom',
   'color-zen',
   '2048-puzzle',
   'quick-tap',
+  'cupcake-2048',
 ];
 
 const SHORT_LABELS: Record<string, string> = {

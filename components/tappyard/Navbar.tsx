@@ -152,8 +152,8 @@ export default function Navbar({
                 onSearchChange(tag.query);
               }}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${searchQuery.toLowerCase() === tag.query.toLowerCase()
-                  ? 'bg-pink-500 text-white shadow-sm shadow-pink-500/30'
-                  : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60'
+                ? 'bg-pink-500 text-white shadow-sm shadow-pink-500/30'
+                : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60'
                 }`}
             >
               {tag.label}
@@ -198,11 +198,10 @@ export default function Navbar({
                   aria-selected={isHighlighted}
                   onMouseEnter={() => setActiveSearchIdx(idx)}
                   onClick={() => setSearchFocused(false)}
-                  className={`group flex items-center justify-between p-2 rounded-xl border transition-all cursor-pointer ${
-                    isHighlighted
-                      ? 'bg-slate-800/95 border-pink-500/60 shadow-sm shadow-pink-500/15'
-                      : 'bg-slate-900/60 hover:bg-slate-800/90 border-slate-800/80 hover:border-pink-500/40'
-                  }`}
+                  className={`group flex items-center justify-between p-2 rounded-xl border transition-all cursor-pointer ${isHighlighted
+                    ? 'bg-slate-800/95 border-pink-500/60 shadow-sm shadow-pink-500/15'
+                    : 'bg-slate-900/60 hover:bg-slate-800/90 border-slate-800/80 hover:border-pink-500/40'
+                    }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-slate-700/80">
@@ -252,7 +251,7 @@ export default function Navbar({
     <>
       <header className="sticky top-0 z-40 w-full bg-[#090d16]/90 backdrop-blur-2xl border-b border-slate-800/80 transition-colors after:absolute after:bottom-0 after:inset-x-0 after:h-[1px] after:bg-gradient-to-r after:from-transparent after:via-pink-500/40 after:to-transparent">
         <div className="container xl:px-5 px-2.5 sm:px-4">
-          <div className="flex items-center justify-between h-14 sm:h-[72px] gap-2 sm:gap-4">
+          <div className="flex items-center justify-between h-13 sm:h-[72px] gap-2 sm:gap-4">
 
             <Link href="/" className="flex items-center gap-2 sm:gap-3 group focus:outline-none shrink-0 min-w-0">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-500 p-0.5 shadow-lg shadow-pink-500/20 group-hover:shadow-[0_0_20px_rgba(236,72,153,0.5)] group-hover:scale-105 transition-all duration-300 shrink-0">

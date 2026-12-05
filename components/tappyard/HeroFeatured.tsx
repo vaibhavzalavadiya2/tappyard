@@ -27,20 +27,20 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
-  'project-mender',
-  'gyroglide',
-  'patang',
-  'tension',
-  'jam-out',
-  'bendroom',
-  'void-feast',
-  'neon-ricochet',
-  'belt-sort',
   'jelly-bounce',
-  'cupcake-2048',
+  'void-feast',
+  'tension',
+  'belt-sort',
+  'project-mender',
+  'patang',
+  'jam-out',
+  'gyroglide',
+  'neon-ricochet',
+  'bendroom',
   'color-zen',
   '2048-puzzle',
   'quick-tap',
+  'cupcake-2048',
 ];
 
 export default function HeroFeatured() {
@@ -350,9 +350,8 @@ export default function HeroFeatured() {
           {/* MOBILE COMPACT VIEW (< lg) */}
           <div
             style={dragSlideStyle}
-            className={`flex flex-col gap-3 lg:hidden relative z-10 ${
-              isDragging ? 'transition-none' : 'transition-transform duration-300 ease-out'
-            }`}
+            className={`flex flex-col gap-3 lg:hidden relative z-10 ${isDragging ? 'transition-none' : 'transition-transform duration-300 ease-out'
+              }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -401,7 +400,7 @@ export default function HeroFeatured() {
             <div className="flex items-center gap-3">
               <Link
                 href={currentGame.route}
-                className={`typo-button flex-1 flex items-center justify-center gap-2 h-11 rounded-xl text-white text-sm font-bold shadow-lg active:scale-[0.98] transition-transform border border-white/20 ${theme.btn}`}
+                className={`typo-button flex-1 flex items-center justify-center gap-2 lg:h-11 h-10 rounded-xl text-white text-sm font-bold shadow-lg active:scale-[0.98] transition-transform border border-white/20 ${theme.btn}`}
               >
                 <Play className="w-4 h-4 fill-white" />
                 <span>PLAY NOW</span>
@@ -416,9 +415,8 @@ export default function HeroFeatured() {
                   type="button"
                   onClick={() => setCurrentIndex(idx)}
                   aria-label={`Show ${game.title}`}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === currentIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/50'
-                  }`}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === currentIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/50'
+                    }`}
                 />
               ))}
             </div>
@@ -427,9 +425,8 @@ export default function HeroFeatured() {
           {/* DESKTOP SPOTLIGHT VIEW (lg+) */}
           <div
             style={dragSlideStyle}
-            className={`hidden lg:flex items-center justify-between gap-6 h-full px-3 relative z-10 ${
-              isDragging ? 'transition-none' : 'transition-transform duration-300 ease-out'
-            }`}
+            className={`hidden lg:flex items-center justify-between gap-6 h-full px-3 relative z-10 ${isDragging ? 'transition-none' : 'transition-transform duration-300 ease-out'
+              }`}
           >
             <div className="flex-1 min-w-0 flex flex-col items-start gap-3">
               {/* Real Status & Signal Badges */}
@@ -494,11 +491,10 @@ export default function HeroFeatured() {
                       type="button"
                       onClick={() => setCurrentIndex(idx)}
                       aria-label={`Spotlight ${game.title}`}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
-                        idx === currentIndex
-                          ? 'w-6 bg-white'
-                          : 'w-2 bg-white/25 hover:bg-white/50'
-                      }`}
+                      className={`h-2 rounded-full transition-all cursor-pointer ${idx === currentIndex
+                        ? 'w-6 bg-white'
+                        : 'w-2 bg-white/25 hover:bg-white/50'
+                        }`}
                     />
                   ))}
                 </div>

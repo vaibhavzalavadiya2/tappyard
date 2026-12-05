@@ -34,20 +34,20 @@ import {
 } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
-  'project-mender',
-  'gyroglide',
-  'patang',
-  'tension',
-  'jam-out',
-  'bendroom',
-  'void-feast',
-  'neon-ricochet',
-  'belt-sort',
   'jelly-bounce',
-  'cupcake-2048',
+  'void-feast',
+  'tension',
+  'belt-sort',
+  'project-mender',
+  'patang',
+  'jam-out',
+  'gyroglide',
+  'neon-ricochet',
+  'bendroom',
   'color-zen',
   '2048-puzzle',
   'quick-tap',
+  'cupcake-2048',
 ];
 
 export default function HomeClient() {
