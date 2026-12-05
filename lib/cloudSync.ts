@@ -2,7 +2,7 @@
 
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { loadProgress, saveProgress } from '@/game/progress';
+import { loadProgress, saveProgress } from '@/lib/games/jelly-bounce/progress';
 import {
   getWalletDiamonds,
   getGuestDiamondDelta,

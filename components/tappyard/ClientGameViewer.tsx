@@ -8,7 +8,7 @@ import GameThumbnail from './GameThumbnail';
 import ChallengerBanner from './ChallengerBanner';
 import { Gem, Puzzle, Zap, ExternalLink, ArrowLeft } from 'lucide-react';
 
-const GameContainer = dynamic(() => import('@/components/GameContainer'), {
+const GameContainer = dynamic(() => import('@/components/games/JellyBounce/GameContainer'), {
   ssr: false,
   loading: () => (
     <div className="flex-1 w-full h-full flex items-center justify-center bg-gradient-to-b from-sky-100 to-purple-100">

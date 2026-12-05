@@ -1,7 +1,7 @@
 // Centralized per-game best scores, play counts, and recently played history.
 // Keeps existing localStorage keys backward-compatible while triggering cloud sync.
 
-import { loadProgress, saveProgress } from '@/game/progress';
+import { loadProgress, saveProgress } from '@/lib/games/jelly-bounce/progress';
 import { notifyLocalDataChanged } from '@/lib/syncEvents';
 
 export type GameStatId =

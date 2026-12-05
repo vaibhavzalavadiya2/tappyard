@@ -1,7 +1,7 @@
 // Unified TapYard Player Wallet
 // Manages shared currency (Diamonds) and cross-game player state
 
-import { loadProgress, saveProgress } from '@/game/progress';
+import { loadProgress, saveProgress } from '@/lib/games/jelly-bounce/progress';
 import { showToast } from '@/lib/toast';
 import { DATA_CHANGED_EVENT, PROFILE_SYNCED_EVENT, notifyLocalDataChanged } from '@/lib/syncEvents';
 

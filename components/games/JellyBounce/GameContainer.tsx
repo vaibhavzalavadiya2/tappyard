@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { eventBridge, type GameEvent } from '@/game/events';
+import './jelly.css';
+import { eventBridge, type GameEvent } from '@/lib/games/jelly-bounce/events';
 import {
   loadProgress,
   selectSkin,
   unlockSkinWithDiamonds,
   type GameProgress,
-} from '@/game/progress';
-import { audioManager } from '@/game/audio';
+} from '@/lib/games/jelly-bounce/progress';
+import { audioManager } from '@/lib/games/jelly-bounce/audio';
 import MainMenu from './MainMenu';
 import GameHUD from './GameHUD';
 import PauseOverlay from './PauseOverlay';
@@ -75,7 +76,7 @@ export default function GameContainer({ onGameStateChange }: GameContainerProps)
     let game: Phaser.Game;
     let destroyed = false;
 
-    import('@/game/index').then(({ createGame }) => {
+    import('@/lib/games/jelly-bounce').then(({ createGame }) => {
       if (destroyed || !containerRef.current) return;
       game = createGame(containerRef.current);
       gameRef.current = game;
@@ -249,6 +250,7 @@ export default function GameContainer({ onGameStateChange }: GameContainerProps)
       {gameState === 'paused' && (
         <PauseOverlay
           distance={distance}
+          selectedSkin={progress?.selectedSkin}
           onResume={handleResume}
           onRestart={handleRetry}
           isMuted={isMuted}

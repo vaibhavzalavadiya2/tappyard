@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
   --background: #090d16;
@@ -250,7 +250,7 @@ canvas {
 }
 
 /* =============================================
-   New Keyframes — Premium Gaming Portal Animations
+   New Keyframes â€” Premium Gaming Portal Animations
    ============================================= */
 
 @keyframes fadeInUp {
@@ -413,18 +413,49 @@ textarea:focus-visible {
    Thumbnail & Hero Animations
    ============================================= */
 @keyframes float {
-  0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
-  25% { transform: translateY(-8px) translateX(3px); opacity: 0.7; }
-  50% { transform: translateY(-16px) translateX(-2px); opacity: 0.5; }
-  75% { transform: translateY(-10px) translateX(4px); opacity: 0.8; }
+
+  0%,
+  100% {
+    transform: translateY(0) translateX(0);
+    opacity: 0.3;
+  }
+
+  25% {
+    transform: translateY(-8px) translateX(3px);
+    opacity: 0.7;
+  }
+
+  50% {
+    transform: translateY(-16px) translateX(-2px);
+    opacity: 0.5;
+  }
+
+  75% {
+    transform: translateY(-10px) translateX(4px);
+    opacity: 0.8;
+  }
 }
 
 @keyframes chevron-slide {
-  0%, 100% { transform: translateX(0); opacity: 0.8; }
-  50% { transform: translateX(6px); opacity: 1; }
+
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.8;
+  }
+
+  50% {
+    transform: translateX(6px);
+    opacity: 1;
+  }
 }
 
 @keyframes shimmer {
-  0% { background-position: -100% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -100% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
 }
