@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
+  'gyroglide',
   'patang',
   'tension',
   'jam-out',

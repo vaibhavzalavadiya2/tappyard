@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  gyroglide: {
+    id: 'gyroglide',
+    tagline: 'Spin the Core. Rotate the Ship.',
+    heroTag: 'NEW REACTION ARCADE',
+    controlsShort: 'Drag Rotor / Arrows',
+    controlsLines: [
+      'Touch & Mouse: Drag the circular internal rotor CW to swing ship CCW (opposite torque)',
+      'Keyboard: Press Arrow Left/A or Right/D to steer smoothly; P or Esc pauses anytime',
+      'Goal: Align wings & dorsal fin with cyan tunnel gates across 50 levels, Daily & Endless runs',
+    ],
+    sessionInfo: '50 Levels · Daily + Endless',
+    hasDailyMode: true,
+    scoreUnit: 'stars',
+    nextGameId: 'patang',
+  },
   patang: {
     id: 'patang',
     tagline: 'Indian Kite Fighting Game',

@@ -20,7 +20,9 @@
     "test:mender": "node scripts/test-mender.mjs",
     "test:mender:browser": "node scripts/test-mender-browser.mjs",
     "test:patang": "node scripts/test-patang.mjs",
-    "test:patang:browser": "node scripts/test-patang-browser.mjs"
+    "test:patang:browser": "node scripts/test-patang-browser.mjs",
+    "test:gyroglide": "node scripts/test-gyroglide.mjs",
+    "test:gyroglide:browser": "node scripts/test-gyroglide-browser.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.4.6",

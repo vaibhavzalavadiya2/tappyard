@@ -13,6 +13,7 @@ export type GameStatId =
   | 'jam-out'
   | 'tension'
   | 'patang'
+  | 'gyroglide'
   | '2048-puzzle'
   | 'cupcake-2048'
   | 'color-zen'
@@ -34,6 +35,7 @@ export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
   { id: 'jam-out', title: 'Jam Out', unit: 'pts' },
   { id: 'tension', title: 'TENSION', unit: 'pts', storageKey: 'tappyard-tension-best' },
   { id: 'patang', title: 'Patang', unit: 'stars' },
+  { id: 'gyroglide', title: 'GYROGLIDE', unit: 'stars' },
   { id: '2048-puzzle', title: '2048 Neon Fusion', unit: 'pts', storageKey: 'tappyard-2048-best' },
   { id: 'cupcake-2048', title: 'Cupcake 2048', unit: 'pts', storageKey: 'tappyard-cupcake-2048-best' },
   { id: 'color-zen', title: 'Block Grid Zen', unit: 'pts', storageKey: 'tappyard-blockzen-best' },
@@ -80,6 +82,24 @@ export function getGameBestScore(gameId: GameStatId): number {
       let sum = 0;
       for (const v of Object.values(parsed.best)) {
         if (typeof v === 'number' && Number.isFinite(v) && v > 0) sum += Math.floor(v);
+      }
+      return sum;
+    } catch {
+      return 0;
+    }
+  }
+
+  if (gameId === 'gyroglide') {
+    try {
+      const raw = localStorage.getItem('gg.v1');
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw) as { levels?: Record<string, { stars?: number }> };
+      if (!parsed.levels || typeof parsed.levels !== 'object') return 0;
+      let sum = 0;
+      for (const rec of Object.values(parsed.levels)) {
+        if (rec && typeof rec.stars === 'number' && Number.isFinite(rec.stars) && rec.stars > 0) {
+          sum += Math.floor(rec.stars);
+        }
       }
       return sum;
     } catch {
@@ -136,6 +156,14 @@ export function setGameBestScore(
 
   if (gameId === 'patang') {
     const current = getGameBestScore('patang');
+    if (!options?.silentSync && cleanScore > current) {
+      notifyLocalDataChanged('score');
+    }
+    return Math.max(current, cleanScore);
+  }
+
+  if (gameId === 'gyroglide') {
+    const current = getGameBestScore('gyroglide');
     if (!options?.silentSync && cleanScore > current) {
       notifyLocalDataChanged('score');
     }

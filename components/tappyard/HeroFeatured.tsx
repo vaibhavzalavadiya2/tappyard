@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
+  'gyroglide',
   'patang',
   'tension',
   'jam-out',
@@ -171,6 +172,15 @@ export default function HeroFeatured() {
 
   const getTheme = (id: string) => {
     switch (id) {
+      case 'gyroglide':
+        return {
+          bg: 'from-[#101A39] via-[#1D2C6B] to-[#0E132E]',
+          border: 'border-cyan-400/55',
+          glow1: 'bg-cyan-400/20',
+          glow2: 'bg-amber-400/20',
+          btn: 'bg-gradient-to-r from-[#32C7F4] via-[#348BFF] to-[#FFD13F] shadow-cyan-500/35 hover:shadow-cyan-400/55',
+          badge: 'bg-yellow-400/20 text-yellow-200 border-yellow-300/45',
+        };
       case 'patang':
         return {
           bg: 'from-[#3b2a20] via-[#7c351e] to-[#261a14]',

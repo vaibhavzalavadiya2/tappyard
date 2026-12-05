@@ -91,6 +91,26 @@ export function getGameDailyStatus(gameId: string): DailyChallengeStatus {
         streak: parsed?.streak ?? 0,
       };
     }
+
+    if (gameId === 'gyroglide') {
+      const raw = localStorage.getItem('gg.v1');
+      if (!raw) {
+        return { hasDaily: true, playedToday: false, dailyBest: 0, streak: 0 };
+      }
+      const parsed = JSON.parse(raw) as {
+        daily?: {
+          streak?: number;
+          completedDates?: Record<string, { score?: number }>;
+        };
+      };
+      const todayRec = parsed?.daily?.completedDates?.[today];
+      return {
+        hasDaily: true,
+        playedToday: Boolean(todayRec),
+        dailyBest: typeof todayRec?.score === 'number' ? Math.round(todayRec.score) : 0,
+        streak: parsed?.daily?.streak ?? 0,
+      };
+    }
   } catch {
     return { hasDaily: false, playedToday: false, dailyBest: 0, streak: 0 };
   }

@@ -217,6 +217,24 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'gyroglide') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#101A39] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect width="64" height="64" fill="#111A42" />
+            <path d="M16 44 A22 22 0 1 1 48 44" fill="none" stroke="#32C7F4" strokeWidth="5.5" strokeLinecap="round" />
+            <circle cx="32" cy="34" r="11" fill="#FFFFFF" stroke="#101525" strokeWidth="2.5" />
+            <circle cx="32" cy="34" r="7.5" fill="#242A54" stroke="#101525" strokeWidth="1.8" />
+            <path d="M32 34 L29 27 A7.5 7.5 0 0 1 35 27 Z" fill="#FF9F1C" />
+            <path d="M32 34 L39 31 A7.5 7.5 0 0 1 39 37 Z" fill="#FFD13F" />
+            <path d="M32 34 L29 41 A7.5 7.5 0 0 1 35 41 Z" fill="#FF9F1C" />
+            <path d="M32 34 L25 31 A7.5 7.5 0 0 1 25 37 Z" fill="#FFD13F" />
+            <circle cx="32" cy="34" r="2.8" fill="#FFD43B" stroke="#101525" strokeWidth="1.5" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -1791,6 +1809,69 @@ export default function GameThumbnail({
             <polygon points="-18,-1 0,-1 0,22" fill="#f8e3ba" />
             <path d="M-18,-1 Q0,-10 18,-1" fill="none" stroke="#3b2a20" strokeWidth="1.5" />
             <polygon points="0,-22 18,-1 0,22 -18,-1" fill="none" stroke="#3b2a20" strokeWidth="2.5" strokeLinejoin="round" />
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'gyroglide') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#101A39] ${className}`}>
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id={`ggBg-${uid}`} cx="50%" cy="28%" r="75%">
+              <stop offset="0%" stopColor="#1D2C6B" />
+              <stop offset="50%" stopColor="#111A42" />
+              <stop offset="100%" stopColor="#101A39" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="200" fill={`url(#ggBg-${uid})`} />
+
+          {/* Perspective speed lines */}
+          <g stroke="rgba(255,255,255,0.45)" strokeWidth="2" strokeLinecap="round">
+            <line x1="160" y1="54" x2="26" y2="14" />
+            <line x1="160" y1="54" x2="294" y2="16" />
+            <line x1="160" y1="54" x2="18" y2="166" />
+            <line x1="160" y1="54" x2="302" y2="162" />
+          </g>
+
+          {/* Purple comic asteroids */}
+          <polygon points="24,108 58,92 78,128 52,162 18,144" fill="#7D5BD1" stroke="#101525" strokeWidth="3.5" strokeLinejoin="round" />
+          <polygon points="262,62 296,52 310,84 282,112 252,92" fill="#9270F2" stroke="#101525" strokeWidth="3.5" strokeLinejoin="round" />
+
+          {/* Far and near segmented cyan tunnel gates */}
+          <path d="M132 76 A32 32 0 1 1 188 76" fill="none" stroke="#32C7F4" strokeWidth="8" strokeLinecap="round" opacity="0.55" />
+          <path d="M98 134 A72 72 0 1 1 222 134" fill="none" stroke="#101525" strokeWidth="19" strokeLinecap="round" />
+          <path d="M98 134 A72 72 0 1 1 222 134" fill="none" stroke="#32C7F4" strokeWidth="13" strokeLinecap="round" />
+          <path d="M150 96 L160 88 L170 96" fill="none" stroke="#A9C8FF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Hero spacecraft + glowing cyan flame + 4-blade orange rotor */}
+          <g transform="translate(160, 124) rotate(-14)">
+            <path d="M-14 18 Q0 58 14 18 Z" fill="#32C7F4" />
+            <path d="M-7 18 Q0 42 7 18 Z" fill="#FFFFFF" />
+            <path d="M-16 -2 L-42 16 L-18 14 Z" fill="#FFFFFF" stroke="#101525" strokeWidth="3.2" strokeLinejoin="round" />
+            <path d="M16 -2 L42 16 L18 14 Z" fill="#FFFFFF" stroke="#101525" strokeWidth="3.2" strokeLinejoin="round" />
+            <path d="M-14 -12 Q0 -42 14 -12 Z" fill="#FFFFFF" stroke="#101525" strokeWidth="3.2" strokeLinejoin="round" />
+            <path d="M0 -34 Q9 -22 11 -13 L0 -15 Z" fill="#348BFF" />
+            <circle cx="0" cy="0" r="22" fill="#FFFFFF" stroke="#101525" strokeWidth="3.5" />
+            <circle cx="0" cy="0" r="15" fill="#242A54" stroke="#101525" strokeWidth="2.5" />
+            {[0, 90, 180, 270].map((a, idx) => (
+              <path
+                key={a}
+                d="M0 0 L-5 -13 A14 14 0 0 1 5 -13 Z"
+                transform={`rotate(${a})`}
+                fill={idx % 2 === 0 ? '#FF9F1C' : '#FFD13F'}
+                stroke="#101525"
+                strokeWidth="2"
+              />
+            ))}
+            <circle cx="0" cy="0" r="5" fill="#FFD43B" stroke="#101525" strokeWidth="2" />
           </g>
         </svg>
       </div>

@@ -1,6 +1,58 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  gyroglide: {
+    gameId: 'gyroglide',
+    gameTitle: 'GYROGLIDE',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/gyroglide',
+    introHeading: 'Play GYROGLIDE — Free Space Tunnel Rotation Arcade Game Online',
+    introText:
+      'GYROGLIDE is an original space tunnel skill arcade game built around authentic spacecraft reaction-wheel physics. Instead of steering your hull directly, you spin the blazing orange gyroscope core inside your craft: accelerating the rotor clockwise generates equal-and-opposite torque that rotates your ship counter-clockwise. Read incoming cyan tunnel gates ahead, manage rotor RPM momentum, chain clean and perfect passes up to x5 combos, and beat all 50 levels plus Daily and Endless runs instantly in your browser with zero downloads.',
+    howToPlay:
+      'Spin the tactile bottom rotor wheel or tap steering controls as cyan space tunnel gates rush toward your craft. Every clockwise spin pushes your ship nose counter-clockwise through conservation of angular momentum. Match both wing notches and the dorsal fin within 8 degrees for a gold PERFECT bonus, or stay inside 15 degrees for a CLEAN pass. Watch the ROTOR meter on the left—if spin speed climbs near 100%, motor authority drops until you brake and reverse spin in the opposite direction. Clear all gates with 3 hull points intact to earn up to 3 stars.',
+    controls: {
+      touch:
+        'Drag your finger clockwise or counter-clockwise around the center orange rotor dial—the ship rotates opposite to your rotor spin. Toggle optional L/R tap buttons anytime in Settings.',
+      keyboardMouse:
+        'Spin the wheel with your mouse or steer cleanly using Left / Right Arrow keys (or A / D). Press P or Escape to pause your flight.',
+    },
+    tips: [
+      'Start rotating a split second earlier than standard tunnel runners because reaction torque builds angular velocity smoothly rather than snapping.',
+      'Reversing spin direction when the rotor exceeds 80% RPM delivers stronger braking authority than slowing gently to zero.',
+      'Look past the nearest gate toward the second upcoming cyan arch so your reversals chain smoothly across narrow and double-gate bends.',
+      'Try Practice Mode from the menu or pause screen to learn tricky Tier 4 and Tier 5 rotating corridors at 72% speed with invulnerability.',
+    ],
+    faqs: [
+      {
+        question: 'How does the indirect reaction-wheel control work in GYROGLIDE?',
+        answer:
+          'Unlike direct steering arcade games, GYROGLIDE models Newton third-law angular momentum between your ship hull and its internal flywheel. Spinning the rotor clockwise accelerates the spacecraft counter-clockwise, while reversing rotor spin brakes rotation rapidly.',
+      },
+      {
+        question: 'What modes and levels are included in GYROGLIDE online?',
+        answer:
+          'GYROGLIDE includes 50 handcrafted Campaign levels spanning six difficulty tiers, a deterministic seeded Daily Run shared worldwide with streak tracking, a survival Endless Corridor mode with rising speed, and a Practice Mode for learning tough gate sequences.',
+      },
+      {
+        question: 'What happens when the ROTOR gauge nears 100% saturation?',
+        answer:
+          'Just like real reaction wheels on spacecraft, once internal flywheel speed reaches ceiling capacity, spinning further in the same direction loses motor torque. Reverse your spin direction to dump momentum and swing cleanly the other way.',
+      },
+      {
+        question: 'Can I play GYROGLIDE free on both mobile phones and desktop computers?',
+        answer:
+          'Yes. GYROGLIDE runs natively inside HTML5 Canvas at up to 120 Hz physics accuracy across portrait mobile phones, tablets, and desktop browsers with circular touch drag, optional L/R buttons, mouse support, and keyboard arrows.',
+      },
+    ],
+    about: {
+      genre: 'Space Tunnel Physics & Rotation Skill Arcade',
+      platform: 'Web browser (Mobile, Tablet, Desktop)',
+      price: 'Free (Zero Downloads or Installs)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   patang: {
     gameId: 'patang',
     gameTitle: 'Patang',

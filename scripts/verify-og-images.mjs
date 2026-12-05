@@ -18,6 +18,7 @@ const routes = [
   { url: '/games/jam-out', file: 'games/jam-out.html' },
   { url: '/games/tension', file: 'games/tension.html' },
   { url: '/games/patang', file: 'games/patang.html' },
+  { url: '/games/gyroglide', file: 'games/gyroglide.html' },
   { url: '/guides/2048-strategy', file: 'guides/2048-strategy.html' },
   { url: '/guides/jam-out-tips', file: 'guides/jam-out-tips.html' },
   { url: '/guides/patang-kite-fighting-tips', file: 'guides/patang-kite-fighting-tips.html' },

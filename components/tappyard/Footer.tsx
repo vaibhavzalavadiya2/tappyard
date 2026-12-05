@@ -33,6 +33,8 @@ export default function Footer() {
         return 'hover:text-amber-300';
       case 'patang':
         return 'hover:text-orange-400';
+      case 'gyroglide':
+        return 'hover:text-cyan-400';
       default:
         return 'hover:text-purple-400';
     }

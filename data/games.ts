@@ -228,6 +228,28 @@ export const GAMES_CATALOGUE: GameItem[] = [
     updatedAt: '2026-12-05T09:30:00+05:30',
     guidesHref: '/guides/patang-kite-fighting-tips',
   },
+  {
+    id: 'gyroglide',
+    title: 'GYROGLIDE',
+    description:
+      'Play GYROGLIDE free in your browser! Spin the spacecraft internal rotor to rotate in opposite torque, thread cyan space tunnel gates & beat 50 levels.',
+    category: 'Arcade',
+    secondaryCategories: ['Casual'],
+    thumbnail: 'gyroglide',
+    route: '/games/gyroglide',
+    sourceType: 'owned',
+    featured: true,
+    tags: [
+      'Space Tunnel Game',
+      'Rotation Arcade Game',
+      'Reaction Wheel Physics',
+      'Skill Arcade',
+      'Daily Challenge',
+    ],
+    badge: 'NEW',
+    accentColor: '#32C7F4',
+    updatedAt: '2026-12-05T14:00:00+05:30',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {

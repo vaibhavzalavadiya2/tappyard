@@ -1,0 +1,110 @@
+.gyro-paper-bg {
+  background-color: #eaf3ff;
+  background-image:
+    linear-gradient(to right, #c8ddf7 1px, transparent 1px),
+    linear-gradient(to bottom, #c8ddf7 1px, transparent 1px);
+  background-size: 22px 22px;
+  font-family: var(--font-space-grotesk), system-ui, -apple-system, sans-serif;
+}
+
+.gyro-title-stroke {
+  font-family: var(--font-archivo-black), system-ui, sans-serif;
+  -webkit-text-stroke: 2.5px #101525;
+  text-shadow: 0 5px 0 #101525;
+  paint-order: stroke fill;
+}
+
+.gyro-ink-box {
+  border: 3px solid #101525;
+  box-shadow: 0 4px 0 #101525;
+}
+
+.gyro-ink-box-sm {
+  border: 2.5px solid #101525;
+  box-shadow: 0 3px 0 #101525;
+}
+
+.gyro-ink-btn {
+  border: 3px solid #101525;
+  box-shadow: 0 5px 0 #101525;
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gyro-ink-btn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.gyro-ink-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #101525;
+}
+
+.gyro-ink-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.gyro-title-stroke {
+  -webkit-text-stroke: 2.5px #101525;
+  text-shadow: 0 5px 0 #101525;
+  paint-order: stroke fill;
+}
+
+.gyro-banner {
+  background-color: #ffd13f;
+  border: 3px solid #101525;
+  box-shadow: 0 5px 0 #101525;
+  transform: rotate(-1.5deg);
+}
+
+.gyro-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes gyro-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-14deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(-11deg);
+  }
+}
+
+.gyro-hero-ship {
+  animation: gyro-float 3.2s ease-in-out infinite;
+}
+
+@keyframes gyro-star-pop {
+  0% {
+    transform: scale(0.35) rotate(-14deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.16) rotate(4deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.gyro-star-pop {
+  animation: gyro-star-pop 340ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gyro-hero-ship,
+  .gyro-star-pop {
+    animation: none !important;
+  }
+}
+
+.gyro-reduced-motion .gyro-hero-ship,
+.gyro-reduced-motion .gyro-star-pop {
+  animation: none !important;
+}
