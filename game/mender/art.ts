@@ -1,4 +1,5 @@
 import { multiply, pose, type Matrix, type Mesh } from './geometry';
+import { groveObjects } from './grove';
 import { ruins, type V3, type Crossing } from './level';
 import type { Instance } from './renderer';
 import type { Playground } from './simulation';
@@ -235,34 +236,71 @@ export function scenery(level: Crossing) {
       tree(-5.8, -0.4, -13, 0.95, true);
     }
   });
-  // Checkpoint pads, swing anchors, bridge socket, Pip cage frame, and shrine stonework.
+  // Checkpoint pads, swing anchors, bridge socket, Pip cage / Grove landmarks, and shrine stonework.
+  const isCh2 = level.chapterId === 2;
   for (const idx of [1, 2, 3]) {
     const cp = level.checkpoints[idx]?.feet;
-    if (cp) put('ring', [cp[0], cp[1] + 0.025, cp[2]], [1.7, 1.7, 0.18], gold, Math.PI / 2, 0, 0, 0.55);
+    if (cp) put('ring', [cp[0], cp[1] + 0.025, cp[2]], [1.7, 1.7, 0.18], isCh2 ? 0x67e8b5 : gold, Math.PI / 2, 0, 0, 0.55);
   }
-  for (const a of [level.anchor, ruins.finalAnchor]) {
+  const swingAnchors = level.anchors?.length ? level.anchors : [level.anchor, ruins.finalAnchor];
+  for (const a of swingAnchors) {
     put('block', [a[0], a[1] + 0.42, a[2]], [0.13, 0.65, 0.13], 0xb18c4f);
     put('ring', a, [0.86, 0.86, 0.9], gold, 0, 0, 0, 0.85);
   }
-  // Bridge hinge & terrace tie-socket posts at z = -15
-  for (const side of [-1, 1]) {
-    put('block', [side * 2.25, ruins.hinge[1] + 0.15, ruins.hinge[2]], [0.28, 0.45, 0.32], 0x805c43);
-    put('block', [side * 1.9, -0.05, -15.05], [0.26, 0.48, 0.26], 0xb18c4f);
-    put('ring', [side * 1.9, 0.22, -15.05], [0.34, 0.34, 0.24], gold, 0, Math.PI / 2, 0, 0.45);
+  if (isCh2) {
+    // Ancient Grove trunks around islands (blooming golden canopies sprout dynamically on revival!)
+    for (const [tx, ty, tz, s] of [
+      [-5.6, -0.4, 6, 1.05],
+      [6.1, -0.6, -13, 1.1],
+      [5.9, -0.5, -28, 1.15],
+      [-5.6, -0.4, -47, 1.25],
+      [5.6, -0.4, -47, 1.25],
+    ]) {
+      island(tx, ty - 0.2, tz, 4.4, 3.8, 4.6);
+      put('rock', [tx, ty + 1.5 * s, tz], [0.68 * s, 3.4 * s, 0.72 * s], 0x5c4638, 0, 0, -0.08);
+    }
+    // Bough hinge & Living Bark Tie-Sockets
+    const hng = groveObjects.hinge;
+    const sockZ = groveObjects.socketZ;
+    for (const side of [-1, 1]) {
+      put('block', [side * 2.25, hng[1] + 0.15, hng[2]], [0.3, 0.48, 0.34], 0x5c4638);
+      put('block', [side * 1.9, -0.05, sockZ], [0.28, 0.52, 0.28], 0x5c4638);
+      put('ring', [side * 1.9, 0.24, sockZ], [0.38, 0.38, 0.24], 0x67e8b5, 0, Math.PI / 2, 0, 0.55);
+    }
+    // Keeper Memory Stone seal
+    const [mx, my, mz] = groveObjects.memoryStone;
+    put('block', [mx, my + 0.85, mz + 0.51], [0.56, 0.56, 0.08], 0x8ef3ff, 0, 0, Math.PI / 4, 0.85);
+    // Seed Cradle Pedestal golden bowl
+    const [sx, sy, sz] = groveObjects.seedPedestal;
+    put('ring', [sx, sy + 0.92, sz], [0.85, 0.85, 0.22], gold, Math.PI / 2, 0, 0, 0.75);
+    // Heart-Tree Shrine ancient twisted arch
+    const [shx, shy, shz] = groveObjects.shrine;
+    put('block', [shx, shy + 0.56, shz], [2.2, 0.2, 2.0], 0x4b745d);
+    for (const side of [-0.84, 0.84])
+      put('rock', [shx + side, shy + 1.5, shz], [0.42, 2.1, 0.42], 0x5c4638, 0, 0, side * 0.14);
+    put('rock', [shx, shy + 2.55, shz], [2.2, 0.45, 0.52], 0x5c4638);
+    put('ring', [shx, shy + 1.65, shz], [1.18, 1.18, 0.36], 0x4b745d, 0, 0, 0, 0.3);
+  } else {
+    // Bridge hinge & terrace tie-socket posts at z = -15
+    for (const side of [-1, 1]) {
+      put('block', [side * 2.25, ruins.hinge[1] + 0.15, ruins.hinge[2]], [0.28, 0.45, 0.32], 0x805c43);
+      put('block', [side * 1.9, -0.05, -15.05], [0.26, 0.48, 0.26], 0xb18c4f);
+      put('ring', [side * 1.9, 0.22, -15.05], [0.34, 0.34, 0.24], gold, 0, Math.PI / 2, 0, 0.45);
+    }
+    // Pip's cage brass frame around solids[11]
+    const [cx, cy, cz] = ruins.cage;
+    put('block', [cx, cy + 1.92, cz], [1.46, 0.14, 1.42], 0x76513e);
+    for (const sx of [-0.62, 0.62])
+      for (const sz of [-0.58, 0.58])
+        put('block', [cx + sx, cy + 0.96, cz + sz], [0.1, 1.92, 0.1], 0xb18c4f);
+    // Lantern Shrine dais & twin stone pillars
+    const [shx, shy, shz] = ruins.shrine;
+    put('block', [shx, shy + 0.56, shz], [2.1, 0.18, 2.0], moss);
+    for (const side of [-0.72, 0.72])
+      put('block', [shx + side, shy + 1.4, shz], [0.32, 1.65, 0.32], limestone);
+    put('block', [shx, shy + 2.28, shz], [1.9, 0.24, 0.46], limestone);
+    put('ring', [shx, shy + 1.55, shz], [1.05, 1.05, 0.38], 0x9b8e78, 0, 0, 0, 0.2);
   }
-  // Pip's cage brass frame around solids[11]
-  const [cx, cy, cz] = ruins.cage;
-  put('block', [cx, cy + 1.92, cz], [1.46, 0.14, 1.42], 0x76513e);
-  for (const sx of [-0.62, 0.62])
-    for (const sz of [-0.58, 0.58])
-      put('block', [cx + sx, cy + 0.96, cz + sz], [0.1, 1.92, 0.1], 0xb18c4f);
-  // Lantern Shrine dais & twin stone pillars
-  const [shx, shy, shz] = ruins.shrine;
-  put('block', [shx, shy + 0.56, shz], [2.1, 0.18, 2.0], moss);
-  for (const side of [-0.72, 0.72])
-    put('block', [shx + side, shy + 1.4, shz], [0.32, 1.65, 0.32], limestone);
-  put('block', [shx, shy + 2.28, shz], [1.9, 0.24, 0.46], limestone);
-  put('ring', [shx, shy + 1.55, shz], [1.05, 1.05, 0.38], 0x9b8e78, 0, 0, 0, 0.2);
   return objects;
 }
 
@@ -335,16 +373,24 @@ export function actors(g: Playground, time: number, intro = false): Instance[] {
       0x687947,
     );
 
-  // Movable Fallen Bridge panel pivoting around ruins.hinge
-  const bridgeRoot = pose(ruins.hinge, [1, 1, 1], -g.chapter.bridge.angle, 0, 0);
+  // Movable Fallen Bridge (Ch1) or Living Bough (Ch2) pivoting around chapter hinge
+  const isCh2 = g.level.chapterId === 2;
+  const activeHinge = g.level.hinge ?? ruins.hinge;
+  const activeSpan = g.level.span ?? ruins.span;
+  const bridgeRoot = pose(activeHinge, [1, 1, 1], -g.chapter.bridge.angle, 0, 0);
   const bridgeArt = sceneBuilder(bridgeRoot);
-  bridgeArt.put('block', [0, -0.2, ruins.span / 2], [4.8, 0.4, ruins.span], 0x805c43);
+  bridgeArt.put('block', [0, -0.2, activeSpan / 2], [4.8, 0.4, activeSpan], isCh2 ? 0x5c4638 : 0x805c43);
   for (const bx of [-1.95, 1.95])
-    bridgeArt.put('block', [bx, -0.18, ruins.span / 2], [0.22, 0.44, ruins.span + 0.05], 0xbc9556);
-  bridgeArt.put('block', [0, 0.22, ruins.span], [0.24, 0.45, 0.24], 0xb18c4f);
+    bridgeArt.put(
+      'block',
+      [bx, -0.18, activeSpan / 2],
+      [0.24, 0.46, activeSpan + 0.05],
+      isCh2 ? 0x6ba368 : 0xbc9556,
+    );
+  bridgeArt.put('block', [0, 0.22, activeSpan], [0.24, 0.45, 0.24], 0xb18c4f);
   bridgeArt.put(
     'ring',
-    [0, 0.57, ruins.span],
+    [0, 0.57, activeSpan],
     [0.72, 0.72, 0.35],
     g.chapter.bridge.seated || g.chapter.tied ? 0xffe8a1 : gold,
     0,
@@ -354,22 +400,68 @@ export function actors(g: Playground, time: number, intro = false): Instance[] {
   );
   objects.push(...bridgeArt.objects);
 
-  // Golden knot strands securing the repaired bridge into the terrace sockets
+  // Golden knot strands securing the repaired bridge/bough into sockets
+  const sockZ = g.level.socketZ ?? -15.05;
   if (g.chapter.tied) {
     const br = g.chapter.bridge.ring;
     for (const side of [-1.9, 1.9]) {
       const mx = (br[0] + side) / 2,
         my = (br[1] + 0.22) / 2,
-        mz = (br[2] - 15.05) / 2;
-      const len = Math.hypot(side - br[0], 0.22 - br[1], -15.05 - br[2]);
-      world.put('round', [mx, my, mz], [0.09, 0.09, len], gold, 0, Math.atan2(side - br[0], -15.05 - br[2]), 0, 0.9);
+        mz = (br[2] + sockZ) / 2;
+      const len = Math.hypot(side - br[0], 0.22 - br[1], sockZ - br[2]);
+      world.put('round', [mx, my, mz], [0.09, 0.09, len], gold, 0, Math.atan2(side - br[0], sockZ - br[2]), 0, 0.9);
     }
   }
 
-  // Pip's cage latch gate & ring
-  const lr = g.chapter.latchRing;
-  world.put('block', [lr[0], lr[1] - 0.18, lr[2]], [0.16, 0.75, 0.22], 0xbc9556);
-  world.put('ring', lr, [0.58, 0.58, 0.32], gold, 0, Math.PI / 4, 0, g.chapter.rescued ? 0.3 : 0.8);
+  if (!isCh2) {
+    // Pip's cage latch gate & ring (Chapter 1 only)
+    const lr = g.chapter.latchRing;
+    world.put('block', [lr[0], lr[1] - 0.18, lr[2]], [0.16, 0.75, 0.22], 0xbc9556);
+    world.put('ring', lr, [0.58, 0.58, 0.32], gold, 0, Math.PI / 4, 0, g.chapter.rescued ? 0.3 : 0.8);
+  } else {
+    // Seed of Light glowing orb & aura + Grove transformation on revival
+    const sp = g.chapter.seedPos;
+    const sbob = 0.09 * Math.sin(time * 3.8);
+    const seedPos: V3 = [sp[0], sp[1] + sbob, sp[2]];
+    world.put('round', seedPos, [0.44, 0.48, 0.44], 0xffdf78, 0, 0, 0, 0.98);
+    world.put('ring', seedPos, [0.7, 0.7, 0.18], 0x64ff9e, Math.PI / 2, time * 1.8, 0, 0.92);
+
+    // Forest Canopy Bloom & Woven Golden Loom Root Filaments when Chapter 2 is revived
+    const revived = g.chapter.milestone === 'revived';
+    for (const [tx, ty, tz, s] of [
+      [-5.6, -0.4, 6, 1.05],
+      [6.1, -0.6, -13, 1.1],
+      [5.9, -0.5, -28, 1.15],
+      [-5.6, -0.4, -47, 1.25],
+      [5.6, -0.4, -47, 1.25],
+    ]) {
+      for (let c = 0; c < 4; c++) {
+        const ca = c * 1.57 + (revived ? time * 0.15 : 0);
+        world.put(
+          'round',
+          [tx + Math.cos(ca) * 0.9 * s, ty + 3.4 * s + (c % 2) * 0.45, tz + Math.sin(ca) * 0.9 * s],
+          [revived ? 2.4 * s : 1.5 * s, revived ? 1.55 * s : 0.8 * s, revived ? 2.4 * s : 1.5 * s],
+          revived ? (c % 2 ? 0x58c97a : 0xffcb57) : 0x455a64,
+          0,
+          0,
+          0,
+          revived ? 0.55 : 0,
+        );
+      }
+    }
+    if (revived) {
+      // Luminous golden Loom threads connecting the revived Grove sanctuaries
+      for (const [zA, zB] of [
+        [6, -13],
+        [-13, -28],
+        [-28, -49],
+      ]) {
+        const mz = (zA + zB) / 2;
+        const len = Math.abs(zA - zB);
+        world.put('round', [0, 3.6, mz], [0.09, 0.09, len], gold, 0, 0, 0, 0.95);
+      }
+    }
+  }
 
   // Pip companion spirit (glowing cyan-gold orb + fluttering ear wisps)
   const pip = g.chapter.pip;
@@ -390,22 +482,22 @@ export function actors(g: Playground, time: number, intro = false): Instance[] {
     );
   }
 
-  // Lantern Shrine lantern core + restoration beacons
-  const [shx, shy, shz] = ruins.shrine;
-  const restored = g.chapter.milestone === 'restored';
+  // Lantern Shrine / Heart-Tree shrine core + restoration beacons
+  const [shx, shy, shz] = g.level.shrine ?? ruins.shrine;
+  const restored = g.chapter.restoredAny;
   const shrinePulse = restored ? 1 : 0.35 + 0.2 * Math.sin(time * 3.2);
   world.put(
     'round',
-    [shx, shy + 1.55, shz],
-    [restored ? 0.58 : 0.36, restored ? 0.64 : 0.4, restored ? 0.58 : 0.36],
-    restored ? 0xffe694 : 0x7aa4b0,
+    [shx, shy + (isCh2 ? 1.65 : 1.55), shz],
+    [restored ? 0.62 : 0.36, restored ? 0.68 : 0.4, restored ? 0.62 : 0.36],
+    restored ? (isCh2 ? 0x8cff9d : 0xffe694) : 0x7aa4b0,
     0,
     0,
     0,
     shrinePulse,
   );
   if (restored) {
-    world.put('ring', [shx, shy + 1.55, shz], [1.45, 1.45, 0.22], 0xffdf80, Math.PI / 2, time * 1.2, 0, 0.95);
+    world.put('ring', [shx, shy + (isCh2 ? 1.65 : 1.55), shz], [1.55, 1.55, 0.22], 0xffdf80, Math.PI / 2, time * 1.2, 0, 0.95);
     for (const cp of g.level.checkpoints)
       world.put('round', [cp.feet[0], cp.feet[1] + 0.18, cp.feet[2]], [0.36, 0.24, 0.36], 0xffdf80, 0, 0, 0, 0.9);
   }

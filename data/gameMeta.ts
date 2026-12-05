@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  'project-mender': {
+    id: 'project-mender',
+    tagline: '3D Golden-Thread Adventure',
+    heroTag: 'NEW 3D ADVENTURE',
+    controlsShort: 'WASD / E Thread / F Pull',
+    controlsLines: [
+      'Move with WASD or Arrow keys (mobile left thumbstick) and jump with Space',
+      'Press E (or tap the golden ring) to cast & release your elastic swinging thread',
+      'Hold F to pull bridges or cage latches, Q to tie knots, and Enter to interact',
+    ],
+    sessionInfo: '2 Chapters · 3D WebGL Physics',
+    hasDailyMode: false,
+    scoreUnit: 'stars',
+    nextGameId: 'gyroglide',
+  },
   gyroglide: {
     id: 'gyroglide',
     tagline: 'Spin the Core. Rotate the Ship.',

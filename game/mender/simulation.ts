@@ -54,10 +54,18 @@ export class Playground {
   constructor(
     readonly level: Crossing = crossing,
     checkpoint = 0,
-    milestone: Milestone = 'broken',
+    milestone?: Milestone,
   ) {
-    this.chapter = new Chapter(milestone);
-    this.repairedSolids = [...level.solids, ruins.deck];
+    const chId = level.chapterId ?? 1;
+    const initMilestone: Milestone = milestone ?? (chId === 2 ? 'dormant' : 'broken');
+    const deck = level.deck ?? ruins.deck;
+    this.chapter = new Chapter(
+      initMilestone,
+      chId,
+      level.hinge ?? ruins.hinge,
+      level.span ?? ruins.span,
+    );
+    this.repairedSolids = [...level.solids, deck];
     this.swingPoint = level.anchor;
     this.checkpoint = level.checkpoints[checkpoint] ? checkpoint : 0;
     this.respawn();
@@ -71,19 +79,46 @@ export class Playground {
     this.coyote = this.buffer = this.rope = this.tension = 0;
     this.chapter.reset(this.p);
   }
-  get solids() { return this.chapter.tied ? this.repairedSolids : this.level.solids; }
-  get attached() { return !!this.rope || !!this.chapter.tool; }
+  get solids() {
+    return this.chapter.tied ? this.repairedSolids : this.level.solids;
+  }
+  get attached() {
+    return !!this.rope || !!this.chapter.tool;
+  }
   get targetKind(): ToolTarget | 'swing' {
-    if(this.chapter.tool) return this.chapter.tool;
-    if(this.rope || !this.checkpoint || this.p[2] > -7) return 'swing';
-    if(!this.chapter.tied) return 'bridge';
-    if(!this.chapter.rescued) return 'latch';
+    if (this.chapter.tool) return this.chapter.tool;
+    if (this.level.chapterId === 2) {
+      if (this.rope || this.p[2] > -7.5) return 'swing';
+      if (!this.chapter.tied && this.checkpoint >= 1 && this.p[2] > -21) return 'bridge';
+      return 'swing';
+    }
+    if (this.rope || !this.checkpoint || this.p[2] > -7) return 'swing';
+    if (!this.chapter.tied) return 'bridge';
+    if (!this.chapter.rescued) return 'latch';
     return 'swing';
   }
   get targetPoint(): V3 {
-    if(this.rope) return this.swingPoint;
-    if(this.targetKind==='bridge') return this.chapter.bridge.ring;
-    if(this.targetKind==='latch') return this.chapter.latchRing;
+    if (this.rope) return this.swingPoint;
+    if (this.targetKind === 'bridge') return this.chapter.bridge.ring;
+    if (this.targetKind === 'latch') return this.chapter.latchRing;
+    if (this.level.chapterId === 2 && this.level.anchors?.length) {
+      const h = this.hand;
+      const canFinal =
+        this.chapter.milestone === 'carrying' || this.chapter.milestone === 'revived';
+      const candidates = this.level.anchors.filter(
+        (a) => (a[2] > -28 || canFinal) && a[2] <= this.p[2] + 1.55,
+      );
+      let best = this.level.anchors[this.level.anchors.length - 1];
+      let bestDist = Infinity;
+      for (const a of candidates) {
+        const d = Math.hypot(h[0] - a[0], h[1] - a[1], h[2] - a[2]);
+        if (d < bestDist) {
+          bestDist = d;
+          best = a;
+        }
+      }
+      return best;
+    }
     return this.chapter.rescued && this.p[2] < -20 ? ruins.finalAnchor : this.level.anchor;
   }
   get hand(): V3 {
@@ -100,24 +135,75 @@ export class Playground {
     return Math.hypot(h[0] - a[0], h[1] - a[1], h[2] - a[2]);
   }
   canAttach() {
-    if(this.targetKind==='latch' && this.checkpoint<2)return false;
-    const range = this.targetKind==='bridge' ? 11.5 : this.targetKind==='latch' ? 6 : 8.2;
+    if (this.targetKind === 'latch' && this.checkpoint < 2) return false;
+    if (
+      this.level.chapterId === 2 &&
+      this.targetKind === 'swing' &&
+      this.targetPoint[2] < -28 &&
+      this.chapter.milestone !== 'carrying' &&
+      this.chapter.milestone !== 'revived'
+    ) {
+      return false;
+    }
+    const range = this.targetKind === 'bridge' ? 11.5 : this.targetKind === 'latch' ? 6 : 8.2;
     return this.distance() <= range && this.clearLine();
   }
-  get atShrine(){
-    return this.chapter.milestone==='rescued' && this.checkpoint===3 && this.grounded &&
-      Math.hypot(this.p[0]-ruins.shrine[0],this.p[2]-ruins.shrine[2])<3.45;
+  get atMemoryStone() {
+    if (this.level.chapterId !== 2 || !this.level.memoryStone || this.chapter.memoryRead) {
+      return false;
+    }
+    return (
+      this.grounded &&
+      Math.hypot(this.p[0] - this.level.memoryStone[0], this.p[2] - this.level.memoryStone[2]) < 3.1
+    );
+  }
+  get atSeedPedestal() {
+    if (
+      this.level.chapterId !== 2 ||
+      !this.level.seedPedestal ||
+      this.chapter.milestone !== 'bridged'
+    ) {
+      return false;
+    }
+    return (
+      this.grounded &&
+      Math.hypot(
+        this.p[0] - this.level.seedPedestal[0],
+        this.p[2] - this.level.seedPedestal[2],
+      ) < 3.2
+    );
+  }
+  get atShrine() {
+    if (this.level.chapterId === 2) {
+      const sh = this.level.shrine;
+      return (
+        Boolean(sh) &&
+        this.chapter.milestone === 'carrying' &&
+        this.checkpoint === 3 &&
+        this.grounded &&
+        Math.hypot(this.p[0] - sh![0], this.p[2] - sh![2]) < 3.55
+      );
+    }
+    return (
+      this.chapter.milestone === 'rescued' &&
+      this.checkpoint === 3 &&
+      this.grounded &&
+      Math.hypot(this.p[0] - ruins.shrine[0], this.p[2] - ruins.shrine[2]) < 3.45
+    );
   }
   toggle(): Signal {
     if (this.attached) {
-      this.chapter.tool=null;
+      this.chapter.tool = null;
       this.rope = this.tension = 0;
       return 'release';
     }
     if (!this.canAttach()) return 'blocked';
-    const kind=this.targetKind;
-    if(kind!=='swing'){this.chapter.tool=kind;return 'attach';}
-    this.swingPoint=this.targetPoint;
+    const kind = this.targetKind;
+    if (kind !== 'swing') {
+      this.chapter.tool = kind;
+      return 'attach';
+    }
+    this.swingPoint = this.targetPoint;
     this.rope = clamp(this.distance() * 0.76, 1.3, 5.6);
     return 'attach';
   }
@@ -147,9 +233,9 @@ export class Playground {
   step(input: FrameInput): Signal[] {
     const events: Signal[] = [];
     if (input.thread) events.push(this.toggle());
-    if(this.chapter.tool && !this.canAttach()) events.push(this.toggle());
-    const story=this.chapter.step(STEP, !!input.pull, !!input.tie);
-    if(story) events.push(story);
+    if (this.chapter.tool && !this.canAttach()) events.push(this.toggle());
+    const story = this.chapter.step(STEP, !!input.pull, !!input.tie);
+    if (story) events.push(story);
     if (this.rope && !this.clearLine()) {
       this.toggle();
       events.push('blocked');
@@ -206,7 +292,13 @@ export class Playground {
     this.grounded = falling && floor >= 0;
     if (this.grounded && !wasGrounded) events.push('land');
     const next = this.level.checkpoints[this.checkpoint + 1];
-    const accessible=this.checkpoint===0 || (this.checkpoint===1 ? this.chapter.tied : this.chapter.rescued);
+    const accessible =
+      this.level.chapterId === 2
+        ? this.checkpoint === 0 ||
+          (this.checkpoint === 1
+            ? this.chapter.tied
+            : this.chapter.milestone === 'carrying' || this.chapter.milestone === 'revived')
+        : this.checkpoint === 0 || (this.checkpoint === 1 ? this.chapter.tied : this.chapter.rescued);
     if (this.grounded && next && accessible && next.platform === floor) {
       this.checkpoint++;
       events.push('checkpoint');
@@ -215,11 +307,19 @@ export class Playground {
       this.respawn();
       events.push('return');
     }
-    this.chapter.follow(STEP,this.p,this.heading);
-    if(input.interact && this.atShrine){
-      this.chapter.milestone='restored';
-      this.rope=this.tension=0;
-      events.push('restored');
+    this.chapter.follow(STEP, this.p, this.heading);
+    if (input.interact) {
+      if (this.atSeedPedestal) {
+        this.chapter.milestone = 'carrying';
+        events.push('seed');
+      } else if (this.atMemoryStone) {
+        this.chapter.memoryRead = true;
+        events.push('memory');
+      } else if (this.atShrine) {
+        this.chapter.milestone = this.level.chapterId === 2 ? 'revived' : 'restored';
+        this.rope = this.tension = 0;
+        events.push(this.level.chapterId === 2 ? 'revived' : 'restored');
+      }
     }
     return events;
   }

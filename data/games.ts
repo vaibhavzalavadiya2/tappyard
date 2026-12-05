@@ -250,6 +250,28 @@ export const GAMES_CATALOGUE: GameItem[] = [
     accentColor: '#32C7F4',
     updatedAt: '2026-12-05T14:00:00+05:30',
   },
+  {
+    id: 'project-mender',
+    title: 'Project Mender',
+    description:
+      'Play Project Mender: The Last Thread free online! Swing across 3D floating islands with a golden elastic thread, mend bridges & revive the grove.',
+    category: 'Arcade',
+    secondaryCategories: ['Puzzle'],
+    thumbnail: 'project-mender',
+    route: '/games/project-mender',
+    sourceType: 'owned',
+    featured: true,
+    tags: [
+      '3D Adventure',
+      'Rope Swing Physics',
+      'Puzzle Platformer',
+      'Browser 3D Game',
+      'Story Chapters',
+    ],
+    badge: 'NEW',
+    accentColor: '#efbb66',
+    updatedAt: '2026-12-05T13:15:00+05:30',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {

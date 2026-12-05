@@ -235,6 +235,22 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'project-mender') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#152e32] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect width="64" height="64" fill="#264b54" />
+            <circle cx="48" cy="14" r="5" fill="#ffe4a4" />
+            <path d="M4 52 H24 V44 H4 Z M42 52 H62 V44 H42 Z" fill="#93aa58" />
+            <circle cx="32" cy="16" r="4.5" fill="none" stroke="#ffc447" strokeWidth="2.5" />
+            <path d="M32 20 Q28 31 24 38" fill="none" stroke="#ffc447" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="23" cy="39" r="5" fill="#cd682e" />
+            <circle cx="33" cy="35" r="2.5" fill="#8ef3ff" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -1873,6 +1889,64 @@ export default function GameThumbnail({
             ))}
             <circle cx="0" cy="0" r="5" fill="#FFD43B" stroke="#101525" strokeWidth="2" />
           </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'project-mender') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#1a3742] ${className}`}>
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`pmSky-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#5e87b5" />
+              <stop offset="55%" stopColor="#b2c8dc" />
+              <stop offset="100%" stopColor="#f6d6ba" />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="200" fill={`url(#pmSky-${uid})`} />
+
+          {/* Atmospheric dawn glow & soft mist */}
+          <circle cx="58" cy="48" r="24" fill="rgba(255,244,199,0.55)" />
+          <circle cx="58" cy="48" r="10" fill="#fff8df" />
+          <ellipse cx="160" cy="182" rx="185" ry="26" fill="rgba(217,212,225,0.65)" />
+
+          {/* Distant stone arch silhouette */}
+          <path d="M232 135 V96 A16 16 0 0 1 264 96 V135 H254 V98 A6 6 0 0 0 242 98 V135 Z" fill="#c5b798" />
+
+          {/* Left and right floating mossy islands */}
+          <g>
+            <polygon points="10,140 105,140 88,188 22,182" fill="#626b79" />
+            <rect x="6" y="132" width="102" height="14" rx="5" fill="#93aa58" />
+          </g>
+          <g>
+            <polygon points="210,136 312,136 296,190 222,184" fill="#626b79" />
+            <rect x="206" y="128" width="110" height="14" rx="5" fill="#93aa58" />
+          </g>
+
+          {/* Overhead stone pillar, beam & glowing golden anchor ring */}
+          <rect x="196" y="34" width="14" height="96" rx="3" fill="#c5b798" />
+          <rect x="150" y="34" width="60" height="10" rx="3" fill="#805c43" />
+          <circle cx="160" cy="54" r="10" fill="none" stroke="#ffc447" strokeWidth="4.5" />
+
+          {/* Golden elastic swinging thread */}
+          <path d="M160 62 Q145 92 126 112" fill="none" stroke="#ffdf7a" strokeWidth="3.5" strokeLinecap="round" />
+
+          {/* Milo swinging in warm amber hood + Pip cyan companion */}
+          <g transform="translate(124, 114) rotate(-12)">
+            <ellipse cx="0" cy="-11" rx="3" ry="9" fill="#ffdfaa" />
+            <ellipse cx="5" cy="-10" rx="3" ry="9" fill="#ffdfaa" />
+            <circle cx="0" cy="0" r="8.5" fill="#cd682e" />
+            <polygon points="-7,4 8,4 11,16 -10,16" fill="#be5035" />
+          </g>
+          <circle cx="146" cy="100" r="5" fill="#8ef3ff" />
+          <ellipse cx="146" cy="100" rx="9" ry="3.5" fill="none" stroke="#ffe49c" strokeWidth="1.5" />
         </svg>
       </div>
     );

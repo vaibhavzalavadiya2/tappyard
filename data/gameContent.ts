@@ -1,6 +1,58 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  'project-mender': {
+    gameId: 'project-mender',
+    gameTitle: 'Project Mender',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/project-mender',
+    introHeading: 'Play Project Mender — Free 3D Rope Swing Adventure & Physics Puzzle Online',
+    introText:
+      'Project Mender: The Last Thread is an original 3D physics adventure built directly for your browser. Guide Milo, a small Mender cloaked in warm amber, across shattered floating islands using a living golden thread. Swing across mossy chasms with momentum physics, pull and knot fallen mechanisms into place, rescue companion spirit Pip, and restore ancient Loom sanctuaries across two playable story chapters—The Broken Path and The Whispering Grove—with zero downloads.',
+    howToPlay:
+      'Explore each floating island in 3D, spot elevated brass vine rings above chasms, and leap while casting your golden thread with E (or tapping the glowing marker) to swing smoothly across wide drops. Release near the upswing peak to carry forward ballistic momentum. At collapsed bridges and sleeping tree boughs, attach your thread with E, hold F (Pull) until the span aligns with socket posts, and press Q (Tie) to weave a permanent crossing. In Chapter 2, chain-swing across consecutive rings in midair and carry the Seed of Light to awaken the Heart-Tree Shrine.',
+    controls: {
+      touch:
+        'Steer Milo cleanly with the bottom-left thumbstick while dragging anywhere across the scenery with a free finger to orbit or tilt the 3D camera. Tap contextual Jump, Thread, Pull, Tie, and Interact buttons on the bottom right.',
+      keyboardMouse:
+        'Move with WASD or Arrow keys, jump with Space, attach or release the thread with E (or clicking a highlighted ring), hold F to pull mechanisms, press Q to tie sockets, press Enter to interact with shrines or memories, and drag mouse to orbit the camera.',
+    },
+    tips: [
+      'Jump slightly before casting onto high rings so gravity lets Milo build crisp pendulum speed through the bottom of the arc.',
+      'Release the thread on the rising upswing rather than at the very apex so forward horizontal velocity launches you onto distant ledges.',
+      'Hold Pull (F) steadily until a bridge or bough seats flat into its socket before pressing Tie (Q)—letting go early allows counterweights to pull it back up.',
+      'In The Whispering Grove, listen to the carved Keeper Memory Stone on Bramble Terrace and release Anchor 1 early enough to hook Anchor 2 cleanly in midair.',
+    ],
+    faqs: [
+      {
+        question: 'What is Project Mender: The Last Thread on TAPPYARD?',
+        answer:
+          'Project Mender is a third-person 3D physics adventure set across floating islands. You control Milo using a golden elastic thread to swing across gaps, pull mechanisms, knot broken bridges, rescue Pip, and restore ancient shrines.',
+      },
+      {
+        question: 'How many chapters can you play in Project Mender online?',
+        answer:
+          'You can play both Chapter 1 (The Broken Path) and Chapter 2 (The Whispering Grove) directly in your browser. Chapter 2 introduces multi-anchor chain swings, pullable living boughs, Keeper memories, and transporting the Seed of Light.',
+      },
+      {
+        question: 'Does Project Mender work smoothly on mobile phones without downloads?',
+        answer:
+          'Yes. Project Mender uses custom WebGL 2 rendering and 120 Hz fixed-step physics with dedicated portrait mobile controls (virtual thumbstick, free-finger camera orbit, and context-sensitive Thread, Pull, Tie, and Interact buttons).',
+      },
+      {
+        question: 'Is my checkpoint progress saved locally between chapters?',
+        answer:
+          'Yes. Checkpoints and chapter milestones save automatically to browser localStorage as you reach each island, repair bridges, rescue Pip, and complete chapters.',
+      },
+    ],
+    about: {
+      genre: '3D Rope Swing Adventure & Physics Platformer',
+      platform: 'Web browser (Mobile Portrait & Desktop 3D WebGL 2)',
+      price: 'Free (Zero Downloads or Installs)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   gyroglide: {
     gameId: 'gyroglide',
     gameTitle: 'GYROGLIDE',

@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
+  'project-mender',
   'gyroglide',
   'patang',
   'tension',
@@ -172,6 +173,15 @@ export default function HeroFeatured() {
 
   const getTheme = (id: string) => {
     switch (id) {
+      case 'project-mender':
+        return {
+          bg: 'from-[#10262b] via-[#1c3d3f] to-[#2e3b2f]',
+          border: 'border-amber-300/60',
+          glow1: 'bg-amber-300/20',
+          glow2: 'bg-emerald-400/20',
+          btn: 'bg-gradient-to-r from-[#efbb66] via-[#ffe4a4] to-[#67e8b5] shadow-amber-400/35 hover:shadow-amber-300/55',
+          badge: 'bg-amber-300/20 text-amber-100 border-amber-300/45',
+        };
       case 'gyroglide':
         return {
           bg: 'from-[#101A39] via-[#1D2C6B] to-[#0E132E]',
@@ -294,7 +304,11 @@ export default function HeroFeatured() {
   };
 
   return (
-    <section className="container xl:px-5 px-3 sm:px-4 pt-3 sm:pt-4" aria-label="Featured spotlight">
+    <section
+      id="featured-showcase"
+      className="container xl:px-5 px-3 sm:px-4 pt-3 sm:pt-4 scroll-mt-20"
+      aria-label="Featured spotlight"
+    >
       {/* Desktop 12-Col Bento Showcase + Mobile Compact Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
         {/* Primary Featured Spotlight (8 cols on Desktop, full width on Mobile) */}

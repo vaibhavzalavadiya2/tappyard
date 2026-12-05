@@ -35,6 +35,8 @@ export default function Footer() {
         return 'hover:text-orange-400';
       case 'gyroglide':
         return 'hover:text-cyan-400';
+      case 'project-mender':
+        return 'hover:text-amber-300';
       default:
         return 'hover:text-purple-400';
     }

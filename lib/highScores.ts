@@ -14,6 +14,7 @@ export type GameStatId =
   | 'tension'
   | 'patang'
   | 'gyroglide'
+  | 'project-mender'
   | '2048-puzzle'
   | 'cupcake-2048'
   | 'color-zen'
@@ -36,6 +37,7 @@ export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
   { id: 'tension', title: 'TENSION', unit: 'pts', storageKey: 'tappyard-tension-best' },
   { id: 'patang', title: 'Patang', unit: 'stars' },
   { id: 'gyroglide', title: 'GYROGLIDE', unit: 'stars' },
+  { id: 'project-mender', title: 'Project Mender', unit: 'stars' },
   { id: '2048-puzzle', title: '2048 Neon Fusion', unit: 'pts', storageKey: 'tappyard-2048-best' },
   { id: 'cupcake-2048', title: 'Cupcake 2048', unit: 'pts', storageKey: 'tappyard-cupcake-2048-best' },
   { id: 'color-zen', title: 'Block Grid Zen', unit: 'pts', storageKey: 'tappyard-blockzen-best' },
@@ -107,6 +109,29 @@ export function getGameBestScore(gameId: GameStatId): number {
     }
   }
 
+  if (gameId === 'project-mender') {
+    try {
+      let stars = 0;
+      const ch1Raw = localStorage.getItem('tappyard:mender:checkpoint:v1');
+      if (ch1Raw) {
+        const ch1 = JSON.parse(ch1Raw) as { milestone?: string };
+        if (ch1?.milestone === 'restored') stars += 3;
+        else if (ch1?.milestone === 'rescued') stars += 2;
+        else if (ch1?.milestone === 'tied') stars += 1;
+      }
+      const cmpRaw = localStorage.getItem('tappyard:mender:campaign:v1');
+      if (cmpRaw) {
+        const cmp = JSON.parse(cmpRaw) as { ch2Milestone?: string };
+        if (cmp?.ch2Milestone === 'revived') stars += 3;
+        else if (cmp?.ch2Milestone === 'carrying') stars += 2;
+        else if (cmp?.ch2Milestone === 'bridged') stars += 1;
+      }
+      return stars;
+    } catch {
+      return 0;
+    }
+  }
+
   const meta = GAME_STAT_DEFINITIONS.find((g) => g.id === gameId);
   if (!meta?.storageKey) return 0;
 
@@ -162,8 +187,8 @@ export function setGameBestScore(
     return Math.max(current, cleanScore);
   }
 
-  if (gameId === 'gyroglide') {
-    const current = getGameBestScore('gyroglide');
+  if (gameId === 'gyroglide' || gameId === 'project-mender') {
+    const current = getGameBestScore(gameId);
     if (!options?.silentSync && cleanScore > current) {
       notifyLocalDataChanged('score');
     }

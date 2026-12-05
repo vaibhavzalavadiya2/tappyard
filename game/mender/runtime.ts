@@ -1,15 +1,32 @@
 import { actors, scenery } from './art';
-import type { Milestone, ToolTarget } from './chapter';
+import { menderAudio } from './audio';
+import type { ChapterId, Milestone, ToolTarget } from './chapter';
+import { addRecentGameId, incrementGamePlayCount, setGameBestScore } from '@/lib/highScores';
 import { project, viewProjection } from './geometry';
+import { whisperingGrove } from './grove';
 import { Controls } from './input';
+import {
+  CAMPAIGN_KEY,
+  crossing,
+  decodeCampaign,
+  decodeProgress,
+  encodeCampaign,
+  encodeProgress,
+  SAVE_KEY,
+  type CampaignSave,
+  type Crossing,
+  type V3,
+} from './level';
 import { bindOrbit } from './orbit';
-import { crossing, decodeProgress, encodeProgress, SAVE_KEY, type V3 } from './level';
 import { createRenderer } from './renderer';
 import { firstHit, Playground, STEP, type Signal } from './simulation';
 
 export type Mode = 'intro' | 'playing' | 'paused' | 'complete';
+
 export interface Hud {
   mode: Mode;
+  chapterId: ChapterId;
+  unlockedChapter: ChapterId;
   checkpoint: number;
   milestone: Milestone;
   tool: ToolTarget | null;
@@ -17,6 +34,10 @@ export interface Hud {
   inRange: boolean;
   bridgeSeated: boolean;
   atShrine: boolean;
+  atSeedPedestal: boolean;
+  atMemoryStone: boolean;
+  memoryRead: boolean;
+  muted: boolean;
   tension: number;
   title: string;
   kicker: string;
@@ -28,14 +49,34 @@ export function startRuntime(
   marker: HTMLButtonElement,
   publish: (hud: Hud) => void,
 ) {
-  let saved = { checkpoint: 0, milestone: 'broken' as Milestone };
+  let savedCh1 = { checkpoint: 0, milestone: 'broken' as Milestone };
+  let campaign: CampaignSave = decodeCampaign(null, whisperingGrove.checkpoints.length);
   try {
-    saved = decodeProgress(localStorage.getItem(SAVE_KEY), crossing);
+    savedCh1 = decodeProgress(localStorage.getItem(SAVE_KEY), crossing);
+    campaign = decodeCampaign(
+      localStorage.getItem(CAMPAIGN_KEY),
+      whisperingGrove.checkpoints.length,
+    );
+    if (savedCh1.milestone === 'restored' && campaign.unlockedChapter < 2) {
+      campaign.unlockedChapter = 2;
+    }
   } catch {}
-  const game = new Playground(crossing, saved.checkpoint, saved.milestone),
-    controls = new Controls(),
+
+  const levelFor = (id: ChapterId): Crossing => (id === 2 ? whisperingGrove : crossing);
+  const initChapter = campaign.activeChapter;
+  let game = new Playground(
+    levelFor(initChapter),
+    initChapter === 2 ? campaign.ch2Checkpoint : savedCh1.checkpoint,
+    initChapter === 2 ? campaign.ch2Milestone : savedCh1.milestone,
+  );
+  if (initChapter === 2) {
+    game.chapter.memoryRead = campaign.ch2MemoryRead;
+  }
+
+  const controls = new Controls(),
     renderer = createRenderer(canvas);
-  renderer.staticScene(scenery(crossing));
+  renderer.staticScene(scenery(game.level));
+
   let mode: Mode = 'intro',
     time = 0,
     lastStamp = 0,
@@ -55,7 +96,15 @@ export function startRuntime(
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function objectiveMeta(): { kicker: string; title: string } {
+    const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 2) {
+      if (m === 'revived') return { kicker: 'Chapter 2 Complete', title: 'Heart-Tree Revived' };
+      if (m === 'carrying') return { kicker: 'Seed of Light carried', title: 'Canopy Crossing' };
+      if (m === 'bridged') return { kicker: 'Living Bough tied', title: 'Hollow Heart' };
+      if (game.checkpoint >= 1) return { kicker: 'Root Gorge crossed', title: 'The Whispering Grove' };
+      return { kicker: 'The Whispering Grove', title: 'Chain across Hollow Roots' };
+    }
     if (m === 'restored') return { kicker: 'Chapter 1 Complete', title: 'Lantern Shrine' };
     if (m === 'rescued') return { kicker: 'Pip is with you', title: 'The Lantern Shrine' };
     if (m === 'tied') return { kicker: 'Bridge secured', title: 'Rescue Pip' };
@@ -65,7 +114,61 @@ export function startRuntime(
 
   function hint() {
     if (notice && time < noticeUntil) return notice;
+    const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 2) {
+      if (m === 'revived') {
+        return 'Golden roots unite the Whispering Grove under living canopies.';
+      }
+      if (game.checkpoint === 0) {
+        if (game.rope) {
+          return 'Release on the upswing (E), then catch the second branch ring!';
+        }
+        if (game.p[2] < -2.2 && game.canAttach()) {
+          return 'Catch the second golden ring (E) to cross Root Gorge!';
+        }
+        return game.canAttach()
+          ? 'Jump toward the first branch ring and cast your thread (E).'
+          : 'Walk toward Hollow Roots edge; look for the first glowing ring.';
+      }
+      if (m === 'dormant') {
+        if (game.atMemoryStone) {
+          return 'Press Interact (Enter) to read the Keeper Memory Stone.';
+        }
+        if (game.chapter.tool === 'bridge') {
+          return game.chapter.bridge.seated
+            ? 'Bough lowered! Press Tie (Q) to weave it to the bark sockets.'
+            : 'Hold Pull (F) to bend the living bough across the gorge.';
+        }
+        return game.canAttach()
+          ? 'Attach to the rising branch tip (E), then hold Pull (F).'
+          : 'Walk to the Bramble Terrace edge facing the fallen bough.';
+      }
+      if (m === 'bridged') {
+        if (game.checkpoint < 2) {
+          return 'Walk across the woven bough onto Hollow Heart.';
+        }
+        if (game.atSeedPedestal) {
+          return 'Press Interact (Enter / Take Seed) to carry the Seed of Light.';
+        }
+        return 'Approach the glowing Seed Cradle beside Hollow Heart.';
+      }
+      // m === 'carrying'
+      if (game.atShrine) {
+        return 'Press Interact (Enter / Plant Seed) to awaken the Heart-Tree.';
+      }
+      if (game.rope) {
+        return 'Release on the upswing and chain-attach the final canopy ring!';
+      }
+      if (game.checkpoint < 3) {
+        return game.canAttach()
+          ? 'Chain-swing with the Seed across the Canopy rings toward Heart-Tree!'
+          : 'Carry the Seed north to the Canopy edge.';
+      }
+      return 'Step up to the Heart-Tree Shrine to plant the Seed of Light.';
+    }
+
+    // Chapter 1 hints
     if (m === 'restored') {
       return 'The shrine lantern burns bright across the ruins.';
     }
@@ -91,7 +194,6 @@ export function startRuntime(
         ? 'Attach to the cage latch (E), then hold Pull (F) to free Pip.'
         : 'Approach the lantern cage beside the path.';
     }
-    // m === 'rescued'
     if (game.atShrine) return 'Press Interact (Enter) to ignite the Lantern Shrine.';
     if (game.rope) return 'Steer forward and release as Milo rises toward the shrine.';
     if (game.checkpoint < 3) {
@@ -106,6 +208,8 @@ export function startRuntime(
     const meta = objectiveMeta();
     const hud: Hud = {
       mode,
+      chapterId: game.level.chapterId ?? 1,
+      unlockedChapter: campaign.unlockedChapter,
       checkpoint: game.checkpoint,
       milestone: game.chapter.milestone,
       tool: game.chapter.tool,
@@ -113,6 +217,10 @@ export function startRuntime(
       inRange: game.canAttach(),
       bridgeSeated: game.chapter.bridge.seated,
       atShrine: game.atShrine,
+      atSeedPedestal: game.atSeedPedestal,
+      atMemoryStone: game.atMemoryStone,
+      memoryRead: game.chapter.memoryRead,
+      muted: menderAudio.isMuted(),
       tension: Math.round(game.tension / 12.5),
       title: meta.title,
       kicker: meta.kicker,
@@ -127,7 +235,23 @@ export function startRuntime(
 
   function save() {
     try {
-      localStorage.setItem(SAVE_KEY, encodeProgress(game.checkpoint, game.chapter.milestone, crossing));
+      const chId = game.level.chapterId ?? 1;
+      if (chId === 1) {
+        localStorage.setItem(
+          SAVE_KEY,
+          encodeProgress(game.checkpoint, game.chapter.milestone, crossing),
+        );
+        if (game.chapter.milestone === 'restored') {
+          campaign.unlockedChapter = 2;
+        }
+      } else {
+        campaign.ch2Checkpoint = game.checkpoint;
+        campaign.ch2Milestone = game.chapter.milestone;
+        campaign.ch2MemoryRead = game.chapter.memoryRead;
+        campaign.unlockedChapter = 2;
+      }
+      campaign.activeChapter = chId;
+      localStorage.setItem(CAMPAIGN_KEY, encodeCampaign(campaign));
       return true;
     } catch {
       return false;
@@ -135,32 +259,64 @@ export function startRuntime(
   }
 
   function event(e: Signal) {
-    if (e === 'checkpoint') {
-      const label =
-        game.checkpoint === 1
-          ? 'Lantern Terrace'
-          : game.checkpoint === 2
-            ? 'Lantern House'
-            : 'Shrine Island';
+    if (e === 'jump') {
+      menderAudio.jump();
+    } else if (e === 'land') {
+      menderAudio.land();
+    } else if (e === 'attach') {
+      menderAudio.attach();
+      notice = '';
+    } else if (e === 'release') {
+      menderAudio.release();
+      notice = '';
+    } else if (e === 'checkpoint') {
+      const label = game.level.checkpoints[game.checkpoint]?.id ?? 'checkpoint';
+      const formatted = label
+        .split('-')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
       notice = save()
-        ? `${label} · checkpoint saved on this device.`
-        : `${label} · checkpoint reached for this session.`;
+        ? `${formatted} · checkpoint saved on this device.`
+        : `${formatted} · checkpoint reached for this session.`;
       noticeUntil = time + 4.5;
-    } else if (e === 'tied') {
+    } else if (e === 'tied' || e === 'bridged') {
+      menderAudio.tie();
       save();
-      notice = 'Bridge knotted to the socket! Cross to Lantern House.';
+      notice =
+        e === 'bridged'
+          ? 'Living Bough woven across the chasm! Cross to Hollow Heart.'
+          : 'Bridge knotted to the socket! Cross to Lantern House.';
       noticeUntil = time + 4.5;
     } else if (e === 'misaligned') {
-      notice = 'Hold Pull (F) until the bridge lowers onto the socket before tying.';
+      notice = 'Hold Pull (F) until the span lowers onto the sockets before tying.';
       noticeUntil = time + 3;
     } else if (e === 'rescued') {
+      menderAudio.rescued();
       save();
       notice = 'Pip: "Thank you! My light is yours — let’s reach the shrine."';
       noticeUntil = time + 5;
-    } else if (e === 'restored') {
+    } else if (e === 'seed') {
+      menderAudio.seedTake();
       save();
-      notice = 'The Lantern Shrine awakens!';
-      noticeUntil = time + 4;
+      notice = 'Seed of Light carried! Chain-swing across Canopy Crossing to the Heart-Tree.';
+      noticeUntil = time + 5;
+    } else if (e === 'memory') {
+      menderAudio.memory();
+      save();
+      notice =
+        'Keeper Memory: "When the river shifted, I bound the roots tight—yet only bending branches survive."';
+      noticeUntil = time + 7;
+    } else if (e === 'restored' || e === 'revived') {
+      menderAudio.restored();
+      campaign.unlockedChapter = 2;
+      save();
+      incrementGamePlayCount('project-mender');
+      setGameBestScore('project-mender', e === 'revived' ? 6 : 3);
+      notice =
+        e === 'revived'
+          ? 'The Seed of Light blooms — the Whispering Grove lives again!'
+          : 'The Lantern Shrine awakens!';
+      noticeUntil = time + 4.5;
       setMode('complete');
     } else if (e === 'return') {
       controls.reset();
@@ -169,18 +325,17 @@ export function startRuntime(
       failures++;
       notice =
         failures > 1
-          ? 'Jump near the edge, attach in midair, then keep moving forward.'
+          ? 'Jump near the edge, attach in midair, release on the upswing.'
           : 'Back at your checkpoint. Try again.';
       noticeUntil = time + 3;
     } else if (e === 'blocked') {
       notice = 'Move closer with a clear view of the golden ring.';
       noticeUntil = time + 1.5;
-    } else if (e === 'attach' || e === 'release') {
-      notice = '';
     }
   }
 
   function setMode(next: Mode) {
+    menderAudio.unlock();
     controls.reset();
     look.endDrag();
     debt = 0;
@@ -188,7 +343,45 @@ export function startRuntime(
     mode = next;
     dirty = true;
     report();
-    if (next === 'playing') canvas.focus({ preventScroll: true });
+    if (next === 'playing') {
+      addRecentGameId('project-mender');
+      canvas.focus({ preventScroll: true });
+    }
+  }
+
+  function switchChapter(nextChapter: ChapterId, fromStart = false) {
+    menderAudio.unlock();
+    const targetLevel = levelFor(nextChapter);
+    if (fromStart) {
+      if (nextChapter === 1) {
+        savedCh1 = { checkpoint: 0, milestone: 'broken' };
+        try {
+          localStorage.setItem(SAVE_KEY, encodeProgress(0, 'broken', crossing));
+        } catch {}
+      } else {
+        campaign.ch2Checkpoint = 0;
+        campaign.ch2Milestone = 'dormant';
+        campaign.ch2MemoryRead = false;
+      }
+    }
+    const cp = nextChapter === 2 ? campaign.ch2Checkpoint : savedCh1.checkpoint;
+    const ms = nextChapter === 2 ? campaign.ch2Milestone : savedCh1.milestone;
+    game = new Playground(targetLevel, cp, ms);
+    if (nextChapter === 2) game.chapter.memoryRead = campaign.ch2MemoryRead;
+    campaign.activeChapter = nextChapter;
+    save();
+    renderer.staticScene(scenery(game.level));
+    follow.splice(0, 3, ...game.p);
+    look.reset();
+    notice = '';
+    setMode('playing');
+  }
+
+  function toggleMute() {
+    menderAudio.setMuted(!menderAudio.isMuted());
+    if (!menderAudio.isMuted()) menderAudio.unlock();
+    dirty = true;
+    report();
   }
 
   function resize() {
@@ -276,6 +469,7 @@ export function startRuntime(
     'keydown',
     (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
+      menderAudio.unlock();
       if (e.code === 'Escape' && (mode === 'playing' || mode === 'paused')) {
         e.preventDefault();
         if (!e.repeat) setMode(mode === 'playing' ? 'paused' : 'playing');
@@ -313,10 +507,18 @@ export function startRuntime(
   return {
     controls,
     setMode,
+    switchChapter,
+    toggleMute,
     restart(fromStart = false) {
       if (fromStart) {
-        game.checkpoint = 0;
-        game.chapter.milestone = 'broken';
+        if ((game.level.chapterId ?? 1) === 1) {
+          game.checkpoint = 0;
+          game.chapter.milestone = 'broken';
+        } else {
+          game.checkpoint = 0;
+          game.chapter.milestone = 'dormant';
+          game.chapter.memoryRead = false;
+        }
         save();
       }
       game.respawn();

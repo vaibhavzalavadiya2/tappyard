@@ -1,4 +1,4 @@
-import type { Milestone } from './chapter';
+import type { ChapterId, Milestone } from './chapter';
 export type V3 = [number, number, number];
 export interface Solid {
   center: V3;
@@ -7,8 +7,17 @@ export interface Solid {
 }
 export interface Crossing {
   id: string;
+  chapterId?: ChapterId;
   solids: Solid[];
   anchor: V3;
+  anchors?: V3[];
+  hinge?: V3;
+  span?: number;
+  socketZ?: number;
+  deck?: Solid;
+  shrine?: V3;
+  memoryStone?: V3;
+  seedPedestal?: V3;
   checkpoints: { id: string; feet: V3; platform: number }[];
 }
 
@@ -69,4 +78,60 @@ export function decodeProgress(raw: string | null, level: Crossing):Progress {
 }
 export function encodeProgress(checkpoint:number,milestone:Milestone,level:Crossing) {
   return JSON.stringify({version:2,level:level.id,checkpoint:level.checkpoints[checkpoint].id,milestone});
+}
+
+export const CAMPAIGN_KEY = 'tappyard:mender:campaign:v1';
+
+export interface CampaignSave {
+  version: 1;
+  activeChapter: ChapterId;
+  unlockedChapter: ChapterId;
+  ch2Checkpoint: number;
+  ch2Milestone: Milestone;
+  ch2MemoryRead: boolean;
+}
+
+export function defaultCampaign(): CampaignSave {
+  return {
+    version: 1,
+    activeChapter: 1,
+    unlockedChapter: 1,
+    ch2Checkpoint: 0,
+    ch2Milestone: 'dormant',
+    ch2MemoryRead: false,
+  };
+}
+
+export function decodeCampaign(raw: string | null, maxCh2Checkpoints = 4): CampaignSave {
+  const base = defaultCampaign();
+  try {
+    const d = JSON.parse(raw ?? 'null');
+    if (d?.version !== 1) return base;
+    const activeChapter: ChapterId = d.activeChapter === 2 ? 2 : 1;
+    const unlockedChapter: ChapterId = d.unlockedChapter === 2 || activeChapter === 2 ? 2 : 1;
+    const cp =
+      typeof d.ch2Checkpoint === 'number' && d.ch2Checkpoint >= 0 && d.ch2Checkpoint < maxCh2Checkpoints
+        ? Math.floor(d.ch2Checkpoint)
+        : 0;
+    const m = d.ch2Milestone;
+    const validCh2 =
+      (m === 'dormant' && cp <= 1) ||
+      (m === 'bridged' && (cp === 1 || cp === 2)) ||
+      (m === 'carrying' && cp >= 2) ||
+      (m === 'revived' && cp === 3);
+    return {
+      version: 1,
+      activeChapter,
+      unlockedChapter,
+      ch2Checkpoint: validCh2 ? cp : 0,
+      ch2Milestone: validCh2 ? m : 'dormant',
+      ch2MemoryRead: Boolean(d.ch2MemoryRead),
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function encodeCampaign(save: CampaignSave): string {
+  return JSON.stringify(save);
 }

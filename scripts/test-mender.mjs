@@ -11,7 +11,8 @@ require.extensions['.ts'] = (mod, file) =>
     file,
   );
 const { Playground, neutral, STEP, firstHit } = require('../game/mender/simulation.ts');
-const { crossing, decodeProgress, encodeProgress } = require('../game/mender/level.ts');
+const { crossing, decodeProgress, encodeProgress, decodeCampaign, encodeCampaign } = require('../game/mender/level.ts');
+const { whisperingGrove, groveObjects } = require('../game/mender/grove.ts');
 function run(g, n, controls = {}) {
   return Array.from({ length: n }, () => g.step({ ...neutral(), ...controls })).flat();
 }
@@ -188,3 +189,94 @@ assert.equal(STEP, 1 / 120);
 console.log(
   'Three complete crossings with different release timings, checkpoint respawn and save reload passed.',
 );
+
+// Chapter 2: The Whispering Grove full physics verification (chain swings, bough tie, Keeper memory, Seed transport, Heart-Tree revival)
+{
+  const g2 = new Playground(whisperingGrove, 0, 'dormant');
+  assert.equal(g2.chapter.rescued, true, 'Pip accompanies Milo from start of Chapter 2');
+  assert.equal(decodeCampaign('bad').activeChapter, 1);
+  assert.equal(
+    decodeCampaign(encodeCampaign({ version: 1, activeChapter: 2, unlockedChapter: 2, ch2Checkpoint: 2, ch2Milestone: 'carrying', ch2MemoryRead: true })).ch2Milestone,
+    'carrying',
+  );
+
+  // 1) Chain swing across Hollow Roots (Anchor 1 -> midair release -> Anchor 2 -> Bramble Terrace checkpoint 1)
+  let jumped1 = false,
+    hooked1 = false,
+    rel1 = false,
+    hooked2 = false,
+    rel2 = false;
+  const chainEvents = [];
+  for (let i = 0; i < 650 && g2.checkpoint < 1; i++) {
+    const jump = !jumped1 && g2.p[2] < 2.2;
+    const h1 = jumped1 && !hooked1 && g2.p[2] < 1.8 && g2.canAttach();
+    const r1 = hooked1 && !rel1 && g2.p[2] < -2.9;
+    const h2 = rel1 && !hooked2 && g2.p[2] < -3.1 && g2.canAttach();
+    const r2 = hooked2 && !rel2 && g2.p[2] < -7.5;
+    chainEvents.push(
+      ...g2.step({ ...neutral(), z: -1, jump, thread: h1 || r1 || h2 || r2 }),
+    );
+    jumped1 ||= jump;
+    hooked1 ||= h1;
+    rel1 ||= r1;
+    hooked2 ||= h2;
+    rel2 ||= r2;
+  }
+  assert.equal(g2.checkpoint, 1, 'Chain swing must land cleanly on Bramble Terrace checkpoint 1');
+  assert.ok(rel1 && hooked2 && rel2, 'Must attach & release both Root Gorge chain anchors cleanly');
+
+  // 2) Keeper Memory Stone inspection + Pull & Tie Living Bough across chasm -> Hollow Heart (checkpoint 2)
+  g2.p = [groveObjects.memoryStone[0], 0.55, groveObjects.memoryStone[2] + 1.5];
+  g2.v = [0, 0, 0];
+  g2.grounded = true;
+  assert.equal(g2.atMemoryStone, true);
+  assert.ok(run(g2, 1, { interact: true }).includes('memory'));
+  assert.equal(g2.chapter.memoryRead, true);
+
+  g2.p = [0, 0.55, -16.8];
+  g2.v = [0, 0, 0];
+  assert.equal(g2.targetKind, 'bridge');
+  assert.equal(g2.toggle(), 'attach');
+  assert.ok(run(g2, 1, { tie: true }).includes('misaligned'));
+  run(g2, 190, { pull: true });
+  assert.equal(g2.chapter.bridge.seated, true);
+  assert.ok(run(g2, 1, { tie: true }).includes('bridged'));
+  assert.ok(run(g2, 340, { z: -1 }).includes('checkpoint'));
+  assert.equal(g2.checkpoint, 2, 'Must walk across tied Living Bough onto Hollow Heart');
+
+  // 3) Take Seed of Light + Final Canopy Chain Swing -> Heart-Tree Sanctuary (checkpoint 3) + Revive
+  g2.p = [groveObjects.seedPedestal[0] + 1.4, 0.55, groveObjects.seedPedestal[2]];
+  assert.equal(g2.atSeedPedestal, true);
+  assert.ok(run(g2, 1, { interact: true }).includes('seed'));
+  assert.equal(g2.chapter.milestone, 'carrying');
+
+  g2.p = [0, 0.55, -31.8];
+  g2.v = [0, 0, -4.5];
+  g2.grounded = true;
+  let cj1 = false,
+    ch1 = false,
+    cr1 = false,
+    ch2 = false,
+    cr2 = false;
+  for (let i = 0; i < 650 && g2.checkpoint < 3; i++) {
+    const jump = !cj1 && g2.p[2] < -32.1;
+    const h1 = cj1 && !ch1 && g2.p[2] < -32.4 && g2.canAttach();
+    const r1 = ch1 && !cr1 && g2.p[2] < -36.5;
+    const h2 = cr1 && !ch2 && g2.p[2] < -36.7 && g2.canAttach();
+    const r2 = ch2 && !cr2 && g2.p[2] < -40.8;
+    g2.step({ ...neutral(), z: cr2 ? 0 : -1, jump, thread: h1 || r1 || h2 || r2 });
+    cj1 ||= jump;
+    ch1 ||= h1;
+    cr1 ||= r1;
+    ch2 ||= h2;
+    cr2 ||= r2;
+  }
+  assert.equal(g2.checkpoint, 3, 'Final canopy chain swing must land cleanly on Heart-Tree Sanctuary');
+  g2.p = [0, 0.4, -48.6];
+  g2.v = [0, 0, 0];
+  g2.grounded = true;
+  assert.equal(g2.atShrine, true);
+  assert.ok(run(g2, 1, { interact: true }).includes('revived'));
+  assert.equal(g2.chapter.milestone, 'revived');
+  console.log('Chapter 2 (The Whispering Grove) chain swings, Living Bough, Keeper memory, Seed of Light & Heart-Tree revival passed.');
+}

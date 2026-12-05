@@ -75,6 +75,7 @@ export default function PrivacyPolicyPage() {
               <li>Jam Out local progress (<code className="text-slate-300">jo.v1</code>: storing <code className="text-slate-300">dailyDate</code>, <code className="text-slate-300">dailyBest</code>, <code className="text-slate-300">bestQuick</code>, <code className="text-slate-300">streak</code>, and <code className="text-slate-300">lastPlayed</code> exclusively in your browser).</li>
               <li>Patang local progress (<code className="text-slate-300">pt.v1</code>: storing <code className="text-slate-300">{'{best: {levelId: stars}, muted}'}</code> exclusively on your device).</li>
               <li>GYROGLIDE local progress (<code className="text-slate-300">gg.v1</code>: storing campaign level stars, best times, Daily streaks, Endless bests, and control settings locally in your browser).</li>
+              <li>Project Mender local progress (<code className="text-slate-300">tappyard:mender:checkpoint:v1</code> and <code className="text-slate-300">tappyard:mender:campaign:v1</code>: storing chapter unlock progress, checkpoints, and story milestones exclusively on your device).</li>
               <li>Daily Run streaks, today&apos;s best daily score, run counts, and unlocked cosmetic skins.</li>
               <li>Audio mute preferences and your recently played games list (<code className="text-slate-300">tappyard_recent_games</code>) plus optional local display nickname.</li>
             </ul>

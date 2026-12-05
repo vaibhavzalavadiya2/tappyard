@@ -8,7 +8,7 @@ import HeroFeatured from '@/components/tappyard/HeroFeatured';
 import CategoryPills, { type CatalogFilter } from '@/components/tappyard/CategoryPills';
 import GameCard from '@/components/tappyard/GameCard';
 import RecentlyPlayed from '@/components/tappyard/RecentlyPlayed';
-import MobileBottomNav from '@/components/tappyard/MobileBottomNav';
+import MobileBottomNav, { type MobileNavTab } from '@/components/tappyard/MobileBottomNav';
 import Footer from '@/components/tappyard/Footer';
 import {
   GAMES_CATALOGUE,
@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
+  'project-mender',
   'gyroglide',
   'patang',
   'tension',
@@ -52,6 +53,7 @@ const CATALOG_PRIORITY_ORDER = [
 export default function HomeClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<CatalogFilter>('All');
+  const [activeMobileTab, setActiveMobileTab] = useState<MobileNavTab>('home');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [lastRecentGame, setLastRecentGame] = useState<GameItem | null>(null);
 
@@ -127,7 +129,7 @@ export default function HomeClient() {
   ];
 
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 pb-20 md:pb-0 overflow-x-hidden">
+    <div id="top" className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0 overflow-x-hidden">
       {/* Navigation */}
       <Navbar
         searchQuery={searchQuery}
@@ -529,8 +531,16 @@ export default function HomeClient() {
 
       {/* Mobile Bottom Navigation Bar */}
       <MobileBottomNav
-        selectedCategory={navSelectedCategory}
-        onCategorySelect={(cat) => setSelectedFilter(cat)}
+        activeTab={activeMobileTab}
+        selectedFilter={selectedFilter}
+        onSelectTab={(tab) => {
+          setActiveMobileTab(tab);
+          if (tab === 'daily') {
+            setSelectedFilter('Daily');
+          } else {
+            setSelectedFilter('All');
+          }
+        }}
         onOpenMenu={() => setMobileDrawerOpen(true)}
       />
     </div>

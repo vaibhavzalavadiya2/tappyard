@@ -8,15 +8,21 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BookOpen,
   Orbit,
   Pause,
   Sparkles,
+  Sprout,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { Hud, startRuntime } from '@/game/mender/runtime';
 import './mender.css';
 
 const initial: Hud = {
   mode: 'intro',
+  chapterId: 1,
+  unlockedChapter: 1,
   checkpoint: 0,
   milestone: 'broken',
   tool: null,
@@ -24,13 +30,18 @@ const initial: Hud = {
   inRange: false,
   bridgeSeated: false,
   atShrine: false,
+  atSeedPedestal: false,
+  atMemoryStone: false,
+  memoryRead: false,
+  muted: false,
   tension: 0,
   title: 'Cross the gap',
   kicker: 'The Broken Path',
   hint: '',
 };
 
-const checkpointNames = ['Workshop Ledge', 'Lantern Terrace', 'Lantern House', 'Shrine Island'];
+const CH1_CHECKPOINTS = ['Workshop Ledge', 'Lantern Terrace', 'Lantern House', 'Shrine Island'];
+const CH2_CHECKPOINTS = ['Hollow Roots', 'Bramble Terrace', 'Hollow Heart', 'Heart-Tree'];
 
 export default function Playground() {
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -107,17 +118,38 @@ export default function Playground() {
   }
 
   const playing = hud.mode === 'playing' && !error;
+  const checkpointNames = hud.chapterId === 2 ? CH2_CHECKPOINTS : CH1_CHECKPOINTS;
+  const interactAvailable = hud.atShrine || hud.atSeedPedestal || hud.atMemoryStone;
+  const interactLabel = hud.atSeedPedestal
+    ? 'Take Seed'
+    : hud.atMemoryStone
+      ? 'Listen'
+      : hud.chapterId === 2
+        ? 'Plant Seed'
+        : 'Restore';
+
   const continueLabel =
-    hud.milestone === 'restored'
-      ? 'Revisit restored shrine'
-      : hud.checkpoint > 0
-        ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-        : 'Enter the broken path';
+    hud.chapterId === 2
+      ? hud.milestone === 'revived'
+        ? 'Revisit revived grove'
+        : hud.checkpoint > 0
+          ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
+          : 'Enter the Whispering Grove'
+      : hud.milestone === 'restored'
+        ? 'Revisit restored shrine'
+        : hud.checkpoint > 0
+          ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
+          : 'Enter the broken path';
+
+  const hasProgressInCurrent =
+    hud.checkpoint > 0 ||
+    (hud.chapterId === 1 ? hud.milestone !== 'broken' : hud.milestone !== 'dormant');
 
   return (
     <main
       className="mender"
       data-mode={hud.mode}
+      data-chapter={hud.chapterId}
       data-checkpoint={hud.checkpoint}
       data-milestone={hud.milestone}
     >
@@ -142,19 +174,31 @@ export default function Playground() {
           <ArrowLeft size={16} /> TAPPYARD
         </Link>
         {playing && (
-          <button
-            aria-label="Pause game"
-            className="mdr-tool"
-            onClick={() => runtime.current?.setMode('paused')}
-          >
-            <Pause size={17} />
-          </button>
+          <div className="mdr-tools">
+            <button
+              aria-label="Pause game"
+              className="mdr-tool"
+              onClick={() => runtime.current?.setMode('paused')}
+            >
+              <Pause size={17} />
+            </button>
+            <button
+              aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
+              className="mdr-sound"
+              onClick={() => {
+                runtime.current?.toggleMute();
+                canvas.current?.focus();
+              }}
+            >
+              {hud.muted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+            </button>
+          </div>
         )}
       </header>
 
       {error ? (
         <section className="mdr-panel" role="alert">
-          <h1>The crossing is unavailable</h1>
+          <h2>The crossing is unavailable</h2>
           <p>{error}</p>
           <button
             className="mdr-primary"
@@ -171,12 +215,13 @@ export default function Playground() {
       ) : hud.mode === 'intro' ? (
         <section className="mdr-intro">
           <div className="mdr-kicker">
-            <span /> Project Mender · Chapter 1
+            <span /> Project Mender · Chapter {hud.chapterId}
           </div>
-          <h1>The Last Thread</h1>
+          <h2>{hud.chapterId === 2 ? 'The Whispering Grove' : 'The Last Thread'}</h2>
           <p>
-            Guide Milo across The Broken Path with a golden elastic thread. Mend the fallen bridge,
-            free Pip, and rekindle the Lantern Shrine.
+            {hud.chapterId === 2
+              ? 'Chain-swing across Hollow Roots, bend the Sleeping Bough to Hollow Heart, and carry the Seed of Light to awaken the Heart-Tree.'
+              : 'Guide Milo across The Broken Path with a golden elastic thread. Mend the fallen bridge, free Pip, and rekindle the Lantern Shrine.'}
           </p>
           <button
             className="mdr-primary"
@@ -185,14 +230,35 @@ export default function Playground() {
           >
             {ready ? continueLabel : 'Opening the crossing…'} <ArrowRight size={17} />
           </button>
+
+          {ready && (
+            <div className="mdr-chapter-row" role="group" aria-label="Choose chapter">
+              <button
+                type="button"
+                className={`mdr-chapter-pill ${hud.chapterId === 1 ? 'active' : ''}`}
+                onClick={() => runtime.current?.switchChapter(1)}
+              >
+                Ch 1 · The Broken Path
+              </button>
+              <button
+                type="button"
+                className={`mdr-chapter-pill ${hud.chapterId === 2 ? 'active' : ''}`}
+                onClick={() => runtime.current?.switchChapter(2)}
+              >
+                <Sprout size={14} /> Ch 2 · The Whispering Grove
+              </button>
+            </div>
+          )}
         </section>
       ) : hud.mode === 'paused' ? (
         <section className="mdr-scrim">
           <div className="mdr-panel">
-            <div className="mdr-kicker">The Broken Path</div>
-            <h1>Paused</h1>
+            <div className="mdr-kicker">
+              {hud.chapterId === 2 ? 'The Whispering Grove' : 'The Broken Path'}
+            </div>
+            <h2>Paused</h2>
             <p>
-              {checkpointNames[hud.checkpoint] ?? 'Workshop Ledge'} · Local progress saved
+              {checkpointNames[hud.checkpoint] ?? checkpointNames[0]} · Local progress saved
             </p>
             <button
               autoFocus
@@ -202,29 +268,59 @@ export default function Playground() {
               Resume <ArrowRight size={16} />
             </button>
             <button onClick={() => runtime.current?.restart()}>Restart checkpoint</button>
-            {(hud.checkpoint > 0 || hud.milestone !== 'broken') && (
-              <button onClick={() => runtime.current?.restart(true)}>Replay Chapter 1</button>
+            {hasProgressInCurrent && (
+              <button onClick={() => runtime.current?.restart(true)}>
+                Replay Chapter {hud.chapterId}
+              </button>
             )}
+            <button
+              onClick={() => runtime.current?.switchChapter(hud.chapterId === 1 ? 2 : 1)}
+            >
+              {hud.chapterId === 1
+                ? 'Switch to Chapter 2: Whispering Grove'
+                : 'Return to Chapter 1: Broken Path'}
+            </button>
             <Link href="/">Return to TAPPYARD</Link>
           </div>
         </section>
       ) : hud.mode === 'complete' ? (
         <section className="mdr-scrim" data-testid="mdr-complete">
           <div className="mdr-panel">
-            <div className="mdr-kicker">Chapter 1 Complete</div>
-            <h1>The Broken Path Restored</h1>
+            <div className="mdr-kicker">Chapter {hud.chapterId} Complete</div>
+            <h2>
+              {hud.chapterId === 2
+                ? 'The Whispering Grove Revived'
+                : 'The Broken Path Restored'}
+            </h2>
             <p>
-              The fallen bridge holds fast, Pip travels at Milo’s side, and the Lantern Shrine shines
-              across the islands. Chapters 2–6 are still ahead.
+              {hud.chapterId === 2
+                ? 'Golden root filaments unite the hollows and canopy in warm living light. Even trees remember how to bend with the Loom. Chapters 3–6 lie ahead.'
+                : 'The fallen bridge holds fast, Pip travels at Milo’s side, and the Lantern Shrine shines across the islands. Chapter 2: The Whispering Grove awaits.'}
             </p>
             <button
               autoFocus
               className="mdr-primary"
               onClick={() => runtime.current?.setMode('playing')}
             >
-              Explore restored shrine <ArrowRight size={16} />
+              {hud.chapterId === 2 ? 'Explore revived grove' : 'Explore restored shrine'}{' '}
+              <ArrowRight size={16} />
             </button>
-            <button onClick={() => runtime.current?.restart(true)}>Replay Chapter 1</button>
+            <button onClick={() => runtime.current?.restart(true)}>
+              Replay Chapter {hud.chapterId}
+            </button>
+            {hud.chapterId === 1 ? (
+              <button
+                className="mdr-next-btn"
+                onClick={() => runtime.current?.switchChapter(2, true)}
+              >
+                <Sprout size={16} />
+                Continue to Chapter 2: The Whispering Grove
+              </button>
+            ) : (
+              <button onClick={() => runtime.current?.switchChapter(1)}>
+                Return to Chapter 1: The Broken Path
+              </button>
+            )}
             <Link href="/">Return to TAPPYARD</Link>
           </div>
         </section>
@@ -232,11 +328,17 @@ export default function Playground() {
         <>
           <section className="mdr-objective" aria-label="Objective">
             <div className="mdr-kicker">{hud.kicker}</div>
-            <h1>{hud.title}</h1>
+            <h2>{hud.title}</h2>
             <p aria-live="polite">{hud.hint}</p>
-            {(hud.checkpoint > 0 || hud.milestone !== 'broken') && (
-              <button className="mdr-replay" onClick={() => runtime.current?.restart(true)}>
-                Replay Chapter 1 <ArrowRight size={14} />
+            {hasProgressInCurrent && (
+              <button
+                className="mdr-replay"
+                onClick={() => {
+                  runtime.current?.restart(true);
+                  canvas.current?.focus();
+                }}
+              >
+                Replay Chapter {hud.chapterId} <ArrowRight size={14} />
               </button>
             )}
             {hud.attached && hud.tool === null && (
@@ -266,9 +368,9 @@ export default function Playground() {
                 <kbd>Q</kbd> Tie
               </span>
             )}
-            {hud.atShrine && (
+            {interactAvailable && (
               <span>
-                <kbd>Enter</kbd> Restore
+                <kbd>Enter</kbd> {interactLabel}
               </span>
             )}
             <span>
@@ -304,7 +406,7 @@ export default function Playground() {
             </div>
 
             <div className="mdr-buttons">
-              {hud.atShrine && (
+              {interactAvailable && (
                 <button
                   data-action="interact"
                   className="available"
@@ -318,8 +420,14 @@ export default function Playground() {
                     if (e.detail === 0) action('interact');
                   }}
                 >
-                  <Sparkles size={19} />
-                  Restore
+                  {hud.atMemoryStone ? (
+                    <BookOpen size={19} />
+                  ) : hud.atSeedPedestal ? (
+                    <Sprout size={19} />
+                  ) : (
+                    <Sparkles size={19} />
+                  )}
+                  {interactLabel}
                 </button>
               )}
               {hud.tool === 'bridge' && (

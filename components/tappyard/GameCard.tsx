@@ -66,6 +66,8 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         return 'hover:border-cyan-400/75 hover:shadow-[0_12px_30px_rgba(48,221,244,0.2)]';
       case '#32C7F4':
         return 'hover:border-cyan-400/75 hover:shadow-[0_12px_30px_rgba(50,199,244,0.22)]';
+      case '#efbb66':
+        return 'hover:border-amber-300/75 hover:shadow-[0_12px_30px_rgba(239,187,102,0.24)]';
       case '#ffd23f':
         return 'hover:border-amber-300/80 hover:shadow-[0_12px_30px_rgba(255,210,63,0.22)]';
       case '#e4572e':

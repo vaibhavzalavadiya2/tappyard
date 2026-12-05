@@ -209,8 +209,8 @@ const touch = (type, points) => send('Input.dispatchTouchEvent', { type, touchPo
 
 // Observe the ring's projected coordinates so these checks exercise the rendered camera.
 async function verifyOrbit(mobile) {
-  const [width, height] = await evaluate('[innerWidth, innerHeight]');
-  const base = { x: Math.round(width * 0.32), y: Math.round(height * 0.54) };
+  const [width, height, canvasWidth] = await evaluate('[innerWidth, innerHeight, document.querySelector("canvas").clientWidth]');
+  const base = { x: Math.round(canvasWidth * 0.32), y: Math.round(height * 0.54) };
   const ring = () =>
     evaluate("['left','top'].map(k=>parseFloat(document.querySelector('.mdr-marker').style[k]))");
   const before = await ring();
@@ -238,7 +238,7 @@ async function verifyOrbit(mobile) {
     await frames(2);
     return ring();
   }
-  const turnStep = (i) => Math.round(((i + 1) * width) / 4) - Math.round((i * width) / 4);
+  const turnStep = (i) => Math.round(((i + 1) * canvasWidth) / 4) - Math.round((i * canvasWidth) / 4);
   const quarter = await drag(turnStep(0), 0);
   assert.ok(
     Math.abs(quarter[0] - before[0]) > 10,
@@ -266,6 +266,10 @@ async function verifyOrbit(mobile) {
 try {
   const { targetInfos } = await send('Target.getTargets', {}, false);
   await setupPage(targetInfos.find((t) => t.type === 'page').targetId);
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: origin.origin + '/' });
+  await until("document.body.innerText.includes('Project Mender')");
+  console.log('Homepage listing for Project Mender verified.');
   for (const mobile of [false, true]) {
     currentEmulation = { mobile };
     if (mobile) await reload();
@@ -278,7 +282,7 @@ try {
     await send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: 5 });
     if (!mobile) await send('Page.navigate', { url: origin.origin + '/games/project-mender' });
     await until("document.querySelector('.mdr-intro button')?.disabled === false");
-    await evaluate('localStorage.removeItem("tappyard:mender:checkpoint:v1")');
+    await evaluate('localStorage.removeItem("tappyard:mender:checkpoint:v1");localStorage.removeItem("tappyard:mender:campaign:v1");');
     if (mobile && (await evaluate("document.querySelector('main').dataset.checkpoint==='1'"))) {
       await send('Page.navigate', { url: origin.origin + '/games/project-mender' });
       await until(
@@ -528,6 +532,54 @@ try {
         ' Phase 2 slice (bridge, Pip, shrine, v1 terrace migration, pause, replay, ring picking) passed.',
     );
   }
+
+  // Phase 4: Verify Chapter 2 (The Whispering Grove) UI switch, chain swing across Hollow Roots, Living Bough pull/tie & sound toggle
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1080,
+    height: 660,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await evaluate('localStorage.removeItem("tappyard:mender:checkpoint:v1");localStorage.removeItem("tappyard:mender:campaign:v1");');
+  await reload();
+  await until("document.querySelectorAll('.mdr-chapter-pill').length === 2");
+  await evaluate('window.freezeMender()');
+  await click('.mdr-chapter-pill:nth-of-type(2)');
+  await until('document.querySelector(\'main[data-mode="playing"][data-chapter="2"][data-milestone="dormant"]\')');
+  await until("document.querySelector('.mdr-objective .mdr-kicker').textContent === 'The Whispering Grove'");
+  await frames(1);
+  await click('.mdr-sound');
+  await frames(1);
+  // Root Gorge 2-anchor Chain Swing (Hollow Roots -> Bramble Terrace checkpoint 1)
+  await key('KeyW', true);
+  await frames(40);
+  await key('Space', true);
+  await key('Space', false);
+  await frames(6);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('.mdr-objective meter')");
+  await frames(32);
+  await key('KeyE', true); // release anchor 1 on upswing
+  await key('KeyE', false);
+  await frames(4);
+  await key('KeyE', true); // catch anchor 2 midair
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('.mdr-objective meter')");
+  await frames(25);
+  await key('KeyE', true); // release anchor 2 onto Bramble Terrace
+  await key('KeyE', false);
+  await frames(38);
+  await key('KeyW', false);
+  for (let i = 0; i < 35; i++) {
+    if (await evaluate("document.querySelector('main').dataset.checkpoint==='1'")) break;
+    await frames(2);
+  }
+  await until("document.querySelector('main').dataset.checkpoint==='1'");
+  console.log('Chapter 2 (The Whispering Grove) launch, 2-anchor chain swing, and sound toggle passed.');
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
     const original=HTMLCanvasElement.prototype.getContext;
