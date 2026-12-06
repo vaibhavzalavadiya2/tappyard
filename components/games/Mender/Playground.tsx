@@ -9,12 +9,15 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  Cog,
+  Droplets,
   Orbit,
   Pause,
   Sparkles,
   Sprout,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-react';
 import type { Hud, startRuntime } from '@/game/mender/runtime';
 import './mender.css';
@@ -32,6 +35,7 @@ const initial: Hud = {
   atShrine: false,
   atSeedPedestal: false,
   atMemoryStone: false,
+  atPowerConduit: false,
   memoryRead: false,
   muted: false,
   tension: 0,
@@ -42,6 +46,7 @@ const initial: Hud = {
 
 const CH1_CHECKPOINTS = ['Workshop Ledge', 'Lantern Terrace', 'Lantern House', 'Shrine Island'];
 const CH2_CHECKPOINTS = ['Hollow Roots', 'Bramble Terrace', 'Hollow Heart', 'Heart-Tree'];
+const CH3_CHECKPOINTS = ['Silent Mill', 'Gear Garden', 'Heart of the Mill', 'Village Basin'];
 
 export default function Playground() {
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -118,32 +123,52 @@ export default function Playground() {
   }
 
   const playing = hud.mode === 'playing' && !error;
-  const checkpointNames = hud.chapterId === 2 ? CH2_CHECKPOINTS : CH1_CHECKPOINTS;
-  const interactAvailable = hud.atShrine || hud.atSeedPedestal || hud.atMemoryStone;
-  const interactLabel = hud.atSeedPedestal
-    ? 'Take Seed'
-    : hud.atMemoryStone
-      ? 'Listen'
+  const checkpointNames =
+    hud.chapterId === 3
+      ? CH3_CHECKPOINTS
       : hud.chapterId === 2
-        ? 'Plant Seed'
-        : 'Restore';
+        ? CH2_CHECKPOINTS
+        : CH1_CHECKPOINTS;
+  const interactAvailable =
+    hud.atShrine || hud.atSeedPedestal || hud.atMemoryStone || hud.atPowerConduit;
+  const interactLabel = hud.atPowerConduit
+    ? 'Redirect Power'
+    : hud.atSeedPedestal
+      ? 'Take Seed'
+      : hud.atMemoryStone
+        ? 'Listen'
+        : hud.chapterId === 3
+          ? 'Open Sluice'
+          : hud.chapterId === 2
+            ? 'Plant Seed'
+            : 'Restore';
 
   const continueLabel =
-    hud.chapterId === 2
-      ? hud.milestone === 'revived'
-        ? 'Revisit revived grove'
+    hud.chapterId === 3
+      ? hud.milestone === 'water_restored'
+        ? 'Revisit restored mill'
         : hud.checkpoint > 0
           ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-          : 'Enter the Whispering Grove'
-      : hud.milestone === 'restored'
-        ? 'Revisit restored shrine'
-        : hud.checkpoint > 0
-          ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-          : 'Enter the broken path';
+          : 'Enter the Forgotten Works'
+      : hud.chapterId === 2
+        ? hud.milestone === 'revived'
+          ? 'Revisit revived grove'
+          : hud.checkpoint > 0
+            ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
+            : 'Enter the Whispering Grove'
+        : hud.milestone === 'restored'
+          ? 'Revisit restored shrine'
+          : hud.checkpoint > 0
+            ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
+            : 'Enter the broken path';
 
   const hasProgressInCurrent =
     hud.checkpoint > 0 ||
-    (hud.chapterId === 1 ? hud.milestone !== 'broken' : hud.milestone !== 'dormant');
+    (hud.chapterId === 1
+      ? hud.milestone !== 'broken'
+      : hud.chapterId === 2
+        ? hud.milestone !== 'dormant'
+        : hud.milestone !== 'stopped');
 
   return (
     <main
@@ -217,11 +242,19 @@ export default function Playground() {
           <div className="mdr-kicker">
             <span /> Project Mender · Chapter {hud.chapterId}
           </div>
-          <h2>{hud.chapterId === 2 ? 'The Whispering Grove' : 'The Last Thread'}</h2>
+          <h2>
+            {hud.chapterId === 3
+              ? 'The Forgotten Works'
+              : hud.chapterId === 2
+                ? 'The Whispering Grove'
+                : 'The Last Thread'}
+          </h2>
           <p>
-            {hud.chapterId === 2
-              ? 'Chain-swing across Hollow Roots, bend the Sleeping Bough to Hollow Heart, and carry the Seed of Light to awaken the Heart-Tree.'
-              : 'Guide Milo across The Broken Path with a golden elastic thread. Mend the fallen bridge, free Pip, and rekindle the Lantern Shrine.'}
+            {hud.chapterId === 3
+              ? 'Swing across Silent Mill, lower counterweights & rotate the Gear Garden turntable, redirect aqueduct power, and restore water to the village.'
+              : hud.chapterId === 2
+                ? 'Chain-swing across Hollow Roots, bend the Sleeping Bough to Hollow Heart, and carry the Seed of Light to awaken the Heart-Tree.'
+                : 'Guide Milo across The Broken Path with a golden elastic thread. Mend the fallen bridge, free Pip, and rekindle the Lantern Shrine.'}
           </p>
           <button
             className="mdr-primary"
@@ -247,6 +280,13 @@ export default function Playground() {
               >
                 <Sprout size={14} /> Ch 2 · The Whispering Grove
               </button>
+              <button
+                type="button"
+                className={`mdr-chapter-pill ${hud.chapterId === 3 ? 'active' : ''}`}
+                onClick={() => runtime.current?.switchChapter(3)}
+              >
+                <Cog size={14} /> Ch 3 · The Forgotten Works
+              </button>
             </div>
           )}
         </section>
@@ -254,7 +294,11 @@ export default function Playground() {
         <section className="mdr-scrim">
           <div className="mdr-panel">
             <div className="mdr-kicker">
-              {hud.chapterId === 2 ? 'The Whispering Grove' : 'The Broken Path'}
+              {hud.chapterId === 3
+                ? 'The Forgotten Works'
+                : hud.chapterId === 2
+                  ? 'The Whispering Grove'
+                  : 'The Broken Path'}
             </div>
             <h2>Paused</h2>
             <p>
@@ -273,13 +317,21 @@ export default function Playground() {
                 Replay Chapter {hud.chapterId}
               </button>
             )}
-            <button
-              onClick={() => runtime.current?.switchChapter(hud.chapterId === 1 ? 2 : 1)}
-            >
-              {hud.chapterId === 1
-                ? 'Switch to Chapter 2: Whispering Grove'
-                : 'Return to Chapter 1: Broken Path'}
-            </button>
+            {hud.chapterId !== 1 && (
+              <button onClick={() => runtime.current?.switchChapter(1)}>
+                Switch to Chapter 1: Broken Path
+              </button>
+            )}
+            {hud.chapterId !== 2 && (
+              <button onClick={() => runtime.current?.switchChapter(2)}>
+                Switch to Chapter 2: Whispering Grove
+              </button>
+            )}
+            {hud.chapterId !== 3 && (
+              <button onClick={() => runtime.current?.switchChapter(3)}>
+                Switch to Chapter 3: Forgotten Works
+              </button>
+            )}
             <Link href="/">Return to TAPPYARD</Link>
           </div>
         </section>
@@ -288,21 +340,29 @@ export default function Playground() {
           <div className="mdr-panel">
             <div className="mdr-kicker">Chapter {hud.chapterId} Complete</div>
             <h2>
-              {hud.chapterId === 2
-                ? 'The Whispering Grove Revived'
-                : 'The Broken Path Restored'}
+              {hud.chapterId === 3
+                ? 'Waters Flow Across the Works'
+                : hud.chapterId === 2
+                  ? 'The Whispering Grove Revived'
+                  : 'The Broken Path Restored'}
             </h2>
             <p>
-              {hud.chapterId === 2
-                ? 'Golden root filaments unite the hollows and canopy in warm living light. Even trees remember how to bend with the Loom. Chapters 3–6 lie ahead.'
-                : 'The fallen bridge holds fast, Pip travels at Milo’s side, and the Lantern Shrine shines across the islands. Chapter 2: The Whispering Grove awaits.'}
+              {hud.chapterId === 3
+                ? 'The aqueduct sluices sing, village hearths glow warm, and the Keeper’s first memory lingers by the millwheel. Chapters 4–6 lie ahead.'
+                : hud.chapterId === 2
+                  ? 'Golden root filaments unite the hollows and canopy in warm living light. Even trees remember how to bend with the Loom. Chapter 3: The Forgotten Works awaits.'
+                  : 'The fallen bridge holds fast, Pip travels at Milo’s side, and the Lantern Shrine shines across the islands. Chapter 2: The Whispering Grove awaits.'}
             </p>
             <button
               autoFocus
               className="mdr-primary"
               onClick={() => runtime.current?.setMode('playing')}
             >
-              {hud.chapterId === 2 ? 'Explore revived grove' : 'Explore restored shrine'}{' '}
+              {hud.chapterId === 3
+                ? 'Explore restored mill'
+                : hud.chapterId === 2
+                  ? 'Explore revived grove'
+                  : 'Explore restored shrine'}{' '}
               <ArrowRight size={16} />
             </button>
             <button onClick={() => runtime.current?.restart(true)}>
@@ -315,6 +375,14 @@ export default function Playground() {
               >
                 <Sprout size={16} />
                 Continue to Chapter 2: The Whispering Grove
+              </button>
+            ) : hud.chapterId === 2 ? (
+              <button
+                className="mdr-next-btn"
+                onClick={() => runtime.current?.switchChapter(3, true)}
+              >
+                <Cog size={16} />
+                Continue to Chapter 3: The Forgotten Works
               </button>
             ) : (
               <button onClick={() => runtime.current?.switchChapter(1)}>
@@ -363,7 +431,9 @@ export default function Playground() {
                 <kbd>F</kbd> Pull
               </span>
             )}
-            {hud.tool === 'bridge' && (
+            {(hud.tool === 'bridge' ||
+              hud.tool === 'counterweight' ||
+              hud.tool === 'rotator') && (
               <span>
                 <kbd>Q</kbd> Tie
               </span>
@@ -420,17 +490,23 @@ export default function Playground() {
                     if (e.detail === 0) action('interact');
                   }}
                 >
-                  {hud.atMemoryStone ? (
+                  {hud.atPowerConduit ? (
+                    <Zap size={19} />
+                  ) : hud.atMemoryStone ? (
                     <BookOpen size={19} />
                   ) : hud.atSeedPedestal ? (
                     <Sprout size={19} />
+                  ) : hud.chapterId === 3 ? (
+                    <Droplets size={19} />
                   ) : (
                     <Sparkles size={19} />
                   )}
                   {interactLabel}
                 </button>
               )}
-              {hud.tool === 'bridge' && (
+              {(hud.tool === 'bridge' ||
+                hud.tool === 'counterweight' ||
+                hud.tool === 'rotator') && (
                 <button
                   data-action="tie"
                   className={hud.bridgeSeated ? 'available' : ''}

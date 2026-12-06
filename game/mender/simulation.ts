@@ -57,7 +57,8 @@ export class Playground {
     milestone?: Milestone,
   ) {
     const chId = level.chapterId ?? 1;
-    const initMilestone: Milestone = milestone ?? (chId === 2 ? 'dormant' : 'broken');
+    const initMilestone: Milestone =
+      milestone ?? (chId === 3 ? 'stopped' : chId === 2 ? 'dormant' : 'broken');
     const deck = level.deck ?? ruins.deck;
     this.chapter = new Chapter(
       initMilestone,
@@ -87,6 +88,14 @@ export class Playground {
   }
   get targetKind(): ToolTarget | 'swing' {
     if (this.chapter.tool) return this.chapter.tool;
+    if (this.level.chapterId === 3) {
+      if (this.rope || this.p[2] > -7.2) return 'swing';
+      if (!this.chapter.weighted && this.checkpoint >= 1 && this.p[2] > -24) return 'counterweight';
+      if (this.chapter.weighted && !this.chapter.tied && this.checkpoint >= 1 && this.p[2] > -24) {
+        return 'rotator';
+      }
+      return 'swing';
+    }
     if (this.level.chapterId === 2) {
       if (this.rope || this.p[2] > -7.5) return 'swing';
       if (!this.chapter.tied && this.checkpoint >= 1 && this.p[2] > -21) return 'bridge';
@@ -101,12 +110,17 @@ export class Playground {
     if (this.rope) return this.swingPoint;
     if (this.targetKind === 'bridge') return this.chapter.bridge.ring;
     if (this.targetKind === 'latch') return this.chapter.latchRing;
-    if (this.level.chapterId === 2 && this.level.anchors?.length) {
+    if (this.targetKind === 'counterweight') return this.chapter.counterweight.ring;
+    if (this.targetKind === 'rotator') return this.chapter.rotator.ring;
+    if ((this.level.chapterId === 2 || this.level.chapterId === 3) && this.level.anchors?.length) {
       const h = this.hand;
-      const canFinal =
-        this.chapter.milestone === 'carrying' || this.chapter.milestone === 'revived';
+      const isCh3 = this.level.chapterId === 3;
+      const canFinal = isCh3
+        ? this.chapter.milestone === 'routed' || this.chapter.milestone === 'water_restored'
+        : this.chapter.milestone === 'carrying' || this.chapter.milestone === 'revived';
+      const splitZ = isCh3 ? -30 : -28;
       const candidates = this.level.anchors.filter(
-        (a) => (a[2] > -28 || canFinal) && a[2] <= this.p[2] + 1.55,
+        (a) => (a[2] > splitZ || canFinal) && a[2] <= this.p[2] + 1.55,
       );
       let best = this.level.anchors[this.level.anchors.length - 1];
       let bestDist = Infinity;
@@ -145,16 +159,49 @@ export class Playground {
     ) {
       return false;
     }
-    const range = this.targetKind === 'bridge' ? 11.5 : this.targetKind === 'latch' ? 6 : 8.2;
+    if (
+      this.level.chapterId === 3 &&
+      this.targetKind === 'swing' &&
+      this.targetPoint[2] < -30 &&
+      this.chapter.milestone !== 'routed' &&
+      this.chapter.milestone !== 'water_restored'
+    ) {
+      return false;
+    }
+    const range =
+      this.targetKind === 'bridge' || this.targetKind === 'rotator'
+        ? 11.5
+        : this.targetKind === 'counterweight'
+        ? 10.5
+        : this.targetKind === 'latch'
+        ? 6
+        : 8.2;
     return this.distance() <= range && this.clearLine();
   }
   get atMemoryStone() {
-    if (this.level.chapterId !== 2 || !this.level.memoryStone || this.chapter.memoryRead) {
+    if (
+      (this.level.chapterId !== 2 && this.level.chapterId !== 3) ||
+      !this.level.memoryStone ||
+      this.chapter.memoryRead
+    ) {
       return false;
     }
     return (
       this.grounded &&
       Math.hypot(this.p[0] - this.level.memoryStone[0], this.p[2] - this.level.memoryStone[2]) < 3.1
+    );
+  }
+  get atPowerConduit() {
+    if (
+      this.level.chapterId !== 3 ||
+      !this.level.powerConduit ||
+      this.chapter.milestone !== 'rotated'
+    ) {
+      return false;
+    }
+    return (
+      this.grounded &&
+      Math.hypot(this.p[0] - this.level.powerConduit[0], this.p[2] - this.level.powerConduit[2]) < 3.2
     );
   }
   get atSeedPedestal() {
@@ -174,6 +221,16 @@ export class Playground {
     );
   }
   get atShrine() {
+    if (this.level.chapterId === 3) {
+      const sh = this.level.shrine;
+      return (
+        Boolean(sh) &&
+        this.chapter.milestone === 'routed' &&
+        this.checkpoint === 3 &&
+        this.grounded &&
+        Math.hypot(this.p[0] - sh![0], this.p[2] - sh![2]) < 3.55
+      );
+    }
     if (this.level.chapterId === 2) {
       const sh = this.level.shrine;
       return (
@@ -293,7 +350,12 @@ export class Playground {
     if (this.grounded && !wasGrounded) events.push('land');
     const next = this.level.checkpoints[this.checkpoint + 1];
     const accessible =
-      this.level.chapterId === 2
+      this.level.chapterId === 3
+        ? this.checkpoint === 0 ||
+          (this.checkpoint === 1
+            ? this.chapter.tied
+            : this.chapter.milestone === 'routed' || this.chapter.milestone === 'water_restored')
+        : this.level.chapterId === 2
         ? this.checkpoint === 0 ||
           (this.checkpoint === 1
             ? this.chapter.tied
@@ -309,16 +371,30 @@ export class Playground {
     }
     this.chapter.follow(STEP, this.p, this.heading);
     if (input.interact) {
-      if (this.atSeedPedestal) {
+      if (this.atPowerConduit) {
+        this.chapter.milestone = 'routed';
+        events.push('routed');
+      } else if (this.atSeedPedestal) {
         this.chapter.milestone = 'carrying';
         events.push('seed');
       } else if (this.atMemoryStone) {
         this.chapter.memoryRead = true;
         events.push('memory');
       } else if (this.atShrine) {
-        this.chapter.milestone = this.level.chapterId === 2 ? 'revived' : 'restored';
+        this.chapter.milestone =
+          this.level.chapterId === 3
+            ? 'water_restored'
+            : this.level.chapterId === 2
+            ? 'revived'
+            : 'restored';
         this.rope = this.tension = 0;
-        events.push(this.level.chapterId === 2 ? 'revived' : 'restored');
+        events.push(
+          this.level.chapterId === 3
+            ? 'water_restored'
+            : this.level.chapterId === 2
+            ? 'revived'
+            : 'restored',
+        );
       }
     }
     return events;

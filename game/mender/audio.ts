@@ -97,6 +97,17 @@ class MenderAudioEngine {
     this.playTone(523.25, 659.25, 0.28, 'triangle', 0.045, 0.12);
   }
 
+  weighted(): void {
+    this.playTone(175, 110, 0.16, 'triangle', 0.075);
+    this.playTone(330, 440, 0.14, 'sine', 0.055, 0.09);
+  }
+
+  routed(): void {
+    [392, 523.25, 659.25, 783.99].forEach((f, i) => {
+      this.playTone(f, f * 1.03, 0.18, 'sine', 0.06, i * 0.065);
+    });
+  }
+
   restored(): void {
     [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
       this.playTone(f, f * 1.01, 0.36, 'triangle', 0.07, i * 0.09);

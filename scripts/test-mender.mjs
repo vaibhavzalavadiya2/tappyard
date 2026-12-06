@@ -13,6 +13,7 @@ require.extensions['.ts'] = (mod, file) =>
 const { Playground, neutral, STEP, firstHit } = require('../game/mender/simulation.ts');
 const { crossing, decodeProgress, encodeProgress, decodeCampaign, encodeCampaign } = require('../game/mender/level.ts');
 const { whisperingGrove, groveObjects } = require('../game/mender/grove.ts');
+const { forgottenWorks, worksObjects } = require('../game/mender/works.ts');
 function run(g, n, controls = {}) {
   return Array.from({ length: n }, () => g.step({ ...neutral(), ...controls })).flat();
 }
@@ -279,4 +280,111 @@ console.log(
   assert.ok(run(g2, 1, { interact: true }).includes('revived'));
   assert.equal(g2.chapter.milestone, 'revived');
   console.log('Chapter 2 (The Whispering Grove) chain swings, Living Bough, Keeper memory, Seed of Light & Heart-Tree revival passed.');
+}
+
+// Chapter 3: The Forgotten Works full physics verification (Silent Mill swing, counterweight drop/tie, gear-bridge rotation/tie, Keeper Memory I, Power Conduit redirect, Millrace chain swing & water restoration)
+{
+  const g3 = new Playground(forgottenWorks, 0, 'stopped');
+  assert.equal(g3.chapter.rescued, true, 'Pip accompanies Milo in Chapter 3');
+  assert.equal(
+    decodeCampaign(
+      encodeCampaign({
+        version: 1,
+        activeChapter: 3,
+        unlockedChapter: 3,
+        ch2Checkpoint: 3,
+        ch2Milestone: 'revived',
+        ch2MemoryRead: true,
+        ch3Checkpoint: 2,
+        ch3Milestone: 'routed',
+        ch3MemoryRead: true,
+      }),
+    ).ch3Milestone,
+    'routed',
+  );
+
+  // 1) Swing across Silent Mill chasm -> Gear Garden (checkpoint 1)
+  let jumped = false,
+    hooked = false,
+    released = false;
+  for (let i = 0; i < 480 && g3.checkpoint < 1; i++) {
+    const jump = !jumped && g3.p[2] < 2.2;
+    const h = jumped && !hooked && g3.p[2] < 1.8 && g3.canAttach();
+    const r = hooked && !released && g3.p[2] < -4.4;
+    g3.step({ ...neutral(), z: -1, jump, thread: h || r });
+    jumped ||= jump;
+    hooked ||= h;
+    released ||= r;
+  }
+  assert.equal(g3.checkpoint, 1, 'Silent Mill swing must land on Gear Garden checkpoint 1');
+
+  // 2) Pull & Lock Counterweight -> Torque-Rotate Gear Bridge -> Cross to Heart of the Mill (checkpoint 2)
+  g3.p = [0, 0.55, -11.4];
+  g3.v = [0, 0, 0];
+  g3.grounded = true;
+  assert.equal(g3.targetKind, 'counterweight');
+  assert.equal(g3.toggle(), 'attach');
+  assert.ok(run(g3, 1, { tie: true }).includes('misaligned'));
+  run(g3, 180, { pull: true });
+  assert.equal(g3.chapter.counterweight.seated, true, 'Counterweight must seat on lower lock plate');
+  assert.ok(run(g3, 1, { tie: true }).includes('weighted'));
+  assert.equal(g3.chapter.milestone, 'weighted');
+
+  g3.p = [0, 0.55, -15.6];
+  g3.v = [0, 0, 0];
+  assert.equal(g3.targetKind, 'rotator');
+  assert.equal(g3.toggle(), 'attach');
+  assert.ok(run(g3, 1, { tie: true }).includes('misaligned'));
+  run(g3, 210, { pull: true });
+  assert.equal(g3.chapter.rotator.seated, true, 'Gear bridge turntable must rotate 90deg into north-south lock');
+  assert.ok(run(g3, 1, { tie: true }).includes('rotated'));
+  assert.equal(g3.chapter.tied, true);
+
+  assert.ok(run(g3, 340, { z: -1 }).includes('checkpoint'), 'Must walk across locked gear bridge to Heart of the Mill');
+  assert.equal(g3.checkpoint, 2);
+
+  // 3) Read Keeper Memory I + Redirect Aqueduct Power Conduit
+  g3.p = [worksObjects.memoryStone[0] - 1.3, 0.55, worksObjects.memoryStone[2]];
+  g3.v = [0, 0, 0];
+  g3.grounded = true;
+  assert.equal(g3.atMemoryStone, true);
+  assert.ok(run(g3, 1, { interact: true }).includes('memory'));
+  assert.equal(g3.chapter.memoryRead, true);
+
+  g3.p = [worksObjects.powerConduit[0] + 1.3, 0.55, worksObjects.powerConduit[2]];
+  assert.equal(g3.atPowerConduit, true);
+  assert.ok(run(g3, 1, { interact: true }).includes('routed'));
+  assert.equal(g3.chapter.milestone, 'routed');
+
+  // 4) Millrace 2-Anchor Chain Swing -> Village Basin (checkpoint 3) + Restore Water
+  g3.p = [0, 0.55, -33.0];
+  g3.v = [0, 0, -4.5];
+  g3.grounded = true;
+  let cj1 = false,
+    ch1 = false,
+    cr1 = false,
+    ch2 = false,
+    cr2 = false;
+  for (let i = 0; i < 650 && g3.checkpoint < 3; i++) {
+    const jump = !cj1 && g3.p[2] < -33.3;
+    const h1 = cj1 && !ch1 && g3.p[2] < -33.6 && g3.canAttach();
+    const r1 = ch1 && !cr1 && g3.p[2] < -37.8;
+    const h2 = cr1 && !ch2 && g3.p[2] < -38.0 && g3.canAttach();
+    const r2 = ch2 && !cr2 && g3.p[2] < -42.2;
+    g3.step({ ...neutral(), z: cr2 ? 0 : -1, jump, thread: h1 || r1 || h2 || r2 });
+    cj1 ||= jump;
+    ch1 ||= h1;
+    cr1 ||= r1;
+    ch2 ||= h2;
+    cr2 ||= r2;
+  }
+  assert.equal(g3.checkpoint, 3, 'Final Millrace chain swing must land cleanly on Village Basin checkpoint 3');
+
+  g3.p = [0, 0.4, -49.5];
+  g3.v = [0, 0, 0];
+  g3.grounded = true;
+  assert.equal(g3.atShrine, true);
+  assert.ok(run(g3, 1, { interact: true }).includes('water_restored'));
+  assert.equal(g3.chapter.milestone, 'water_restored');
+  console.log('Chapter 3 (The Forgotten Works) counterweight, rotating gear bridge, power conduit, Keeper Memory I, Millrace swing & water restoration passed.');
 }

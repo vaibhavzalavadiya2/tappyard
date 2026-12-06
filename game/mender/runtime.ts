@@ -20,6 +20,7 @@ import {
 import { bindOrbit } from './orbit';
 import { createRenderer } from './renderer';
 import { firstHit, Playground, STEP, type Signal } from './simulation';
+import { forgottenWorks } from './works';
 
 export type Mode = 'intro' | 'playing' | 'paused' | 'complete';
 
@@ -36,6 +37,7 @@ export interface Hud {
   atShrine: boolean;
   atSeedPedestal: boolean;
   atMemoryStone: boolean;
+  atPowerConduit: boolean;
   memoryRead: boolean;
   muted: boolean;
   tension: number;
@@ -50,27 +52,46 @@ export function startRuntime(
   publish: (hud: Hud) => void,
 ) {
   let savedCh1 = { checkpoint: 0, milestone: 'broken' as Milestone };
-  let campaign: CampaignSave = decodeCampaign(null, whisperingGrove.checkpoints.length);
+  let campaign: CampaignSave = decodeCampaign(
+    null,
+    whisperingGrove.checkpoints.length,
+    forgottenWorks.checkpoints.length,
+  );
   try {
     savedCh1 = decodeProgress(localStorage.getItem(SAVE_KEY), crossing);
     campaign = decodeCampaign(
       localStorage.getItem(CAMPAIGN_KEY),
       whisperingGrove.checkpoints.length,
+      forgottenWorks.checkpoints.length,
     );
     if (savedCh1.milestone === 'restored' && campaign.unlockedChapter < 2) {
       campaign.unlockedChapter = 2;
     }
+    if (campaign.ch2Milestone === 'revived' && campaign.unlockedChapter < 3) {
+      campaign.unlockedChapter = 3;
+    }
   } catch {}
 
-  const levelFor = (id: ChapterId): Crossing => (id === 2 ? whisperingGrove : crossing);
+  const levelFor = (id: ChapterId): Crossing =>
+    id === 3 ? forgottenWorks : id === 2 ? whisperingGrove : crossing;
   const initChapter = campaign.activeChapter;
   let game = new Playground(
     levelFor(initChapter),
-    initChapter === 2 ? campaign.ch2Checkpoint : savedCh1.checkpoint,
-    initChapter === 2 ? campaign.ch2Milestone : savedCh1.milestone,
+    initChapter === 3
+      ? campaign.ch3Checkpoint
+      : initChapter === 2
+      ? campaign.ch2Checkpoint
+      : savedCh1.checkpoint,
+    initChapter === 3
+      ? campaign.ch3Milestone
+      : initChapter === 2
+      ? campaign.ch2Milestone
+      : savedCh1.milestone,
   );
   if (initChapter === 2) {
     game.chapter.memoryRead = campaign.ch2MemoryRead;
+  } else if (initChapter === 3) {
+    game.chapter.memoryRead = campaign.ch3MemoryRead;
   }
 
   const controls = new Controls(),
@@ -98,6 +119,14 @@ export function startRuntime(
   function objectiveMeta(): { kicker: string; title: string } {
     const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 3) {
+      if (m === 'water_restored') return { kicker: 'Chapter 3 Complete', title: 'Waters Flow Again' };
+      if (m === 'routed') return { kicker: 'Aqueduct Powered', title: 'Reach Village Basin' };
+      if (m === 'rotated') return { kicker: 'Gear-Bridge Locked', title: 'Heart of the Mill' };
+      if (m === 'weighted') return { kicker: 'Counterweight Set', title: 'Turn the Gear-Bridge' };
+      if (game.checkpoint >= 1) return { kicker: 'Millrace Crossed', title: 'The Gear Garden' };
+      return { kicker: 'The Forgotten Works', title: 'Silent Mill Crossing' };
+    }
     if (ch === 2) {
       if (m === 'revived') return { kicker: 'Chapter 2 Complete', title: 'Heart-Tree Revived' };
       if (m === 'carrying') return { kicker: 'Seed of Light carried', title: 'Canopy Crossing' };
@@ -116,6 +145,65 @@ export function startRuntime(
     if (notice && time < noticeUntil) return notice;
     const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 3) {
+      if (m === 'water_restored') {
+        return 'Crystal aqueduct water feeds the village reservoir and turns the old wheel.';
+      }
+      if (game.checkpoint === 0) {
+        if (game.rope) return 'Steer forward and release on the upswing toward Gear Garden!';
+        return game.canAttach()
+          ? 'Jump toward the mill gantry ring and cast your thread (E).'
+          : 'Walk toward the Silent Mill edge facing the golden gantry ring.';
+      }
+      if (m === 'stopped') {
+        if (game.chapter.tool === 'counterweight') {
+          return game.chapter.counterweight.seated
+            ? 'Counterweight seated! Press Tie (Q) to pin it down.'
+            : 'Hold Pull (F) to lower the hanging brass counterweight to the plate.';
+        }
+        return game.canAttach()
+          ? 'Attach to the hanging brass counterweight ring (E), then hold Pull (F).'
+          : 'Look left on Gear Garden Terrace for the raised brass counterweight.';
+      }
+      if (m === 'weighted') {
+        if (game.chapter.tool === 'rotator') {
+          return game.chapter.rotator.seated
+            ? 'Gear-bridge aligned! Press Tie (Q) to lock the brass pawls.'
+            : 'Hold Pull (F) to rotate the sideways gear turntable 90° north.';
+        }
+        return game.canAttach()
+          ? 'Attach to the sideways gear-bridge ring (E) and pull it into alignment.'
+          : 'Walk north to the chasm edge facing the sideways brass gear bridge.';
+      }
+      if (m === 'rotated') {
+        if (game.checkpoint < 2) {
+          return 'Walk across the locked gear bridge onto Heart of the Mill.';
+        }
+        if (game.atMemoryStone) {
+          return "Press Interact (Enter / Listen) to hear the Keeper's first memory.";
+        }
+        if (game.atPowerConduit) {
+          return 'Press Interact (Enter / Redirect Power) to energize the upper millrace!';
+        }
+        return 'Check the glowing Power Conduit switch left (or Memory Stone right).';
+      }
+      // m === 'routed'
+      if (game.atShrine) {
+        return 'Press Interact (Enter / Open Sluice) to restore water to the village!';
+      }
+      if (game.atMemoryStone) {
+        return "Press Interact (Enter / Listen) to hear the Keeper's first memory.";
+      }
+      if (game.rope) {
+        return 'Release on the upswing and chain-attach the second millrace ring!';
+      }
+      if (game.checkpoint < 3) {
+        return game.canAttach()
+          ? 'Chain-swing across both powered Millrace rings to Village Basin!'
+          : 'Head north past the energized conduit toward the upper Millrace chasm.';
+      }
+      return 'Step onto the Village Basin Sluice Arch to open the waters!';
+    }
     if (ch === 2) {
       if (m === 'revived') {
         return 'Golden roots unite the Whispering Grove under living canopies.';
@@ -215,10 +303,16 @@ export function startRuntime(
       tool: game.chapter.tool,
       attached: game.attached,
       inRange: game.canAttach(),
-      bridgeSeated: game.chapter.bridge.seated,
+      bridgeSeated:
+        game.chapter.tool === 'counterweight'
+          ? game.chapter.counterweight.seated
+          : game.chapter.tool === 'rotator'
+          ? game.chapter.rotator.seated
+          : game.chapter.bridge.seated,
       atShrine: game.atShrine,
       atSeedPedestal: game.atSeedPedestal,
       atMemoryStone: game.atMemoryStone,
+      atPowerConduit: game.atPowerConduit,
       memoryRead: game.chapter.memoryRead,
       muted: menderAudio.isMuted(),
       tension: Math.round(game.tension / 12.5),
@@ -241,14 +335,22 @@ export function startRuntime(
           SAVE_KEY,
           encodeProgress(game.checkpoint, game.chapter.milestone, crossing),
         );
-        if (game.chapter.milestone === 'restored') {
+        if (game.chapter.milestone === 'restored' && campaign.unlockedChapter < 2) {
           campaign.unlockedChapter = 2;
         }
-      } else {
+      } else if (chId === 2) {
         campaign.ch2Checkpoint = game.checkpoint;
         campaign.ch2Milestone = game.chapter.milestone;
         campaign.ch2MemoryRead = game.chapter.memoryRead;
-        campaign.unlockedChapter = 2;
+        if (campaign.unlockedChapter < 2) campaign.unlockedChapter = 2;
+        if (game.chapter.milestone === 'revived' && campaign.unlockedChapter < 3) {
+          campaign.unlockedChapter = 3;
+        }
+      } else {
+        campaign.ch3Checkpoint = game.checkpoint;
+        campaign.ch3Milestone = game.chapter.milestone;
+        campaign.ch3MemoryRead = game.chapter.memoryRead;
+        campaign.unlockedChapter = 3;
       }
       campaign.activeChapter = chId;
       localStorage.setItem(CAMPAIGN_KEY, encodeCampaign(campaign));
@@ -279,16 +381,33 @@ export function startRuntime(
         ? `${formatted} · checkpoint saved on this device.`
         : `${formatted} · checkpoint reached for this session.`;
       noticeUntil = time + 4.5;
-    } else if (e === 'tied' || e === 'bridged') {
+    } else if (e === 'tied' || e === 'bridged' || e === 'rotated') {
       menderAudio.tie();
       save();
       notice =
-        e === 'bridged'
+        e === 'rotated'
+          ? 'Gear-bridge pawls locked! Cross the gears to Heart of the Mill.'
+          : e === 'bridged'
           ? 'Living Bough woven across the chasm! Cross to Hollow Heart.'
           : 'Bridge knotted to the socket! Cross to Lantern House.';
       noticeUntil = time + 4.5;
+    } else if (e === 'weighted') {
+      menderAudio.weighted();
+      save();
+      notice = 'Counterweight pinned! Now turn the sideways Gear Bridge across the gap.';
+      noticeUntil = time + 4.5;
+    } else if (e === 'routed') {
+      menderAudio.routed();
+      save();
+      notice = 'Aqueduct power redirected! Chain-swing across the energized Millrace rings.';
+      noticeUntil = time + 5;
     } else if (e === 'misaligned') {
-      notice = 'Hold Pull (F) until the span lowers onto the sockets before tying.';
+      notice =
+        game.chapter.tool === 'rotator'
+          ? 'Hold Pull (F) until the gear bridge aligns straight before tying.'
+          : game.chapter.tool === 'counterweight'
+          ? 'Hold Pull (F) until the counterweight reaches the base plate before tying.'
+          : 'Hold Pull (F) until the span lowers onto the sockets before tying.';
       noticeUntil = time + 3;
     } else if (e === 'rescued') {
       menderAudio.rescued();
@@ -304,19 +423,26 @@ export function startRuntime(
       menderAudio.memory();
       save();
       notice =
-        'Keeper Memory: "When the river shifted, I bound the roots tight—yet only bending branches survive."';
-      noticeUntil = time + 7;
-    } else if (e === 'restored' || e === 'revived') {
+        game.level.chapterId === 3
+          ? 'Keeper Memory I: "The millwheels sang for three valleys. When one harvest failed, I swore I would lock the gates forever—and wound the main gear tighter."'
+          : 'Keeper Memory: "When the river shifted, I bound the roots tight—yet only bending branches survive."';
+      noticeUntil = time + 7.5;
+    } else if (e === 'restored' || e === 'revived' || e === 'water_restored') {
       menderAudio.restored();
-      campaign.unlockedChapter = 2;
+      if (campaign.unlockedChapter < (e === 'water_restored' ? 3 : 2)) {
+        campaign.unlockedChapter = e === 'water_restored' ? 3 : 2;
+      }
+      if (e === 'revived' && campaign.unlockedChapter < 3) campaign.unlockedChapter = 3;
       save();
       incrementGamePlayCount('project-mender');
-      setGameBestScore('project-mender', e === 'revived' ? 6 : 3);
+      setGameBestScore('project-mender', e === 'water_restored' ? 9 : e === 'revived' ? 6 : 3);
       notice =
-        e === 'revived'
+        e === 'water_restored'
+          ? 'Sluices open — cool aqueduct waters bring the Silent Mill and village back to life!'
+          : e === 'revived'
           ? 'The Seed of Light blooms — the Whispering Grove lives again!'
           : 'The Lantern Shrine awakens!';
-      noticeUntil = time + 4.5;
+      noticeUntil = time + 5;
       setMode('complete');
     } else if (e === 'return') {
       controls.reset();
@@ -358,16 +484,31 @@ export function startRuntime(
         try {
           localStorage.setItem(SAVE_KEY, encodeProgress(0, 'broken', crossing));
         } catch {}
-      } else {
+      } else if (nextChapter === 2) {
         campaign.ch2Checkpoint = 0;
         campaign.ch2Milestone = 'dormant';
         campaign.ch2MemoryRead = false;
+      } else {
+        campaign.ch3Checkpoint = 0;
+        campaign.ch3Milestone = 'stopped';
+        campaign.ch3MemoryRead = false;
       }
     }
-    const cp = nextChapter === 2 ? campaign.ch2Checkpoint : savedCh1.checkpoint;
-    const ms = nextChapter === 2 ? campaign.ch2Milestone : savedCh1.milestone;
+    const cp =
+      nextChapter === 3
+        ? campaign.ch3Checkpoint
+        : nextChapter === 2
+        ? campaign.ch2Checkpoint
+        : savedCh1.checkpoint;
+    const ms =
+      nextChapter === 3
+        ? campaign.ch3Milestone
+        : nextChapter === 2
+        ? campaign.ch2Milestone
+        : savedCh1.milestone;
     game = new Playground(targetLevel, cp, ms);
     if (nextChapter === 2) game.chapter.memoryRead = campaign.ch2MemoryRead;
+    if (nextChapter === 3) game.chapter.memoryRead = campaign.ch3MemoryRead;
     campaign.activeChapter = nextChapter;
     save();
     renderer.staticScene(scenery(game.level));
@@ -511,12 +652,15 @@ export function startRuntime(
     toggleMute,
     restart(fromStart = false) {
       if (fromStart) {
-        if ((game.level.chapterId ?? 1) === 1) {
-          game.checkpoint = 0;
+        const ch = game.level.chapterId ?? 1;
+        game.checkpoint = 0;
+        if (ch === 1) {
           game.chapter.milestone = 'broken';
-        } else {
-          game.checkpoint = 0;
+        } else if (ch === 2) {
           game.chapter.milestone = 'dormant';
+          game.chapter.memoryRead = false;
+        } else {
+          game.chapter.milestone = 'stopped';
           game.chapter.memoryRead = false;
         }
         save();

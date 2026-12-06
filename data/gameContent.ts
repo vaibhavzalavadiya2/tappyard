@@ -8,9 +8,9 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     canonicalUrl: 'https://tappyard.com/games/project-mender',
     introHeading: 'Play Project Mender — Free 3D Rope Swing Adventure & Physics Puzzle Online',
     introText:
-      'Project Mender: The Last Thread is an original 3D physics adventure built directly for your browser. Guide Milo, a small Mender cloaked in warm amber, across shattered floating islands using a living golden thread. Swing across mossy chasms with momentum physics, pull and knot fallen mechanisms into place, rescue companion spirit Pip, and restore ancient Loom sanctuaries across two playable story chapters—The Broken Path and The Whispering Grove—with zero downloads.',
+      'Project Mender: The Last Thread is an original 3D physics adventure built directly for your browser. Guide Milo, a small Mender cloaked in warm amber, across shattered floating islands using a living golden thread. Swing across mossy chasms with momentum physics, pull and knot fallen mechanisms into place, rescue companion spirit Pip, lower counterweights, turn gear bridges, and restore ancient Loom sanctuaries across three playable story chapters—The Broken Path, The Whispering Grove, and The Forgotten Works—with zero downloads.',
     howToPlay:
-      'Explore each floating island in 3D, spot elevated brass vine rings above chasms, and leap while casting your golden thread with E (or tapping the glowing marker) to swing smoothly across wide drops. Release near the upswing peak to carry forward ballistic momentum. At collapsed bridges and sleeping tree boughs, attach your thread with E, hold F (Pull) until the span aligns with socket posts, and press Q (Tie) to weave a permanent crossing. In Chapter 2, chain-swing across consecutive rings in midair and carry the Seed of Light to awaken the Heart-Tree Shrine.',
+      'Explore each floating island in 3D, spot elevated brass vine rings above chasms, and leap while casting your golden thread with E (or tapping the glowing marker) to swing smoothly across wide drops. Release near the upswing peak to carry forward ballistic momentum. At collapsed bridges, counterweights, and gear turntables, attach your thread with E, hold F (Pull) until the mechanism locks into alignment, and press Q (Tie) to secure it. Redirect aqueduct power switches with Enter to reawaken sanctuaries.',
     controls: {
       touch:
         'Steer Milo cleanly with the bottom-left thumbstick while dragging anywhere across the scenery with a free finger to orbit or tilt the 3D camera. Tap contextual Jump, Thread, Pull, Tie, and Interact buttons on the bottom right.',
@@ -32,7 +32,7 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       {
         question: 'How many chapters can you play in Project Mender online?',
         answer:
-          'You can play both Chapter 1 (The Broken Path) and Chapter 2 (The Whispering Grove) directly in your browser. Chapter 2 introduces multi-anchor chain swings, pullable living boughs, Keeper memories, and transporting the Seed of Light.',
+          'You can play Chapter 1 (The Broken Path), Chapter 2 (The Whispering Grove), and Chapter 3 (The Forgotten Works) directly in your browser. Chapter 3 introduces brass counterweights, rotating gear bridges, aqueduct power redirection, Keeper recordings, and restoring water to a village.',
       },
       {
         question: 'Does Project Mender work smoothly on mobile phones without downloads?',

@@ -268,7 +268,7 @@ try {
   await setupPage(targetInfos.find((t) => t.type === 'page').targetId);
   await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: origin.origin + '/' });
-  await until("document.body.innerText.includes('Project Mender')");
+  await until("document.body?.innerText.includes('Project Mender')");
   console.log('Homepage listing for Project Mender verified.');
   for (const mobile of [false, true]) {
     currentEmulation = { mobile };
@@ -543,7 +543,7 @@ try {
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await evaluate('localStorage.removeItem("tappyard:mender:checkpoint:v1");localStorage.removeItem("tappyard:mender:campaign:v1");');
   await reload();
-  await until("document.querySelectorAll('.mdr-chapter-pill').length === 2");
+  await until("document.querySelectorAll('.mdr-chapter-pill').length === 3");
   await evaluate('window.freezeMender()');
   await click('.mdr-chapter-pill:nth-of-type(2)');
   await until('document.querySelector(\'main[data-mode="playing"][data-chapter="2"][data-milestone="dormant"]\')');
@@ -580,6 +580,59 @@ try {
   }
   await until("document.querySelector('main').dataset.checkpoint==='1'");
   console.log('Chapter 2 (The Whispering Grove) launch, 2-anchor chain swing, and sound toggle passed.');
+
+  // Verify Chapter 3 (The Forgotten Works) launch, Silent Mill swing, counterweight pull/tie & rotating gear-bridge
+  await click('.mdr-tool');
+  await until('document.querySelector(\'main[data-mode="paused"]\')');
+  await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Forgotten Works")).click()');
+  await until('document.querySelector(\'main[data-mode="playing"][data-chapter="3"][data-milestone="stopped"]\')');
+  await until("document.querySelector('.mdr-objective .mdr-kicker').textContent === 'The Forgotten Works'");
+  await key('KeyW', true);
+  await frames(42);
+  await key('Space', true);
+  await key('Space', false);
+  await frames(8);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('.mdr-objective meter')");
+  await frames(46);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(45);
+  await key('KeyW', false);
+  for (let i = 0; i < 40; i++) {
+    if (await evaluate("document.querySelector('main').dataset.checkpoint==='1'")) break;
+    await frames(2);
+  }
+  await until("document.querySelector('main').dataset.checkpoint==='1'");
+  // Lower brass counterweight (E attach -> hold F -> Q tie)
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('[data-action=pull]')");
+  await key('KeyF', true);
+  await frames(95);
+  await key('KeyF', false);
+  await until("document.querySelector('[data-action=tie].available')");
+  await key('KeyQ', true);
+  await key('KeyQ', false);
+  await frames(2);
+  await until('document.querySelector(\'main[data-chapter="3"][data-milestone="weighted"]\')');
+  // Rotate Gear-Bridge Turntable 90deg into north-south lock (E attach -> hold F -> Q tie)
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('[data-action=pull]')");
+  await key('KeyF', true);
+  await frames(105);
+  await key('KeyF', false);
+  await until("document.querySelector('[data-action=tie].available')");
+  await key('KeyQ', true);
+  await key('KeyQ', false);
+  await frames(2);
+  await until('document.querySelector(\'main[data-chapter="3"][data-milestone="rotated"]\')');
+  console.log('Chapter 3 (The Forgotten Works) switch, Silent Mill swing, counterweight pull/tie & gear-bridge rotation passed.');
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
     const original=HTMLCanvasElement.prototype.getContext;

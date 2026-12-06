@@ -18,6 +18,7 @@ export interface Crossing {
   shrine?: V3;
   memoryStone?: V3;
   seedPedestal?: V3;
+  powerConduit?: V3;
   checkpoints: { id: string; feet: V3; platform: number }[];
 }
 
@@ -89,6 +90,9 @@ export interface CampaignSave {
   ch2Checkpoint: number;
   ch2Milestone: Milestone;
   ch2MemoryRead: boolean;
+  ch3Checkpoint: number;
+  ch3Milestone: Milestone;
+  ch3MemoryRead: boolean;
 }
 
 export function defaultCampaign(): CampaignSave {
@@ -99,33 +103,58 @@ export function defaultCampaign(): CampaignSave {
     ch2Checkpoint: 0,
     ch2Milestone: 'dormant',
     ch2MemoryRead: false,
+    ch3Checkpoint: 0,
+    ch3Milestone: 'stopped',
+    ch3MemoryRead: false,
   };
 }
 
-export function decodeCampaign(raw: string | null, maxCh2Checkpoints = 4): CampaignSave {
+export function decodeCampaign(
+  raw: string | null,
+  maxCh2Checkpoints = 4,
+  maxCh3Checkpoints = 4,
+): CampaignSave {
   const base = defaultCampaign();
   try {
     const d = JSON.parse(raw ?? 'null');
     if (d?.version !== 1) return base;
-    const activeChapter: ChapterId = d.activeChapter === 2 ? 2 : 1;
-    const unlockedChapter: ChapterId = d.unlockedChapter === 2 || activeChapter === 2 ? 2 : 1;
-    const cp =
+    const activeChapter: ChapterId = d.activeChapter === 3 ? 3 : d.activeChapter === 2 ? 2 : 1;
+    const rawUnlocked = d.unlockedChapter === 3 ? 3 : d.unlockedChapter === 2 ? 2 : 1;
+    const unlockedChapter: ChapterId =
+      rawUnlocked >= activeChapter ? (rawUnlocked as ChapterId) : activeChapter;
+    const cp2 =
       typeof d.ch2Checkpoint === 'number' && d.ch2Checkpoint >= 0 && d.ch2Checkpoint < maxCh2Checkpoints
         ? Math.floor(d.ch2Checkpoint)
         : 0;
-    const m = d.ch2Milestone;
+    const m2 = d.ch2Milestone;
     const validCh2 =
-      (m === 'dormant' && cp <= 1) ||
-      (m === 'bridged' && (cp === 1 || cp === 2)) ||
-      (m === 'carrying' && cp >= 2) ||
-      (m === 'revived' && cp === 3);
+      (m2 === 'dormant' && cp2 <= 1) ||
+      (m2 === 'bridged' && (cp2 === 1 || cp2 === 2)) ||
+      (m2 === 'carrying' && cp2 >= 2) ||
+      (m2 === 'revived' && cp2 === 3);
+
+    const cp3 =
+      typeof d.ch3Checkpoint === 'number' && d.ch3Checkpoint >= 0 && d.ch3Checkpoint < maxCh3Checkpoints
+        ? Math.floor(d.ch3Checkpoint)
+        : 0;
+    const m3 = d.ch3Milestone;
+    const validCh3 =
+      (m3 === 'stopped' && cp3 <= 1) ||
+      (m3 === 'weighted' && cp3 === 1) ||
+      (m3 === 'rotated' && (cp3 === 1 || cp3 === 2)) ||
+      (m3 === 'routed' && cp3 >= 2) ||
+      (m3 === 'water_restored' && cp3 === 3);
+
     return {
       version: 1,
       activeChapter,
       unlockedChapter,
-      ch2Checkpoint: validCh2 ? cp : 0,
-      ch2Milestone: validCh2 ? m : 'dormant',
+      ch2Checkpoint: validCh2 ? cp2 : 0,
+      ch2Milestone: validCh2 ? m2 : 'dormant',
       ch2MemoryRead: Boolean(d.ch2MemoryRead),
+      ch3Checkpoint: validCh3 ? cp3 : 0,
+      ch3Milestone: validCh3 ? m3 : 'stopped',
+      ch3MemoryRead: Boolean(d.ch3MemoryRead),
     };
   } catch {
     return base;
