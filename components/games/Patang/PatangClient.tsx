@@ -56,6 +56,8 @@ interface HudSnapshot {
 
 function vibrateSafe(pattern: number | number[], reducedMotion: boolean): void {
   if (reducedMotion || typeof navigator === 'undefined' || !navigator.vibrate) return;
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (ua && !ua.hasBeenActive) return;
   try {
     navigator.vibrate(pattern);
   } catch {
@@ -521,7 +523,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
               type="button"
               onClick={toggleMute}
               aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-              className="pt-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
+              className="pt-btn flex h-9 w-9 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
             >
               {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
             </button>
@@ -538,7 +540,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                   }
                 }}
                 aria-label={screen === 'paused' ? 'Resume game' : 'Pause game'}
-                className="pt-btn flex h-8 w-8 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
+                className="pt-btn flex h-9 w-9 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
               >
                 {screen === 'paused' ? <Play size={15} /> : <Pause size={15} />}
               </button>

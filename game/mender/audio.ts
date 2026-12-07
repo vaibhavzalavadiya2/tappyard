@@ -108,6 +108,17 @@ class MenderAudioEngine {
     });
   }
 
+  travelersFreed(): void {
+    [523.25, 659.25, 783.99, 987.77].forEach((f, i) => {
+      this.playTone(f, f * 1.02, 0.19, 'triangle', 0.065, i * 0.075);
+    });
+  }
+
+  linkCut(): void {
+    this.playTone(620, 220, 0.15, 'sawtooth', 0.055);
+    this.playTone(440, 660, 0.2, 'sine', 0.06, 0.07);
+  }
+
   restored(): void {
     [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
       this.playTone(f, f * 1.01, 0.36, 'triangle', 0.07, i * 0.09);

@@ -543,7 +543,7 @@ try {
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await evaluate('localStorage.removeItem("tappyard:mender:checkpoint:v1");localStorage.removeItem("tappyard:mender:campaign:v1");');
   await reload();
-  await until("document.querySelectorAll('.mdr-chapter-pill').length === 3");
+  await until("document.querySelectorAll('.mdr-chapter-pill').length === 6");
   await evaluate('window.freezeMender()');
   await click('.mdr-chapter-pill:nth-of-type(2)');
   await until('document.querySelector(\'main[data-mode="playing"][data-chapter="2"][data-milestone="dormant"]\')');
@@ -596,10 +596,10 @@ try {
   await key('KeyE', false);
   await frames(2);
   await until("document.querySelector('.mdr-objective meter')");
-  await frames(46);
+  await frames(32);
   await key('KeyE', true);
   await key('KeyE', false);
-  await frames(45);
+  await frames(50);
   await key('KeyW', false);
   for (let i = 0; i < 40; i++) {
     if (await evaluate("document.querySelector('main').dataset.checkpoint==='1'")) break;
@@ -633,6 +633,157 @@ try {
   await frames(2);
   await until('document.querySelector(\'main[data-chapter="3"][data-milestone="rotated"]\')');
   console.log('Chapter 3 (The Forgotten Works) switch, Silent Mill swing, counterweight pull/tie & gear-bridge rotation passed.');
+
+  // Verify Chapter 4 (The Stormbound Isles) launch, moving storm-anchor swing & skyway stabilizer pull/tie
+  await click('.mdr-tool');
+  await until('document.querySelector(\'main[data-mode="paused"]\')');
+  await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Stormbound Isles")).click()');
+  await until('document.querySelector(\'main[data-mode="playing"][data-chapter="4"][data-milestone="stormy"]\')');
+  await until("document.querySelector('.mdr-objective .mdr-kicker').textContent === 'The Stormbound Isles'");
+  await key('KeyW', true);
+  await frames(42);
+  await key('Space', true);
+  await key('Space', false);
+  await frames(8);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('.mdr-objective meter')");
+  await frames(32);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(50);
+  await key('KeyW', false);
+  for (let i = 0; i < 40; i++) {
+    if (await evaluate("document.querySelector('main').dataset.checkpoint==='1'")) break;
+    await frames(2);
+  }
+  await until("document.querySelector('main').dataset.checkpoint==='1'");
+  // Walk slightly closer to skyway mast edge, attach stabilizer (E), hold Pull (F), tie (Q)
+  await key('KeyW', true);
+  await frames(16);
+  await key('KeyW', false);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('[data-action=pull]')");
+  await key('KeyF', true);
+  await frames(105);
+  await key('KeyF', false);
+  await until("document.querySelector('[data-action=tie].available')");
+  await key('KeyQ', true);
+  await key('KeyQ', false);
+  await frames(2);
+  await until('document.querySelector(\'main[data-chapter="4"][data-milestone="stabilized"]\')');
+  console.log('Chapter 4 (The Stormbound Isles) moving anchor crossing & skyway stabilization passed.');
+
+  // Verify Chapter 5 (The Sea of Memories) launch, Lost Lanterns swing, West Bell tie & Vault Bridge pull/tie
+  await click('.mdr-tool');
+  await until('document.querySelector(\'main[data-mode="paused"]\')');
+  await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Sea of Memories")).click()');
+  await until('document.querySelector(\'main[data-mode="playing"][data-chapter="5"][data-milestone="shrouded"]\')');
+  await until("document.querySelector('.mdr-objective .mdr-kicker').textContent === 'The Sea of Memories'");
+  await key('KeyW', true);
+  await frames(42);
+  await key('Space', true);
+  await key('Space', false);
+  await frames(8);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('.mdr-objective meter')");
+  await frames(32);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(50);
+  await key('KeyW', false);
+  for (let i = 0; i < 40; i++) {
+    if (await evaluate("document.querySelector('main').dataset.checkpoint==='1'")) break;
+    await frames(2);
+  }
+  await until("document.querySelector('main').dataset.checkpoint==='1'");
+  // Pull & Tie West Memory Bell (first_linked)
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('[data-action=pull]')");
+  await key('KeyF', true);
+  await frames(95);
+  await key('KeyF', false);
+  await until("document.querySelector('[data-action=tie].available')");
+  await key('KeyQ', true);
+  await key('KeyQ', false);
+  await frames(2);
+  await until('document.querySelector(\'main[data-chapter="5"][data-milestone="first_linked"]\')');
+  // Walk north toward Vault Draw-Bridge, attach (E), Pull (F), Tie (Q) -> vault_bridged
+  await key('KeyW', true);
+  await frames(16);
+  await key('KeyW', false);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('[data-action=pull]')");
+  await key('KeyF', true);
+  await frames(105);
+  await key('KeyF', false);
+  await until("document.querySelector('[data-action=tie].available')");
+  await key('KeyQ', true);
+  await key('KeyQ', false);
+  await frames(2);
+  await until('document.querySelector(\'main[data-chapter="5"][data-milestone="vault_bridged"]\')');
+  console.log('Chapter 5 (The Sea of Memories) Lost Lanterns swing, West Memory Bell & Vault Draw-Bridge passed.');
+
+  // Verify Chapter 6 (The Last Thread) launch, Fractured Loom swing, Release Overload Clamp & Flexible Loom Bridge pull/tie
+  await click('.mdr-tool');
+  await until('document.querySelector(\'main[data-mode="paused"]\')');
+  await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("The Last Thread")).click()');
+  await until('document.querySelector(\'main[data-mode="playing"][data-chapter="6"][data-milestone="overloaded"]\')');
+  await until("document.querySelector('.mdr-objective .mdr-kicker').textContent === 'The Last Thread'");
+  await key('KeyW', true);
+  await frames(42);
+  await key('Space', true);
+  await key('Space', false);
+  await frames(8);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('.mdr-objective meter')");
+  await frames(32);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(50);
+  await key('KeyW', false);
+  for (let i = 0; i < 40; i++) {
+    if (await evaluate("document.querySelector('main').dataset.checkpoint==='1'")) break;
+    await frames(2);
+  }
+  await until("document.querySelector('main').dataset.checkpoint==='1'");
+  // Walk north beside Overload Clamp, verify Release Link interact prompt, press Enter -> unloaded
+  await key('KeyW', true);
+  await frames(38);
+  await key('KeyW', false);
+  await until("document.body.innerText.includes('Release Link')");
+  await key('Enter', true);
+  await key('Enter', false);
+  await frames(2);
+  await until('document.querySelector(\'main[data-chapter="6"][data-milestone="unloaded"]\')');
+  // Walk slightly further north to bridge rim, attach Flexible Loom Bridge (E), Pull (F), Tie (Q) -> rewoven_bridge
+  await key('KeyW', true);
+  await frames(14);
+  await key('KeyW', false);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('[data-action=pull]')");
+  await key('KeyF', true);
+  await frames(105);
+  await key('KeyF', false);
+  await until("document.querySelector('[data-action=tie].available')");
+  await key('KeyQ', true);
+  await key('KeyQ', false);
+  await frames(2);
+  await until('document.querySelector(\'main[data-chapter="6"][data-milestone="rewoven_bridge"]\')');
+  console.log('Chapter 6 (The Last Thread) Fractured Loom swing, Overload Clamp release & Flexible Loom Bridge passed.');
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
     const original=HTMLCanvasElement.prototype.getContext;

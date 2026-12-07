@@ -1,8 +1,9 @@
 import { groveObjects } from './grove';
 import { ruins, type V3 } from './level';
+import { seaObjects } from './sea';
 import { worksObjects } from './works';
 
-export type ChapterId = 1 | 2 | 3;
+export type ChapterId = 1 | 2 | 3 | 4 | 5 | 6;
 export type Chapter1Milestone = 'broken' | 'tied' | 'rescued' | 'restored';
 export type Chapter2Milestone = 'dormant' | 'bridged' | 'carrying' | 'revived';
 export type Chapter3Milestone =
@@ -11,8 +12,33 @@ export type Chapter3Milestone =
   | 'rotated'
   | 'routed'
   | 'water_restored';
-export type Milestone = Chapter1Milestone | Chapter2Milestone | Chapter3Milestone;
-export type ToolTarget = 'bridge' | 'latch' | 'counterweight' | 'rotator';
+export type Chapter4Milestone = 'stormy' | 'stabilized' | 'travelers_freed' | 'calm_restored';
+export type Chapter5Milestone =
+  | 'shrouded'
+  | 'first_linked'
+  | 'vault_bridged'
+  | 'archive_unsealed'
+  | 'door_opened';
+export type Chapter6Milestone =
+  | 'overloaded'
+  | 'unloaded'
+  | 'rewoven_bridge'
+  | 'trial_aligned'
+  | 'world_rewoven';
+export type Milestone =
+  | Chapter1Milestone
+  | Chapter2Milestone
+  | Chapter3Milestone
+  | Chapter4Milestone
+  | Chapter5Milestone
+  | Chapter6Milestone;
+export type ToolTarget =
+  | 'bridge'
+  | 'latch'
+  | 'counterweight'
+  | 'rotator'
+  | 'stabilizer'
+  | 'bell_west';
 export type StoryEvent =
   | 'tied'
   | 'misaligned'
@@ -25,7 +51,18 @@ export type StoryEvent =
   | 'weighted'
   | 'rotated'
   | 'routed'
-  | 'water_restored';
+  | 'water_restored'
+  | 'stabilized'
+  | 'travelers_freed'
+  | 'calm_restored'
+  | 'first_linked'
+  | 'vault_bridged'
+  | 'archive_unsealed'
+  | 'door_opened'
+  | 'unloaded'
+  | 'rewoven_bridge'
+  | 'trial_aligned'
+  | 'world_rewoven';
 
 const raisedAngle = 0.97;
 
@@ -63,6 +100,11 @@ export class Counterweight {
   speed = 0;
   seated = false;
 
+  constructor(
+    readonly ringX: number = worksObjects.counterweightRingX,
+    readonly baseZ: number = worksObjects.counterweightBase[2],
+  ) {}
+
   reset(locked: boolean) {
     this.drop = locked ? 1 : 0;
     this.speed = 0;
@@ -74,7 +116,7 @@ export class Counterweight {
   }
 
   get ring(): V3 {
-    return [worksObjects.counterweightRingX, this.y, worksObjects.counterweightBase[2]];
+    return [this.ringX, this.y, this.baseZ];
   }
 
   step(dt: number, attached: boolean, pulling: boolean, locked: boolean) {
@@ -133,12 +175,36 @@ export class Chapter {
     span: number = ruins.span,
   ) {
     this.bridge = new Bridge(hinge, span);
-    this.counterweight = new Counterweight();
+    this.counterweight = new Counterweight(
+      chapterId === 5 ? seaObjects.bellRingX : worksObjects.counterweightRingX,
+      chapterId === 5 ? seaObjects.bellPlinth[2] : worksObjects.counterweightBase[2],
+    );
     this.rotator = new GearRotator();
     this.reset();
   }
 
+  get firstLinked(): boolean {
+    if (this.chapterId !== 5) return false;
+    return (
+      this.milestone === 'first_linked' ||
+      this.milestone === 'vault_bridged' ||
+      this.milestone === 'archive_unsealed' ||
+      this.milestone === 'door_opened'
+    );
+  }
+
+  get unloaded(): boolean {
+    if (this.chapterId !== 6) return true;
+    return (
+      this.milestone === 'unloaded' ||
+      this.milestone === 'rewoven_bridge' ||
+      this.milestone === 'trial_aligned' ||
+      this.milestone === 'world_rewoven'
+    );
+  }
+
   get weighted(): boolean {
+    if (this.chapterId === 5) return this.firstLinked;
     if (this.chapterId !== 3) return true;
     return (
       this.milestone === 'weighted' ||
@@ -149,6 +215,27 @@ export class Chapter {
   }
 
   get tied() {
+    if (this.chapterId === 6) {
+      return (
+        this.milestone === 'rewoven_bridge' ||
+        this.milestone === 'trial_aligned' ||
+        this.milestone === 'world_rewoven'
+      );
+    }
+    if (this.chapterId === 5) {
+      return (
+        this.milestone === 'vault_bridged' ||
+        this.milestone === 'archive_unsealed' ||
+        this.milestone === 'door_opened'
+      );
+    }
+    if (this.chapterId === 4) {
+      return (
+        this.milestone === 'stabilized' ||
+        this.milestone === 'travelers_freed' ||
+        this.milestone === 'calm_restored'
+      );
+    }
     if (this.chapterId === 3) {
       return (
         this.milestone === 'rotated' ||
@@ -172,7 +259,10 @@ export class Chapter {
     return (
       this.milestone === 'restored' ||
       this.milestone === 'revived' ||
-      this.milestone === 'water_restored'
+      this.milestone === 'water_restored' ||
+      this.milestone === 'calm_restored' ||
+      this.milestone === 'door_opened' ||
+      this.milestone === 'world_rewoven'
     );
   }
 
@@ -244,6 +334,47 @@ export class Chapter {
   }
 
   step(dt: number, pull: boolean, tie: boolean): StoryEvent | undefined {
+    if (this.chapterId === 6) {
+      this.bridge.step(dt, this.tool === 'bridge', pull, this.tied);
+      if (tie && this.tool === 'bridge') {
+        if (!this.bridge.seated) return 'misaligned';
+        this.milestone = 'rewoven_bridge';
+        this.reset();
+        return 'rewoven_bridge';
+      }
+      return undefined;
+    }
+
+    if (this.chapterId === 5) {
+      this.counterweight.step(dt, this.tool === 'bell_west', pull, this.firstLinked);
+      this.bridge.step(dt, this.tool === 'bridge', pull, this.tied);
+
+      if (tie && this.tool === 'bell_west') {
+        if (!this.counterweight.seated) return 'misaligned';
+        this.milestone = 'first_linked';
+        this.reset();
+        return 'first_linked';
+      }
+      if (tie && this.tool === 'bridge') {
+        if (!this.bridge.seated) return 'misaligned';
+        this.milestone = 'vault_bridged';
+        this.reset();
+        return 'vault_bridged';
+      }
+      return undefined;
+    }
+
+    if (this.chapterId === 4) {
+      this.bridge.step(dt, this.tool === 'stabilizer', pull, this.tied);
+      if (tie && this.tool === 'stabilizer') {
+        if (!this.bridge.seated) return 'misaligned';
+        this.milestone = 'stabilized';
+        this.reset();
+        return 'stabilized';
+      }
+      return undefined;
+    }
+
     if (this.chapterId === 3) {
       this.counterweight.step(dt, this.tool === 'counterweight', pull, this.weighted);
       this.rotator.step(dt, this.tool === 'rotator', pull, this.tied);

@@ -14,6 +14,9 @@ const { Playground, neutral, STEP, firstHit } = require('../game/mender/simulati
 const { crossing, decodeProgress, encodeProgress, decodeCampaign, encodeCampaign } = require('../game/mender/level.ts');
 const { whisperingGrove, groveObjects } = require('../game/mender/grove.ts');
 const { forgottenWorks, worksObjects } = require('../game/mender/works.ts');
+const { stormboundIsles, stormObjects, movingStormAnchor } = require('../game/mender/storm.ts');
+const { seaOfMemories, seaObjects } = require('../game/mender/sea.ts');
+const { lastThreadFinale, finaleObjects } = require('../game/mender/finale.ts');
 function run(g, n, controls = {}) {
   return Array.from({ length: n }, () => g.step({ ...neutral(), ...controls })).flat();
 }
@@ -387,4 +390,335 @@ console.log(
   assert.ok(run(g3, 1, { interact: true }).includes('water_restored'));
   assert.equal(g3.chapter.milestone, 'water_restored');
   console.log('Chapter 3 (The Forgotten Works) counterweight, rotating gear bridge, power conduit, Keeper Memory I, Millrace swing & water restoration passed.');
+}
+
+// Chapter 4: The Stormbound Isles full physics verification (moving storm anchor, stabilizer pull/tie, Keeper Memory II, Traveler rescue, dual moving anchors & Eye Beacon calm restoration)
+{
+  const g4 = new Playground(stormboundIsles, 0, 'stormy');
+  assert.equal(g4.chapter.rescued, true, 'Pip travels alongside Milo in Chapter 4');
+  assert.equal(
+    decodeCampaign(
+      encodeCampaign({
+        version: 1,
+        activeChapter: 4,
+        unlockedChapter: 4,
+        ch2Checkpoint: 3,
+        ch2Milestone: 'revived',
+        ch2MemoryRead: true,
+        ch3Checkpoint: 3,
+        ch3Milestone: 'water_restored',
+        ch3MemoryRead: true,
+        ch4Checkpoint: 2,
+        ch4Milestone: 'travelers_freed',
+        ch4MemoryRead: true,
+      }),
+    ).ch4Milestone,
+    'travelers_freed',
+  );
+
+  // Verify moving storm anchor oscillates deterministically with elapsed time
+  run(g4, 60);
+  const movedAnchor = g4.targetPoint;
+  assert.notEqual(
+    Math.round(movedAnchor[0] * 100),
+    0,
+    'Storm anchor carriage must oscillate dynamically along horizontal rail',
+  );
+  g4.respawn();
+  g4.elapsed = 0;
+
+  // 1) Time jump & swing onto moving Storm Anchor 0 -> Lightning Relay (checkpoint 1)
+  let jumped = false,
+    hooked = false,
+    released = false;
+  for (let i = 0; i < 480 && g4.checkpoint < 1; i++) {
+    const jump = !jumped && g4.p[2] < 2.2;
+    const h = jumped && !hooked && g4.p[2] < 1.8 && g4.canAttach();
+    const r = hooked && !released && g4.p[2] < -4.4;
+    g4.step({ ...neutral(), z: -1, jump, thread: h || r });
+    jumped ||= jump;
+    hooked ||= h;
+    released ||= r;
+  }
+  assert.equal(g4.checkpoint, 1, 'Windward moving-anchor swing must land on Lightning Relay checkpoint 1');
+
+  // 2) Pull & Tie Wind-Tilted Skyway Stabilizer -> Walk to Traveler's Roost (checkpoint 2)
+  g4.p = [0, 0.55, -15.6];
+  g4.v = [0, 0, 0];
+  g4.grounded = true;
+  assert.equal(g4.targetKind, 'stabilizer');
+  assert.equal(g4.toggle(), 'attach');
+  assert.ok(run(g4, 1, { tie: true }).includes('misaligned'));
+  run(g4, 210, { pull: true });
+  assert.equal(g4.chapter.bridge.seated, true, 'Skyway stabilizer must seat flat before tying');
+  assert.ok(run(g4, 1, { tie: true }).includes('stabilized'));
+  assert.equal(g4.chapter.tied, true);
+
+  assert.ok(run(g4, 340, { z: -1 }).includes('checkpoint'), "Must cross stabilized skyway to Traveler's Roost");
+  assert.equal(g4.checkpoint, 2);
+
+  // 3) Read Old Loom Memory II + Free Stranded Travelers
+  g4.p = [stormObjects.memoryStone[0] - 1.3, 0.55, stormObjects.memoryStone[2]];
+  g4.v = [0, 0, 0];
+  g4.grounded = true;
+  assert.equal(g4.atMemoryStone, true);
+  assert.ok(run(g4, 1, { interact: true }).includes('memory'));
+  assert.equal(g4.chapter.memoryRead, true);
+
+  g4.p = [stormObjects.travelerShelter[0] + 1.3, 0.55, stormObjects.travelerShelter[2]];
+  assert.equal(g4.atTravelerShelter, true);
+  assert.ok(run(g4, 1, { interact: true }).includes('travelers_freed'));
+  assert.equal(g4.chapter.milestone, 'travelers_freed');
+
+  // 4) Dual Moving Storm Anchors across Eye Gorge -> Eye of the Storm (checkpoint 3) + Calm the Eye
+  g4.p = [0, 0.55, -33.0];
+  g4.v = [0, 0, -4.5];
+  g4.grounded = true;
+  g4.elapsed = 0;
+  let ej1 = false,
+    eh1 = false,
+    er1 = false,
+    eh2 = false,
+    er2 = false;
+  for (let i = 0; i < 650 && g4.checkpoint < 3; i++) {
+    const jump = !ej1 && g4.p[2] < -33.3;
+    const h1 = ej1 && !eh1 && g4.p[2] < -33.6 && g4.canAttach();
+    const r1 = eh1 && !er1 && g4.p[2] < -37.8;
+    const h2 = er1 && !eh2 && g4.p[2] < -38.0 && g4.canAttach();
+    const r2 = eh2 && !er2 && g4.p[2] < -42.1;
+    g4.step({ ...neutral(), z: er2 ? 0 : -1, jump, thread: h1 || r1 || h2 || r2 });
+    ej1 ||= jump;
+    eh1 ||= h1;
+    er1 ||= r1;
+    eh2 ||= h2;
+    er2 ||= r2;
+  }
+  assert.equal(g4.checkpoint, 3, 'Eye Gorge moving-anchor chain swing must land cleanly on Eye of the Storm checkpoint 3');
+
+  g4.p = [0, 0.4, -49.5];
+  g4.v = [0, 0, 0];
+  g4.grounded = true;
+  assert.equal(g4.atShrine, true);
+  assert.ok(run(g4, 1, { interact: true }).includes('calm_restored'));
+  assert.equal(g4.chapter.milestone, 'calm_restored');
+  assert.deepEqual(movingStormAnchor(stormObjects.anchors[0], 0, 1.2, true), stormObjects.anchors[0]);
+  console.log('Chapter 4 (The Stormbound Isles) moving anchors, wind, stabilizer, Old Loom Memory II, Travelers rescue & Eye Beacon passed.');
+}
+
+// Chapter 5: The Sea of Memories full verification (Lost Lanterns swing, West Memory Bell + Vault Bridge, Keeper Motive Memory III, Archive Seals & Keeper's Door)
+{
+  const g5 = new Playground(seaOfMemories, 0, 'shrouded');
+  assert.equal(g5.chapter.rescued, true);
+  assert.equal(
+    decodeCampaign(
+      encodeCampaign({
+        version: 1,
+        activeChapter: 5,
+        unlockedChapter: 6,
+        ch2Checkpoint: 3,
+        ch2Milestone: 'revived',
+        ch2MemoryRead: true,
+        ch3Checkpoint: 3,
+        ch3Milestone: 'water_restored',
+        ch3MemoryRead: true,
+        ch4Checkpoint: 3,
+        ch4Milestone: 'calm_restored',
+        ch4MemoryRead: true,
+        ch5Checkpoint: 2,
+        ch5Milestone: 'archive_unsealed',
+        ch5MemoryRead: true,
+        ch6Checkpoint: 3,
+        ch6Milestone: 'world_rewoven',
+        ch6MemoryRead: true,
+      }),
+    ).ch6Milestone,
+    'world_rewoven',
+  );
+
+  // 1) Lost Lanterns crossing -> Echo Vault (checkpoint 1)
+  let jumped = false,
+    hooked = false,
+    released = false;
+  for (let i = 0; i < 420 && g5.checkpoint < 1; i++) {
+    const jump = !jumped && g5.p[2] < 2.2;
+    const h = jumped && !hooked && g5.p[2] < 1.8 && g5.canAttach();
+    const r = hooked && !released && g5.p[2] < -4.2;
+    g5.step({ ...neutral(), z: -1, jump, thread: h || r });
+    jumped ||= jump;
+    hooked ||= h;
+    released ||= r;
+  }
+  assert.equal(g5.checkpoint, 1, 'Lost Lanterns swing must land on Echo Vault checkpoint 1');
+
+  // 2) Pull & Tie West Memory Bell (bell_west -> first_linked), then Vault Draw-Bridge (bridge -> vault_bridged)
+  g5.p = [0, 0.55, -11.4];
+  g5.v = [0, 0, 0];
+  g5.grounded = true;
+  assert.equal(g5.targetKind, 'bell_west');
+  assert.equal(g5.toggle(), 'attach');
+  assert.ok(run(g5, 1, { tie: true }).includes('misaligned'));
+  run(g5, 190, { pull: true });
+  assert.equal(g5.chapter.counterweight.seated, true);
+  assert.ok(run(g5, 1, { tie: true }).includes('first_linked'));
+  assert.equal(g5.chapter.milestone, 'first_linked');
+
+  g5.p = [0, 0.55, -15.6];
+  g5.v = [0, 0, 0];
+  g5.grounded = true;
+  assert.equal(g5.targetKind, 'bridge');
+  assert.equal(g5.toggle(), 'attach');
+  run(g5, 210, { pull: true });
+  assert.equal(g5.chapter.bridge.seated, true);
+  assert.ok(run(g5, 1, { tie: true }).includes('vault_bridged'));
+  assert.equal(g5.chapter.tied, true);
+
+  assert.ok(run(g5, 340, { z: -1 }).includes('checkpoint'), 'Must cross Vault Draw-Bridge onto Inner Archive');
+  assert.equal(g5.checkpoint, 2);
+
+  // 3) Keeper Motive Memory III + Attune Archive Seals
+  g5.p = [seaObjects.memoryStone[0] + 1.3, 0.55, seaObjects.memoryStone[2]];
+  g5.v = [0, 0, 0];
+  g5.grounded = true;
+  assert.equal(g5.atMemoryStone, true);
+  assert.ok(run(g5, 1, { interact: true }).includes('memory'));
+  assert.equal(g5.chapter.memoryRead, true);
+
+  g5.p = [seaObjects.archiveSeal[0] - 1.3, 0.55, seaObjects.archiveSeal[2]];
+  assert.equal(g5.atArchiveSeal, true);
+  assert.ok(run(g5, 1, { interact: true }).includes('archive_unsealed'));
+  assert.equal(g5.chapter.milestone, 'archive_unsealed');
+
+  // 4) Dual chain swing across Vault Chasm -> Keeper's Door (checkpoint 3) + Open Door
+  g5.p = [0, 0.55, -33.0];
+  g5.v = [0, 0, -4.5];
+  g5.grounded = true;
+  let cj1 = false,
+    ch1 = false,
+    cr1 = false,
+    ch2 = false,
+    cr2 = false;
+  for (let i = 0; i < 600 && g5.checkpoint < 3; i++) {
+    const jump = !cj1 && g5.p[2] < -33.3;
+    const h1 = cj1 && !ch1 && g5.p[2] < -33.6 && g5.canAttach();
+    const r1 = ch1 && !cr1 && g5.p[2] < -37.8;
+    const h2 = cr1 && !ch2 && g5.p[2] < -38.0 && g5.canAttach();
+    const r2 = ch2 && !cr2 && g5.p[2] < -42.1;
+    g5.step({ ...neutral(), z: cr2 ? 0 : -1, jump, thread: h1 || r1 || h2 || r2 });
+    cj1 ||= jump;
+    ch1 ||= h1;
+    cr1 ||= r1;
+    ch2 ||= h2;
+    cr2 ||= r2;
+  }
+  assert.equal(g5.checkpoint, 3, "Vault Chasm chain swing must reach Keeper's Door checkpoint 3");
+
+  g5.p = [0, 0.4, -49.5];
+  g5.v = [0, 0, 0];
+  g5.grounded = true;
+  assert.equal(g5.atShrine, true);
+  assert.ok(run(g5, 1, { interact: true }).includes('door_opened'));
+  assert.equal(g5.chapter.milestone, 'door_opened');
+  console.log("Chapter 5 (The Sea of Memories) Lost Lanterns, West Bell + Vault Bridge, Motive Fragment, Archive Seals & Keeper's Door passed.");
+}
+
+// Chapter 6: The Last Thread full verification (Fractured Loom moving anchor, Release/Cut Overloaded Clamp, Flexible Loom Bridge, Keeper Heart, Flex Relay & World Rewoven)
+{
+  const g6 = new Playground(lastThreadFinale, 0, 'overloaded');
+  assert.equal(g6.chapter.rescued, true);
+
+  run(g6, 60);
+  assert.notEqual(
+    Math.round(g6.targetPoint[0] * 100),
+    0,
+    'Chapter 6 Fractured Loom anchor 0 must oscillate until World Rewoven',
+  );
+  g6.respawn();
+  g6.elapsed = 0;
+
+  // 1) Fractured Loom moving anchor swing -> Overloaded Core (checkpoint 1)
+  let jumped = false,
+    hooked = false,
+    released = false;
+  for (let i = 0; i < 480 && g6.checkpoint < 1; i++) {
+    const jump = !jumped && g6.p[2] < 2.2;
+    const h = jumped && !hooked && g6.p[2] < 1.8 && g6.canAttach();
+    const r = hooked && !released && g6.p[2] < -4.4;
+    g6.step({ ...neutral(), z: -1, jump, thread: h || r });
+    jumped ||= jump;
+    hooked ||= h;
+    released ||= r;
+  }
+  assert.equal(g6.checkpoint, 1, 'Fractured Loom swing must land on Overloaded Core checkpoint 1');
+
+  // 2) Verify bridge cannot target while overloaded; release crimson overload clamp first!
+  g6.p = [0, 0.55, -15.2];
+  g6.v = [0, 0, 0];
+  g6.grounded = true;
+  assert.notEqual(g6.targetKind, 'bridge', 'Bridge must remain locked until overloaded rigid clamp is released');
+
+  g6.p = [finaleObjects.overloadClamp[0] + 1.4, 0.55, finaleObjects.overloadClamp[2]];
+  assert.equal(g6.atOverloadClamp, true);
+  assert.ok(run(g6, 1, { interact: true }).includes('unloaded'));
+  assert.equal(g6.chapter.milestone, 'unloaded');
+
+  // 3) Pull & Tie Flexible Loom Bridge -> Keeper's Trial (checkpoint 2)
+  g6.p = [0, 0.55, -15.6];
+  g6.v = [0, 0, 0];
+  g6.grounded = true;
+  assert.equal(g6.targetKind, 'bridge');
+  assert.equal(g6.toggle(), 'attach');
+  assert.ok(run(g6, 1, { tie: true }).includes('misaligned'));
+  run(g6, 210, { pull: true });
+  assert.equal(g6.chapter.bridge.seated, true);
+  assert.ok(run(g6, 1, { tie: true }).includes('rewoven_bridge'));
+  assert.equal(g6.chapter.tied, true);
+
+  assert.ok(run(g6, 340, { z: -1 }).includes('checkpoint'), "Must cross Flexible Loom Bridge onto Keeper's Trial");
+  assert.equal(g6.checkpoint, 2);
+
+  // 4) Keeper's Heart Memory Stone + Weave Flexible Network Relay
+  g6.p = [finaleObjects.memoryStone[0] - 1.3, 0.55, finaleObjects.memoryStone[2]];
+  g6.v = [0, 0, 0];
+  g6.grounded = true;
+  assert.equal(g6.atMemoryStone, true);
+  assert.ok(run(g6, 1, { interact: true }).includes('memory'));
+  assert.equal(g6.chapter.memoryRead, true);
+
+  g6.p = [finaleObjects.flexRelay[0] + 1.3, 0.55, finaleObjects.flexRelay[2]];
+  assert.equal(g6.atFlexRelay, true);
+  assert.ok(run(g6, 1, { interact: true }).includes('trial_aligned'));
+  assert.equal(g6.chapter.milestone, 'trial_aligned');
+
+  // 5) Final Cathedral Loom Chain Swing -> A World Rewoven (checkpoint 3 + Shrine)
+  g6.p = [0, 0.55, -33.0];
+  g6.v = [0, 0, -4.5];
+  g6.grounded = true;
+  let fj1 = false,
+    fh1 = false,
+    fr1 = false,
+    fh2 = false,
+    fr2 = false;
+  for (let i = 0; i < 620 && g6.checkpoint < 3; i++) {
+    const jump = !fj1 && g6.p[2] < -33.3;
+    const h1 = fj1 && !fh1 && g6.p[2] < -33.6 && g6.canAttach();
+    const r1 = fh1 && !fr1 && g6.p[2] < -37.8;
+    const h2 = fr1 && !fh2 && g6.p[2] < -38.0 && g6.canAttach();
+    const r2 = fh2 && !fr2 && g6.p[2] < -42.1;
+    g6.step({ ...neutral(), z: fr2 ? 0 : -1, jump, thread: h1 || r1 || h2 || r2 });
+    fj1 ||= jump;
+    fh1 ||= h1;
+    fr1 ||= r1;
+    fh2 ||= h2;
+    fr2 ||= r2;
+  }
+  assert.equal(g6.checkpoint, 3, 'Final Loom chain swing must land cleanly on Restored Home checkpoint 3');
+
+  g6.p = [0, 0.4, -49.5];
+  g6.v = [0, 0, 0];
+  g6.grounded = true;
+  assert.equal(g6.atShrine, true);
+  assert.ok(run(g6, 1, { interact: true }).includes('world_rewoven'));
+  assert.equal(g6.chapter.milestone, 'world_rewoven');
+  assert.deepEqual(movingStormAnchor(finaleObjects.anchors[0], 0, 1.2, true), finaleObjects.anchors[0]);
+  console.log("Chapter 6 (The Last Thread) moving Loom anchor, release overload clamp, Flexible Bridge, Keeper Heart, Flex Relay & A World Rewoven passed.");
 }

@@ -776,7 +776,6 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         jamOutAudio.playSlideClear(e.combo);
         try {
           triggerHaptic('light');
-          if (navigator.vibrate) navigator.vibrate(8);
         } catch {
           // ignore
         }
@@ -807,7 +806,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
           e.edgeFlashAlpha = 0.85;
           jamOutAudio.playMilestoneArpeggio();
           try {
-            if (navigator.vibrate) navigator.vibrate(22);
+            triggerHaptic('medium');
           } catch {
             // ignore
           }
@@ -947,7 +946,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
 
       jamOutAudio.playBump();
       try {
-        if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+        triggerHaptic('warning');
       } catch {
         // ignore
       }
@@ -1231,7 +1230,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                     type="button"
                     onClick={handleToggleMute}
                     aria-label={muted ? 'Unmute Jam Out audio' : 'Mute Jam Out audio'}
-                    className="jo-btn jo-btn-white flex h-8 w-8 items-center justify-center"
+                    className="jo-btn jo-btn-white flex h-9 w-9 items-center justify-center"
                   >
                     {muted ? (
                       <VolumeX className="h-3.5 w-3.5 text-[#ff5a5f]" />
@@ -1246,7 +1245,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                       jamOutAudio.playButtonClick();
                       setScreen('stats');
                     }}
-                    className="jo-btn jo-btn-white inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
+                    className="jo-btn jo-btn-white inline-flex min-h-[34px] items-center gap-1 px-2.5 py-1.5 text-xs"
                   >
                     <BarChart3 className="h-3.5 w-3.5" />
                     <span>Stats</span>
@@ -1258,7 +1257,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                       jamOutAudio.playButtonClick();
                       setScreen('howto');
                     }}
-                    className="jo-btn jo-btn-white inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
+                    className="jo-btn jo-btn-white inline-flex min-h-[34px] items-center gap-1 px-2.5 py-1.5 text-xs"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
                     <span>Rules</span>
@@ -1522,7 +1521,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                     onClick={restartActiveMode}
                     aria-label="Quick Restart board"
                     title="Restart (R)"
-                    className="inline-flex items-center gap-1 rounded-lg border-2 border-[#111111] bg-white px-2 py-0.5 text-[10px] font-black shadow-[2px_2px_0_#111111]"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border-2 border-[#111111] bg-white px-2.5 py-1 text-[11px] font-black shadow-[2px_2px_0_#111111] cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3 text-[#111111]" />
                     <span>R</span>
@@ -1531,7 +1530,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
                     type="button"
                     onClick={handleToggleMute}
                     aria-label={muted ? 'Unmute Jam Out audio' : 'Mute Jam Out audio'}
-                    className="inline-flex items-center gap-1 rounded-lg border-2 border-[#111111] bg-white px-2 py-0.5 text-[10px] font-black shadow-[2px_2px_0_#111111]"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border-2 border-[#111111] bg-white px-2.5 py-1 text-[11px] font-black shadow-[2px_2px_0_#111111] cursor-pointer"
                   >
                     {muted ? (
                       <VolumeX className="h-3 w-3 text-[#ff5a5f]" />

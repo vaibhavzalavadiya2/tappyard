@@ -996,7 +996,9 @@ export default function GyroglideClient({ fontClassName = '' }: GyroglideClientP
   const totalStarsEarned = Object.values(storage.levels).reduce((acc, r) => acc + (r?.stars || 0), 0);
 
   return (
-    <div
+    <main
+      id="game-stage"
+      aria-label="GYROGLIDE game stage"
       className={`relative h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] w-full overflow-hidden select-none ${fontClassName} ${
         effectiveReducedMotion ? 'gyro-reduced-motion' : ''
       }`}
@@ -2069,6 +2071,6 @@ export default function GyroglideClient({ fontClassName = '' }: GyroglideClientP
           <RidgeHorizon className="absolute bottom-0 left-0 right-0 h-11 sm:h-14" />
         </div>
       )}
-    </div>
+    </main>
   );
 }

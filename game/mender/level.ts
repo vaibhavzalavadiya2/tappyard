@@ -19,6 +19,10 @@ export interface Crossing {
   memoryStone?: V3;
   seedPedestal?: V3;
   powerConduit?: V3;
+  travelerShelter?: V3;
+  archiveSeal?: V3;
+  overloadClamp?: V3;
+  flexRelay?: V3;
   checkpoints: { id: string; feet: V3; platform: number }[];
 }
 
@@ -93,6 +97,15 @@ export interface CampaignSave {
   ch3Checkpoint: number;
   ch3Milestone: Milestone;
   ch3MemoryRead: boolean;
+  ch4Checkpoint: number;
+  ch4Milestone: Milestone;
+  ch4MemoryRead: boolean;
+  ch5Checkpoint: number;
+  ch5Milestone: Milestone;
+  ch5MemoryRead: boolean;
+  ch6Checkpoint: number;
+  ch6Milestone: Milestone;
+  ch6MemoryRead: boolean;
 }
 
 export function defaultCampaign(): CampaignSave {
@@ -106,6 +119,15 @@ export function defaultCampaign(): CampaignSave {
     ch3Checkpoint: 0,
     ch3Milestone: 'stopped',
     ch3MemoryRead: false,
+    ch4Checkpoint: 0,
+    ch4Milestone: 'stormy',
+    ch4MemoryRead: false,
+    ch5Checkpoint: 0,
+    ch5Milestone: 'shrouded',
+    ch5MemoryRead: false,
+    ch6Checkpoint: 0,
+    ch6Milestone: 'overloaded',
+    ch6MemoryRead: false,
   };
 }
 
@@ -113,15 +135,20 @@ export function decodeCampaign(
   raw: string | null,
   maxCh2Checkpoints = 4,
   maxCh3Checkpoints = 4,
+  maxCh4Checkpoints = 4,
+  maxCh5Checkpoints = 4,
+  maxCh6Checkpoints = 4,
 ): CampaignSave {
   const base = defaultCampaign();
   try {
     const d = JSON.parse(raw ?? 'null');
     if (d?.version !== 1) return base;
-    const activeChapter: ChapterId = d.activeChapter === 3 ? 3 : d.activeChapter === 2 ? 2 : 1;
-    const rawUnlocked = d.unlockedChapter === 3 ? 3 : d.unlockedChapter === 2 ? 2 : 1;
+    const clampCh = (v: unknown): ChapterId =>
+      v === 6 ? 6 : v === 5 ? 5 : v === 4 ? 4 : v === 3 ? 3 : v === 2 ? 2 : 1;
+    const activeChapter: ChapterId = clampCh(d.activeChapter);
+    const rawUnlocked = clampCh(d.unlockedChapter);
     const unlockedChapter: ChapterId =
-      rawUnlocked >= activeChapter ? (rawUnlocked as ChapterId) : activeChapter;
+      rawUnlocked >= activeChapter ? rawUnlocked : activeChapter;
     const cp2 =
       typeof d.ch2Checkpoint === 'number' && d.ch2Checkpoint >= 0 && d.ch2Checkpoint < maxCh2Checkpoints
         ? Math.floor(d.ch2Checkpoint)
@@ -145,6 +172,41 @@ export function decodeCampaign(
       (m3 === 'routed' && cp3 >= 2) ||
       (m3 === 'water_restored' && cp3 === 3);
 
+    const cp4 =
+      typeof d.ch4Checkpoint === 'number' && d.ch4Checkpoint >= 0 && d.ch4Checkpoint < maxCh4Checkpoints
+        ? Math.floor(d.ch4Checkpoint)
+        : 0;
+    const m4 = d.ch4Milestone;
+    const validCh4 =
+      (m4 === 'stormy' && cp4 <= 1) ||
+      (m4 === 'stabilized' && (cp4 === 1 || cp4 === 2)) ||
+      (m4 === 'travelers_freed' && cp4 >= 2) ||
+      (m4 === 'calm_restored' && cp4 === 3);
+
+    const cp5 =
+      typeof d.ch5Checkpoint === 'number' && d.ch5Checkpoint >= 0 && d.ch5Checkpoint < maxCh5Checkpoints
+        ? Math.floor(d.ch5Checkpoint)
+        : 0;
+    const m5 = d.ch5Milestone;
+    const validCh5 =
+      (m5 === 'shrouded' && cp5 <= 1) ||
+      (m5 === 'first_linked' && cp5 === 1) ||
+      (m5 === 'vault_bridged' && (cp5 === 1 || cp5 === 2)) ||
+      (m5 === 'archive_unsealed' && cp5 >= 2) ||
+      (m5 === 'door_opened' && cp5 === 3);
+
+    const cp6 =
+      typeof d.ch6Checkpoint === 'number' && d.ch6Checkpoint >= 0 && d.ch6Checkpoint < maxCh6Checkpoints
+        ? Math.floor(d.ch6Checkpoint)
+        : 0;
+    const m6 = d.ch6Milestone;
+    const validCh6 =
+      (m6 === 'overloaded' && cp6 <= 1) ||
+      (m6 === 'unloaded' && cp6 === 1) ||
+      (m6 === 'rewoven_bridge' && (cp6 === 1 || cp6 === 2)) ||
+      (m6 === 'trial_aligned' && cp6 >= 2) ||
+      (m6 === 'world_rewoven' && cp6 === 3);
+
     return {
       version: 1,
       activeChapter,
@@ -155,6 +217,15 @@ export function decodeCampaign(
       ch3Checkpoint: validCh3 ? cp3 : 0,
       ch3Milestone: validCh3 ? m3 : 'stopped',
       ch3MemoryRead: Boolean(d.ch3MemoryRead),
+      ch4Checkpoint: validCh4 ? cp4 : 0,
+      ch4Milestone: validCh4 ? m4 : 'stormy',
+      ch4MemoryRead: Boolean(d.ch4MemoryRead),
+      ch5Checkpoint: validCh5 ? cp5 : 0,
+      ch5Milestone: validCh5 ? m5 : 'shrouded',
+      ch5MemoryRead: Boolean(d.ch5MemoryRead),
+      ch6Checkpoint: validCh6 ? cp6 : 0,
+      ch6Milestone: validCh6 ? m6 : 'overloaded',
+      ch6MemoryRead: Boolean(d.ch6MemoryRead),
     };
   } catch {
     return base;

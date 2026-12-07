@@ -904,8 +904,10 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
         className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden touch-none bg-gradient-to-b from-[#060918] via-[#0a1130] to-[#050816] flex flex-col items-center justify-center"
       >
         {/* Ambient Desktop Synthwave Glow */}
-        <div className="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-fuchsia-500/10 blur-3xl pointer-events-none" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div className="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-fuchsia-500/10 blur-3xl" />
+        </div>
 
         <div className="relative z-10 w-full max-w-[460px] h-full flex flex-col justify-between py-2 sm:py-3 px-2.5 sm:px-3 gap-1.5 sm:gap-2">
           <ChallengerBanner gameSlug="neon-ricochet" currentScore={score} />
@@ -925,52 +927,52 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
                     setPhase('playing');
                   }
                 }}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-cyan-400/30 flex items-center justify-center text-cyan-300 transition active:scale-90 cursor-pointer"
-                aria-label="Pause"
-              >
-                <Pause className="w-4 h-4 fill-current" />
-              </button>
+                  className="w-9 h-9 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-cyan-400/30 flex items-center justify-center text-cyan-300 transition active:scale-90 cursor-pointer"
+                  aria-label="Pause"
+                >
+                  <Pause className="w-4 h-4 fill-current" />
+                </button>
 
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-center text-slate-300 transition active:scale-90 cursor-pointer"
-                aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
-              >
-                {isMuted ? (
-                  <VolumeX className="w-4 h-4 text-rose-400" />
-                ) : (
-                  <Volume2 className="w-4 h-4 text-cyan-300" />
-                )}
-              </button>
-
-              {/* Endless vs Daily Mode Switcher */}
-              <div className="flex items-center bg-slate-950/80 rounded-xl p-0.5 border border-slate-700/70">
                 <button
                   type="button"
-                  onClick={() => mode !== 'endless' && startFreshRun('endless')}
-                  className={`px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                    mode === 'endless'
-                      ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
+                  onClick={handleToggleMute}
+                  className="w-9 h-9 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-center text-slate-300 transition active:scale-90 cursor-pointer"
+                  aria-label={isMuted ? 'Unmute sound' : 'Mute sound'}
                 >
-                  <InfinityIcon className="w-3 h-3" />
-                  <span>Endless</span>
+                  {isMuted ? (
+                    <VolumeX className="w-4 h-4 text-rose-400" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-cyan-300" />
+                  )}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => mode !== 'daily' && startFreshRun('daily')}
-                  className={`px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                    mode === 'daily'
-                      ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Calendar className="w-3 h-3" />
-                  <span>Daily</span>
-                </button>
-              </div>
+
+                {/* Endless vs Daily Mode Switcher */}
+                <div className="flex items-center bg-slate-950/80 rounded-xl p-0.5 border border-slate-700/70">
+                  <button
+                    type="button"
+                    onClick={() => mode !== 'endless' && startFreshRun('endless')}
+                    className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
+                      mode === 'endless'
+                        ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/50'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <InfinityIcon className="w-3.5 h-3.5" />
+                    <span>Endless</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => mode !== 'daily' && startFreshRun('daily')}
+                    className={`min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
+                      mode === 'daily'
+                        ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Daily</span>
+                  </button>
+                </div>
             </div>
 
             {/* Center Wave & Score */}

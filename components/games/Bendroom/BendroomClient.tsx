@@ -1024,9 +1024,9 @@ export default function BendroomClient({ fontClassName = '' }: BendroomClientPro
                     type="button"
                     aria-label="Dismiss hint"
                     onClick={() => setHintDismissed(true)}
-                    className="shrink-0 rounded-full p-0.5 text-slate-300/75 hover:bg-white/10 hover:text-white"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-300/80 hover:bg-white/10 hover:text-white cursor-pointer"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
               ) : (

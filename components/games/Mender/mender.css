@@ -205,6 +205,21 @@
   display: grid;
   gap: 0.55rem;
   max-width: min(92%, 28rem);
+  max-height: calc(100% - 2.5rem);
+  overflow-y: auto;
+}
+.mdr-panel-chapters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.25rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid #caba9233;
+}
+.mdr-panel-chapters button {
+  padding: 0.3rem 0 !important;
+  font-size: 0.8rem !important;
+  color: #e9dec2;
 }
 .mender > .mdr-panel {
   position: absolute;
@@ -350,7 +365,20 @@
     padding: 0.55rem 0.8rem;
   }
   .mdr-intro {
-    padding-bottom: max(2.4rem, env(safe-area-inset-bottom));
+    padding: 4.5rem 1.25rem max(1.8rem, env(safe-area-inset-bottom));
+    max-height: calc(100% - 4.2rem);
+    overflow-y: auto;
+  }
+  .mdr-chapter-row {
+    gap: 0.45rem;
+  }
+  .mdr-chapter-pill {
+    padding: 0.36rem 0.72rem;
+    font-size: 0.72rem;
+    gap: 0.38rem;
+  }
+  .mdr-panel-chapters {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-height: 480px) {

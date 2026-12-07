@@ -19,8 +19,11 @@ import {
 } from './level';
 import { bindOrbit } from './orbit';
 import { createRenderer } from './renderer';
+import { seaOfMemories } from './sea';
 import { firstHit, Playground, STEP, type Signal } from './simulation';
+import { stormboundIsles } from './storm';
 import { forgottenWorks } from './works';
+import { lastThreadFinale } from './finale';
 
 export type Mode = 'intro' | 'playing' | 'paused' | 'complete';
 
@@ -38,6 +41,10 @@ export interface Hud {
   atSeedPedestal: boolean;
   atMemoryStone: boolean;
   atPowerConduit: boolean;
+  atTravelerShelter: boolean;
+  atArchiveSeal: boolean;
+  atOverloadClamp: boolean;
+  atFlexRelay: boolean;
   memoryRead: boolean;
   muted: boolean;
   tension: number;
@@ -56,6 +63,9 @@ export function startRuntime(
     null,
     whisperingGrove.checkpoints.length,
     forgottenWorks.checkpoints.length,
+    stormboundIsles.checkpoints.length,
+    seaOfMemories.checkpoints.length,
+    lastThreadFinale.checkpoints.length,
   );
   try {
     savedCh1 = decodeProgress(localStorage.getItem(SAVE_KEY), crossing);
@@ -63,6 +73,9 @@ export function startRuntime(
       localStorage.getItem(CAMPAIGN_KEY),
       whisperingGrove.checkpoints.length,
       forgottenWorks.checkpoints.length,
+      stormboundIsles.checkpoints.length,
+      seaOfMemories.checkpoints.length,
+      lastThreadFinale.checkpoints.length,
     );
     if (savedCh1.milestone === 'restored' && campaign.unlockedChapter < 2) {
       campaign.unlockedChapter = 2;
@@ -70,19 +83,50 @@ export function startRuntime(
     if (campaign.ch2Milestone === 'revived' && campaign.unlockedChapter < 3) {
       campaign.unlockedChapter = 3;
     }
+    if (campaign.ch3Milestone === 'water_restored' && campaign.unlockedChapter < 4) {
+      campaign.unlockedChapter = 4;
+    }
+    if (campaign.ch4Milestone === 'calm_restored' && campaign.unlockedChapter < 5) {
+      campaign.unlockedChapter = 5;
+    }
+    if (campaign.ch5Milestone === 'door_opened' && campaign.unlockedChapter < 6) {
+      campaign.unlockedChapter = 6;
+    }
   } catch {}
 
   const levelFor = (id: ChapterId): Crossing =>
-    id === 3 ? forgottenWorks : id === 2 ? whisperingGrove : crossing;
+    id === 6
+      ? lastThreadFinale
+      : id === 5
+      ? seaOfMemories
+      : id === 4
+      ? stormboundIsles
+      : id === 3
+      ? forgottenWorks
+      : id === 2
+      ? whisperingGrove
+      : crossing;
   const initChapter = campaign.activeChapter;
   let game = new Playground(
     levelFor(initChapter),
-    initChapter === 3
+    initChapter === 6
+      ? campaign.ch6Checkpoint
+      : initChapter === 5
+      ? campaign.ch5Checkpoint
+      : initChapter === 4
+      ? campaign.ch4Checkpoint
+      : initChapter === 3
       ? campaign.ch3Checkpoint
       : initChapter === 2
       ? campaign.ch2Checkpoint
       : savedCh1.checkpoint,
-    initChapter === 3
+    initChapter === 6
+      ? campaign.ch6Milestone
+      : initChapter === 5
+      ? campaign.ch5Milestone
+      : initChapter === 4
+      ? campaign.ch4Milestone
+      : initChapter === 3
       ? campaign.ch3Milestone
       : initChapter === 2
       ? campaign.ch2Milestone
@@ -92,6 +136,12 @@ export function startRuntime(
     game.chapter.memoryRead = campaign.ch2MemoryRead;
   } else if (initChapter === 3) {
     game.chapter.memoryRead = campaign.ch3MemoryRead;
+  } else if (initChapter === 4) {
+    game.chapter.memoryRead = campaign.ch4MemoryRead;
+  } else if (initChapter === 5) {
+    game.chapter.memoryRead = campaign.ch5MemoryRead;
+  } else if (initChapter === 6) {
+    game.chapter.memoryRead = campaign.ch6MemoryRead;
   }
 
   const controls = new Controls(),
@@ -119,6 +169,29 @@ export function startRuntime(
   function objectiveMeta(): { kicker: string; title: string } {
     const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 6) {
+      if (m === 'world_rewoven') return { kicker: 'Chapter 6 Complete', title: 'A World Rewoven' };
+      if (m === 'trial_aligned') return { kicker: 'Flexible Network Woven', title: 'Final Loom Crossing' };
+      if (m === 'rewoven_bridge') return { kicker: 'Loom Bridge Woven', title: "The Keeper's Trial" };
+      if (m === 'unloaded') return { kicker: 'Overload Released', title: 'Lower the Loom Bridge' };
+      if (game.checkpoint >= 1) return { kicker: 'Loom Gap Crossed', title: 'Overloaded Core' };
+      return { kicker: 'The Last Thread', title: 'Fractured Loom' };
+    }
+    if (ch === 5) {
+      if (m === 'door_opened') return { kicker: 'Chapter 5 Complete', title: "The Keeper's Door Open" };
+      if (m === 'archive_unsealed') return { kicker: 'Archive Unsealed', title: "The Keeper's Door" };
+      if (m === 'vault_bridged') return { kicker: 'Vault Bridged', title: 'Inner Archive' };
+      if (m === 'first_linked') return { kicker: 'West Bell Linked', title: 'Echo Vault Bridge' };
+      if (game.checkpoint >= 1) return { kicker: 'Lantern Sea Crossed', title: 'Echo Vault' };
+      return { kicker: 'The Sea of Memories', title: 'Lost Lanterns' };
+    }
+    if (ch === 4) {
+      if (m === 'calm_restored') return { kicker: 'Chapter 4 Complete', title: 'Eye of the Storm Calmed' };
+      if (m === 'travelers_freed') return { kicker: 'Travelers Freed', title: 'Eye of the Storm' };
+      if (m === 'stabilized') return { kicker: 'Skyway Stabilized', title: "Traveler's Roost" };
+      if (game.checkpoint >= 1) return { kicker: 'Gale Gap Crossed', title: 'Lightning Relay' };
+      return { kicker: 'The Stormbound Isles', title: 'Windward Cliffs' };
+    }
     if (ch === 3) {
       if (m === 'water_restored') return { kicker: 'Chapter 3 Complete', title: 'Waters Flow Again' };
       if (m === 'routed') return { kicker: 'Aqueduct Powered', title: 'Reach Village Basin' };
@@ -145,6 +218,169 @@ export function startRuntime(
     if (notice && time < noticeUntil) return notice;
     const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 6) {
+      if (m === 'world_rewoven') {
+        return 'A World Rewoven: golden threads flex like living branches while survivors reunite in Aeral.';
+      }
+      if (game.checkpoint === 0) {
+        if (game.rope) return 'Ride the swaying Loom fragment and release on the forward upswing!';
+        return game.canAttach()
+          ? 'Time your jump toward the drifting Fractured Loom ring and cast (E).'
+          : 'Walk north to the Fractured Loom edge and watch the swaying Loom anchor.';
+      }
+      if (m === 'overloaded') {
+        if (game.atOverloadClamp) {
+          return 'Press Interact (Enter / Release Link) to unhook the rigid crimson overload clamp!';
+        }
+        return 'Walk left on Overloaded Core to the trembling crimson Overload Clamp and release it safely (Enter)!';
+      }
+      if (m === 'unloaded') {
+        if (game.chapter.tool === 'bridge') {
+          return game.chapter.bridge.seated
+            ? 'Flexible Loom bridge lowered! Press Tie (Q) to knot it into the sockets.'
+            : 'Hold Pull (F) to draw the flexible Loom bridge down into place.';
+        }
+        return game.canAttach()
+          ? 'Attach to the raised Loom bridge ring (E), then hold Pull (F).'
+          : 'Overload cleared! Walk north to the edge and attach to the Loom bridge ring (E).';
+      }
+      if (m === 'rewoven_bridge') {
+        if (game.checkpoint < 2) {
+          return "Walk across your woven Loom bridge onto The Keeper's Trial.";
+        }
+        if (game.atMemoryStone) {
+          return "Press Interact (Enter / Listen) to hear the Keeper's final confession.";
+        }
+        if (game.atFlexRelay) {
+          return 'Press Interact (Enter / Weave Network) to balance the flexible relay!';
+        }
+        return "Weave the Flexible Network Relay left (or inspect Keeper's Heart Memory right).";
+      }
+      // m === 'trial_aligned'
+      if (game.atShrine) {
+        return 'Press Interact (Enter / Reweave Home) to weave the Restored World!';
+      }
+      if (game.atMemoryStone) {
+        return "Press Interact (Enter / Listen) to hear the Keeper's final confession.";
+      }
+      if (game.rope) {
+        return 'Swing forward with the golden thread and catch the second cathedral ring midair!';
+      }
+      if (game.checkpoint < 3) {
+        return game.canAttach()
+          ? 'Chain-swing across the final Loom chasm toward Restored Home!'
+          : 'Head north past the balanced relay toward the final golden Loom crossing.';
+      }
+      return 'Step onto the Heart of the Rewoven Loom Shrine to finish the journey.';
+    }
+    if (ch === 5) {
+      if (m === 'door_opened') {
+        return "The Keeper's Door parts into the dawn — the fractured Loom itself lies ahead.";
+      }
+      if (game.checkpoint === 0) {
+        if (game.rope) return 'Steer forward over the misty lantern sea and release on the upswing!';
+        return game.canAttach()
+          ? 'Jump toward the Lost Lanterns gantry ring and cast your thread (E).'
+          : 'Walk to the Lost Lanterns dock edge facing the misty sea ring.';
+      }
+      if (m === 'shrouded') {
+        if (game.chapter.tool === 'bell_west') {
+          return game.chapter.counterweight.seated
+            ? 'Memory Bell lowered! Press Tie (Q) to chime the first Vault link.'
+            : 'Hold Pull (F) to haul the hanging West Memory Bell into its cradle.';
+        }
+        return game.canAttach()
+          ? 'Attach to the West Memory Bell ring (E), then hold Pull (F).'
+          : 'Look left on Echo Vault Terrace for the suspended West Memory Bell.';
+      }
+      if (m === 'first_linked') {
+        if (game.chapter.tool === 'bridge') {
+          return game.chapter.bridge.seated
+            ? 'Vault Draw-Bridge aligned! Press Tie (Q) to lock the twin link.'
+            : 'Hold Pull (F) to draw down the Echo Vault bridge.';
+        }
+        return game.canAttach()
+          ? 'West Bell resonated! Now attach to the north Vault Bridge ring (E) and pull (F).'
+          : 'Walk north to the Echo Vault edge facing the raised draw-bridge.';
+      }
+      if (m === 'vault_bridged') {
+        if (game.checkpoint < 2) {
+          return 'Walk across your Vault Draw-Bridge onto the Inner Archive island.';
+        }
+        if (game.atMemoryStone) {
+          return "Press Interact (Enter / Listen) to uncover the Keeper's deepest fear.";
+        }
+        if (game.atArchiveSeal) {
+          return 'Press Interact (Enter / Attune Seals) to resonate with the Archive Lock!';
+        }
+        return "Attune the Archive Seal Pedestal right (or read the Keeper's Fragment left).";
+      }
+      // m === 'archive_unsealed'
+      if (game.atShrine) {
+        return "Press Interact (Enter / Open Door) to part the twin leaves of the Keeper's Door!";
+      }
+      if (game.atMemoryStone) {
+        return "Press Interact (Enter / Listen) to uncover the Keeper's deepest fear.";
+      }
+      if (game.rope) {
+        return 'Release on the upswing and catch the second Vault Chasm ring!';
+      }
+      if (game.checkpoint < 3) {
+        return game.canAttach()
+          ? "Chain-swing across the Vault Chasm toward The Keeper's Door!"
+          : 'Head north past the unsealed plinth toward the Vault Chasm rings.';
+      }
+      return "Step up to The Keeper's Door Altar to part the twin doors.";
+    }
+    if (ch === 4) {
+      if (m === 'calm_restored') {
+        return 'Golden skybeams quiet the storm while freed travelers celebrate around the Eye Beacon.';
+      }
+      if (game.checkpoint === 0) {
+        if (game.rope) return 'Ride the swaying gantry anchor and release on the forward upswing!';
+        return game.canAttach()
+          ? 'Time your jump toward the moving storm ring and cast your thread (E).'
+          : 'Walk north to the Windward Cliffs edge and watch the sliding gantry anchor.';
+      }
+      if (m === 'stormy') {
+        if (game.chapter.tool === 'stabilizer') {
+          return game.chapter.bridge.seated
+            ? 'Skyway stabilized! Press Tie (Q) to brace the windward cables.'
+            : 'Hold Pull (F) against the gale to haul the skyway mast flat onto the braces.';
+        }
+        return game.canAttach()
+          ? 'Attach to the wind-tilted skyway ring (E), then hold Pull (F) to stabilize it.'
+          : 'Walk north on Lightning Relay facing the lifted storm skyway.';
+      }
+      if (m === 'stabilized') {
+        if (game.checkpoint < 2) {
+          return "Walk across your stabilized skyway onto Traveler's Roost.";
+        }
+        if (game.atMemoryStone) {
+          return 'Press Interact (Enter / Listen) to uncover how the old Loom failed.';
+        }
+        if (game.atTravelerShelter) {
+          return 'Press Interact (Enter / Free Travelers) to open the storm shelter!';
+        }
+        return "Free the Stranded Travelers on the left (or inspect the Old Loom Memory right).";
+      }
+      // m === 'travelers_freed'
+      if (game.atShrine) {
+        return 'Press Interact (Enter / Calm the Eye) to ground the storm surge!';
+      }
+      if (game.atMemoryStone) {
+        return 'Press Interact (Enter / Listen) to uncover how the old Loom failed.';
+      }
+      if (game.rope) {
+        return 'Swing forward with the wind and catch the second moving storm ring midair!';
+      }
+      if (game.checkpoint < 3) {
+        return game.canAttach()
+          ? 'Time the dual moving gantry rings across the Eye Gorge!'
+          : 'Head north past the rescued travelers toward the Eye Gorge.';
+      }
+      return 'Step onto the Eye Beacon Altar to quiet the storm.';
+    }
     if (ch === 3) {
       if (m === 'water_restored') {
         return 'Crystal aqueduct water feeds the village reservoir and turns the old wheel.';
@@ -304,7 +540,7 @@ export function startRuntime(
       attached: game.attached,
       inRange: game.canAttach(),
       bridgeSeated:
-        game.chapter.tool === 'counterweight'
+        game.chapter.tool === 'counterweight' || game.chapter.tool === 'bell_west'
           ? game.chapter.counterweight.seated
           : game.chapter.tool === 'rotator'
           ? game.chapter.rotator.seated
@@ -313,6 +549,10 @@ export function startRuntime(
       atSeedPedestal: game.atSeedPedestal,
       atMemoryStone: game.atMemoryStone,
       atPowerConduit: game.atPowerConduit,
+      atTravelerShelter: game.atTravelerShelter,
+      atArchiveSeal: game.atArchiveSeal,
+      atOverloadClamp: game.atOverloadClamp,
+      atFlexRelay: game.atFlexRelay,
       memoryRead: game.chapter.memoryRead,
       muted: menderAudio.isMuted(),
       tension: Math.round(game.tension / 12.5),
@@ -346,11 +586,35 @@ export function startRuntime(
         if (game.chapter.milestone === 'revived' && campaign.unlockedChapter < 3) {
           campaign.unlockedChapter = 3;
         }
-      } else {
+      } else if (chId === 3) {
         campaign.ch3Checkpoint = game.checkpoint;
         campaign.ch3Milestone = game.chapter.milestone;
         campaign.ch3MemoryRead = game.chapter.memoryRead;
-        campaign.unlockedChapter = 3;
+        if (campaign.unlockedChapter < 3) campaign.unlockedChapter = 3;
+        if (game.chapter.milestone === 'water_restored' && campaign.unlockedChapter < 4) {
+          campaign.unlockedChapter = 4;
+        }
+      } else if (chId === 4) {
+        campaign.ch4Checkpoint = game.checkpoint;
+        campaign.ch4Milestone = game.chapter.milestone;
+        campaign.ch4MemoryRead = game.chapter.memoryRead;
+        if (campaign.unlockedChapter < 4) campaign.unlockedChapter = 4;
+        if (game.chapter.milestone === 'calm_restored' && campaign.unlockedChapter < 5) {
+          campaign.unlockedChapter = 5;
+        }
+      } else if (chId === 5) {
+        campaign.ch5Checkpoint = game.checkpoint;
+        campaign.ch5Milestone = game.chapter.milestone;
+        campaign.ch5MemoryRead = game.chapter.memoryRead;
+        if (campaign.unlockedChapter < 5) campaign.unlockedChapter = 5;
+        if (game.chapter.milestone === 'door_opened' && campaign.unlockedChapter < 6) {
+          campaign.unlockedChapter = 6;
+        }
+      } else {
+        campaign.ch6Checkpoint = game.checkpoint;
+        campaign.ch6Milestone = game.chapter.milestone;
+        campaign.ch6MemoryRead = game.chapter.memoryRead;
+        campaign.unlockedChapter = 6;
       }
       campaign.activeChapter = chId;
       localStorage.setItem(CAMPAIGN_KEY, encodeCampaign(campaign));
@@ -381,16 +645,52 @@ export function startRuntime(
         ? `${formatted} · checkpoint saved on this device.`
         : `${formatted} · checkpoint reached for this session.`;
       noticeUntil = time + 4.5;
-    } else if (e === 'tied' || e === 'bridged' || e === 'rotated') {
+    } else if (
+      e === 'tied' ||
+      e === 'bridged' ||
+      e === 'rotated' ||
+      e === 'stabilized' ||
+      e === 'first_linked' ||
+      e === 'vault_bridged' ||
+      e === 'rewoven_bridge'
+    ) {
       menderAudio.tie();
       save();
       notice =
-        e === 'rotated'
+        e === 'rewoven_bridge'
+          ? "Flexible Loom bridge woven! Cross onto The Keeper's Trial."
+          : e === 'vault_bridged'
+          ? 'Echo Vault Draw-Bridge unlocked! Cross onto Inner Archive.'
+          : e === 'first_linked'
+          ? 'West Memory Bell tuned! Now draw down the Vault Bridge north.'
+          : e === 'stabilized'
+          ? "Skyway cables braced against the gale! Cross onto Traveler's Roost."
+          : e === 'rotated'
           ? 'Gear-bridge pawls locked! Cross the gears to Heart of the Mill.'
           : e === 'bridged'
           ? 'Living Bough woven across the chasm! Cross to Hollow Heart.'
           : 'Bridge knotted to the socket! Cross to Lantern House.';
       noticeUntil = time + 4.5;
+    } else if (e === 'unloaded') {
+      menderAudio.linkCut();
+      save();
+      notice = 'Overloaded rigid clamp released safely! Now draw down the flexible Loom bridge.';
+      noticeUntil = time + 5;
+    } else if (e === 'archive_unsealed') {
+      menderAudio.routed();
+      save();
+      notice = "Archive Seals attuned! Chain-swing north to part The Keeper's Door.";
+      noticeUntil = time + 5;
+    } else if (e === 'trial_aligned') {
+      menderAudio.routed();
+      save();
+      notice = 'Flexible Network balanced! Cross the golden Loom threads to finish weaving.';
+      noticeUntil = time + 5;
+    } else if (e === 'travelers_freed') {
+      menderAudio.travelersFreed();
+      save();
+      notice = 'Travelers freed! Twin Eye Gorge storm-anchors are open — ride them across.';
+      noticeUntil = time + 5;
     } else if (e === 'weighted') {
       menderAudio.weighted();
       save();
@@ -405,8 +705,8 @@ export function startRuntime(
       notice =
         game.chapter.tool === 'rotator'
           ? 'Hold Pull (F) until the gear bridge aligns straight before tying.'
-          : game.chapter.tool === 'counterweight'
-          ? 'Hold Pull (F) until the counterweight reaches the base plate before tying.'
+          : game.chapter.tool === 'counterweight' || game.chapter.tool === 'bell_west'
+          ? 'Hold Pull (F) until the weight seats onto its base cradle before tying.'
           : 'Hold Pull (F) until the span lowers onto the sockets before tying.';
       noticeUntil = time + 3;
     } else if (e === 'rescued') {
@@ -423,21 +723,55 @@ export function startRuntime(
       menderAudio.memory();
       save();
       notice =
-        game.level.chapterId === 3
+        game.level.chapterId === 6
+          ? 'Keeper Heart: "If threads can stretch and yield, nothing breaks when islands drift. Show me a home that bends without snapping."'
+          : game.level.chapterId === 5
+          ? 'Keeper Fragment: "Every celebration ended in farewells. I forged a thousand brass threads so nobody in Aeral would ever drift apart."'
+          : game.level.chapterId === 4
+          ? 'Keeper Memory II: "When gale-winds snapped the outer relays, the old Loom poured ten valleys’ voltage through a single rigid spine—and sheared the sky-anchors clean in two."'
+          : game.level.chapterId === 3
           ? 'Keeper Memory I: "The millwheels sang for three valleys. When one harvest failed, I swore I would lock the gates forever—and wound the main gear tighter."'
           : 'Keeper Memory: "When the river shifted, I bound the roots tight—yet only bending branches survive."';
       noticeUntil = time + 7.5;
-    } else if (e === 'restored' || e === 'revived' || e === 'water_restored') {
+    } else if (
+      e === 'restored' ||
+      e === 'revived' ||
+      e === 'water_restored' ||
+      e === 'calm_restored' ||
+      e === 'door_opened' ||
+      e === 'world_rewoven'
+    ) {
       menderAudio.restored();
-      if (campaign.unlockedChapter < (e === 'water_restored' ? 3 : 2)) {
-        campaign.unlockedChapter = e === 'water_restored' ? 3 : 2;
-      }
-      if (e === 'revived' && campaign.unlockedChapter < 3) campaign.unlockedChapter = 3;
+      if (e === 'world_rewoven') campaign.unlockedChapter = 6;
+      else if (e === 'door_opened') campaign.unlockedChapter = 6;
+      else if (e === 'calm_restored' && campaign.unlockedChapter < 5) campaign.unlockedChapter = 5;
+      else if (e === 'water_restored' && campaign.unlockedChapter < 4) campaign.unlockedChapter = 4;
+      else if (e === 'revived' && campaign.unlockedChapter < 3) campaign.unlockedChapter = 3;
+      else if (campaign.unlockedChapter < 2) campaign.unlockedChapter = 2;
       save();
       incrementGamePlayCount('project-mender');
-      setGameBestScore('project-mender', e === 'water_restored' ? 9 : e === 'revived' ? 6 : 3);
+      setGameBestScore(
+        'project-mender',
+        e === 'world_rewoven'
+          ? 18
+          : e === 'door_opened'
+          ? 15
+          : e === 'calm_restored'
+          ? 12
+          : e === 'water_restored'
+          ? 9
+          : e === 'revived'
+          ? 6
+          : 3,
+      );
       notice =
-        e === 'water_restored'
+        e === 'world_rewoven'
+          ? 'The Last Thread holds gentle and alive — Aeral blooms as A World Rewoven!'
+          : e === 'door_opened'
+          ? "The Keeper's Door parts in golden stillness — enter the heart of the Fractured Loom!"
+          : e === 'calm_restored'
+          ? 'The storm breaks into clear golden light — every traveler reaches the Eye safely!'
+          : e === 'water_restored'
           ? 'Sluices open — cool aqueduct waters bring the Silent Mill and village back to life!'
           : e === 'revived'
           ? 'The Seed of Light blooms — the Whispering Grove lives again!'
@@ -488,20 +822,44 @@ export function startRuntime(
         campaign.ch2Checkpoint = 0;
         campaign.ch2Milestone = 'dormant';
         campaign.ch2MemoryRead = false;
-      } else {
+      } else if (nextChapter === 3) {
         campaign.ch3Checkpoint = 0;
         campaign.ch3Milestone = 'stopped';
         campaign.ch3MemoryRead = false;
+      } else if (nextChapter === 4) {
+        campaign.ch4Checkpoint = 0;
+        campaign.ch4Milestone = 'stormy';
+        campaign.ch4MemoryRead = false;
+      } else if (nextChapter === 5) {
+        campaign.ch5Checkpoint = 0;
+        campaign.ch5Milestone = 'shrouded';
+        campaign.ch5MemoryRead = false;
+      } else {
+        campaign.ch6Checkpoint = 0;
+        campaign.ch6Milestone = 'overloaded';
+        campaign.ch6MemoryRead = false;
       }
     }
     const cp =
-      nextChapter === 3
+      nextChapter === 6
+        ? campaign.ch6Checkpoint
+        : nextChapter === 5
+        ? campaign.ch5Checkpoint
+        : nextChapter === 4
+        ? campaign.ch4Checkpoint
+        : nextChapter === 3
         ? campaign.ch3Checkpoint
         : nextChapter === 2
         ? campaign.ch2Checkpoint
         : savedCh1.checkpoint;
     const ms =
-      nextChapter === 3
+      nextChapter === 6
+        ? campaign.ch6Milestone
+        : nextChapter === 5
+        ? campaign.ch5Milestone
+        : nextChapter === 4
+        ? campaign.ch4Milestone
+        : nextChapter === 3
         ? campaign.ch3Milestone
         : nextChapter === 2
         ? campaign.ch2Milestone
@@ -509,6 +867,9 @@ export function startRuntime(
     game = new Playground(targetLevel, cp, ms);
     if (nextChapter === 2) game.chapter.memoryRead = campaign.ch2MemoryRead;
     if (nextChapter === 3) game.chapter.memoryRead = campaign.ch3MemoryRead;
+    if (nextChapter === 4) game.chapter.memoryRead = campaign.ch4MemoryRead;
+    if (nextChapter === 5) game.chapter.memoryRead = campaign.ch5MemoryRead;
+    if (nextChapter === 6) game.chapter.memoryRead = campaign.ch6MemoryRead;
     campaign.activeChapter = nextChapter;
     save();
     renderer.staticScene(scenery(game.level));
@@ -659,8 +1020,17 @@ export function startRuntime(
         } else if (ch === 2) {
           game.chapter.milestone = 'dormant';
           game.chapter.memoryRead = false;
-        } else {
+        } else if (ch === 3) {
           game.chapter.milestone = 'stopped';
+          game.chapter.memoryRead = false;
+        } else if (ch === 4) {
+          game.chapter.milestone = 'stormy';
+          game.chapter.memoryRead = false;
+        } else if (ch === 5) {
+          game.chapter.milestone = 'shrouded';
+          game.chapter.memoryRead = false;
+        } else {
+          game.chapter.milestone = 'overloaded';
           game.chapter.memoryRead = false;
         }
         save();

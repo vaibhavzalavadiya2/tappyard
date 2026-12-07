@@ -1,5 +1,6 @@
 import { crossing, ruins, type Crossing, type Solid, type V3 } from './level';
 import { Chapter, type Milestone, type StoryEvent, type ToolTarget } from './chapter';
+import { movingStormAnchor } from './storm';
 
 export const STEP = 1 / 120;
 const EXTENT: V3 = [0.3, 0.55, 0.3];
@@ -47,8 +48,10 @@ export class Playground {
   tension = 0;
   checkpoint: number;
   readonly chapter: Chapter;
+  elapsed = 0;
   private readonly repairedSolids: Solid[];
   private swingPoint: V3;
+  private swingIndex = -1;
   private coyote = 0;
   private buffer = 0;
   constructor(
@@ -58,7 +61,18 @@ export class Playground {
   ) {
     const chId = level.chapterId ?? 1;
     const initMilestone: Milestone =
-      milestone ?? (chId === 3 ? 'stopped' : chId === 2 ? 'dormant' : 'broken');
+      milestone ??
+      (chId === 6
+        ? 'overloaded'
+        : chId === 5
+        ? 'shrouded'
+        : chId === 4
+        ? 'stormy'
+        : chId === 3
+        ? 'stopped'
+        : chId === 2
+        ? 'dormant'
+        : 'broken');
     const deck = level.deck ?? ruins.deck;
     this.chapter = new Chapter(
       initMilestone,
@@ -78,7 +92,12 @@ export class Playground {
     this.heading = 0;
     this.grounded = true;
     this.coyote = this.buffer = this.rope = this.tension = 0;
+    this.swingIndex = -1;
     this.chapter.reset(this.p);
+  }
+  get windStrength(): number {
+    if (this.level.chapterId !== 4 || this.chapter.milestone === 'calm_restored') return 0;
+    return Math.sin(this.elapsed * 1.35);
   }
   get solids() {
     return this.chapter.tied ? this.repairedSolids : this.level.solids;
@@ -86,8 +105,38 @@ export class Playground {
   get attached() {
     return !!this.rope || !!this.chapter.tool;
   }
+  private canCrossFinalGap(): boolean {
+    const chId = this.level.chapterId ?? 1;
+    const m = this.chapter.milestone;
+    if (chId === 6) return m === 'trial_aligned' || m === 'world_rewoven';
+    if (chId === 5) return m === 'archive_unsealed' || m === 'door_opened';
+    if (chId === 4) return m === 'travelers_freed' || m === 'calm_restored';
+    if (chId === 3) return m === 'routed' || m === 'water_restored';
+    if (chId === 2) return m === 'carrying' || m === 'revived';
+    return this.chapter.rescued;
+  }
   get targetKind(): ToolTarget | 'swing' {
     if (this.chapter.tool) return this.chapter.tool;
+    if (this.level.chapterId === 6) {
+      if (this.rope || this.p[2] > -7.2) return 'swing';
+      if (this.chapter.unloaded && !this.chapter.tied && this.checkpoint >= 1 && this.p[2] > -24) {
+        return 'bridge';
+      }
+      return 'swing';
+    }
+    if (this.level.chapterId === 5) {
+      if (this.rope || this.p[2] > -7.2) return 'swing';
+      if (!this.chapter.firstLinked && this.checkpoint >= 1 && this.p[2] > -24) return 'bell_west';
+      if (this.chapter.firstLinked && !this.chapter.tied && this.checkpoint >= 1 && this.p[2] > -24) {
+        return 'bridge';
+      }
+      return 'swing';
+    }
+    if (this.level.chapterId === 4) {
+      if (this.rope || this.p[2] > -7.2) return 'swing';
+      if (!this.chapter.tied && this.checkpoint >= 1 && this.p[2] > -24) return 'stabilizer';
+      return 'swing';
+    }
     if (this.level.chapterId === 3) {
       if (this.rope || this.p[2] > -7.2) return 'swing';
       if (!this.chapter.weighted && this.checkpoint >= 1 && this.p[2] > -24) return 'counterweight';
@@ -106,33 +155,60 @@ export class Playground {
     if (!this.chapter.rescued) return 'latch';
     return 'swing';
   }
-  get targetPoint(): V3 {
-    if (this.rope) return this.swingPoint;
-    if (this.targetKind === 'bridge') return this.chapter.bridge.ring;
-    if (this.targetKind === 'latch') return this.chapter.latchRing;
-    if (this.targetKind === 'counterweight') return this.chapter.counterweight.ring;
-    if (this.targetKind === 'rotator') return this.chapter.rotator.ring;
-    if ((this.level.chapterId === 2 || this.level.chapterId === 3) && this.level.anchors?.length) {
-      const h = this.hand;
-      const isCh3 = this.level.chapterId === 3;
-      const canFinal = isCh3
-        ? this.chapter.milestone === 'routed' || this.chapter.milestone === 'water_restored'
-        : this.chapter.milestone === 'carrying' || this.chapter.milestone === 'revived';
-      const splitZ = isCh3 ? -30 : -28;
-      const candidates = this.level.anchors.filter(
-        (a) => (a[2] > splitZ || canFinal) && a[2] <= this.p[2] + 1.55,
-      );
-      let best = this.level.anchors[this.level.anchors.length - 1];
-      let bestDist = Infinity;
-      for (const a of candidates) {
-        const d = Math.hypot(h[0] - a[0], h[1] - a[1], h[2] - a[2]);
-        if (d < bestDist) {
-          bestDist = d;
-          best = a;
-        }
-      }
-      return best;
+  private anchorAt(index: number, base: V3): V3 {
+    const chId = this.level.chapterId;
+    if (chId === 4) {
+      return movingStormAnchor(base, index, this.elapsed, this.chapter.milestone === 'calm_restored');
     }
+    if (chId === 6 && index === 0) {
+      return movingStormAnchor(base, 0, this.elapsed, this.chapter.milestone === 'world_rewoven');
+    }
+    return base;
+  }
+  private findIndexedAnchor(): { index: number; point: V3 } | null {
+    const anchors = this.level.anchors;
+    const chId = this.level.chapterId ?? 1;
+    if (chId < 2 || !anchors?.length) return null;
+    const h = this.hand;
+    const canFinal = this.canCrossFinalGap();
+    const splitZ = chId >= 3 ? -30 : -28;
+    let bestIdx = anchors.length - 1;
+    let bestPoint: V3 = this.anchorAt(bestIdx, anchors[bestIdx]);
+    let bestDist = Infinity;
+    for (let idx = 0; idx < anchors.length; idx++) {
+      const base = anchors[idx];
+      if ((base[2] <= splitZ && !canFinal) || base[2] > this.p[2] + 1.55) continue;
+      const pt: V3 = this.anchorAt(idx, base);
+      const d = Math.hypot(h[0] - pt[0], h[1] - pt[1], h[2] - pt[2]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = idx;
+        bestPoint = pt;
+      }
+    }
+    return { index: bestIdx, point: bestPoint };
+  }
+  get targetPoint(): V3 {
+    if (this.rope) {
+      if (
+        (this.level.chapterId === 4 || (this.level.chapterId === 6 && this.swingIndex === 0)) &&
+        this.swingIndex >= 0 &&
+        this.level.anchors?.[this.swingIndex]
+      ) {
+        return this.anchorAt(this.swingIndex, this.level.anchors[this.swingIndex]);
+      }
+      return this.swingPoint;
+    }
+    if (this.targetKind === 'bridge' || this.targetKind === 'stabilizer') {
+      return this.chapter.bridge.ring;
+    }
+    if (this.targetKind === 'latch') return this.chapter.latchRing;
+    if (this.targetKind === 'counterweight' || this.targetKind === 'bell_west') {
+      return this.chapter.counterweight.ring;
+    }
+    if (this.targetKind === 'rotator') return this.chapter.rotator.ring;
+    const found = this.findIndexedAnchor();
+    if (found) return found.point;
     return this.chapter.rescued && this.p[2] < -20 ? ruins.finalAnchor : this.level.anchor;
   }
   get hand(): V3 {
@@ -150,45 +226,86 @@ export class Playground {
   }
   canAttach() {
     if (this.targetKind === 'latch' && this.checkpoint < 2) return false;
-    if (
-      this.level.chapterId === 2 &&
-      this.targetKind === 'swing' &&
-      this.targetPoint[2] < -28 &&
-      this.chapter.milestone !== 'carrying' &&
-      this.chapter.milestone !== 'revived'
-    ) {
-      return false;
-    }
-    if (
-      this.level.chapterId === 3 &&
-      this.targetKind === 'swing' &&
-      this.targetPoint[2] < -30 &&
-      this.chapter.milestone !== 'routed' &&
-      this.chapter.milestone !== 'water_restored'
-    ) {
+    const chId = this.level.chapterId ?? 1;
+    const finalThreshold = chId === 2 ? -28 : -30;
+    if (chId >= 2 && this.targetKind === 'swing' && this.targetPoint[2] < finalThreshold && !this.canCrossFinalGap()) {
       return false;
     }
     const range =
-      this.targetKind === 'bridge' || this.targetKind === 'rotator'
+      this.targetKind === 'bridge' ||
+      this.targetKind === 'rotator' ||
+      this.targetKind === 'stabilizer'
         ? 11.5
-        : this.targetKind === 'counterweight'
+        : this.targetKind === 'counterweight' || this.targetKind === 'bell_west'
         ? 10.5
         : this.targetKind === 'latch'
         ? 6
-        : 8.2;
+        : 8.5;
     return this.distance() <= range && this.clearLine();
   }
   get atMemoryStone() {
-    if (
-      (this.level.chapterId !== 2 && this.level.chapterId !== 3) ||
-      !this.level.memoryStone ||
-      this.chapter.memoryRead
-    ) {
+    const ch = this.level.chapterId ?? 1;
+    if (ch < 2 || !this.level.memoryStone || this.chapter.memoryRead) {
       return false;
     }
     return (
       this.grounded &&
       Math.hypot(this.p[0] - this.level.memoryStone[0], this.p[2] - this.level.memoryStone[2]) < 3.1
+    );
+  }
+  get atArchiveSeal() {
+    if (
+      this.level.chapterId !== 5 ||
+      !this.level.archiveSeal ||
+      this.chapter.milestone !== 'vault_bridged'
+    ) {
+      return false;
+    }
+    return (
+      this.grounded &&
+      Math.hypot(this.p[0] - this.level.archiveSeal[0], this.p[2] - this.level.archiveSeal[2]) < 3.25
+    );
+  }
+  get atOverloadClamp() {
+    if (
+      this.level.chapterId !== 6 ||
+      !this.level.overloadClamp ||
+      this.chapter.milestone !== 'overloaded'
+    ) {
+      return false;
+    }
+    return (
+      this.grounded &&
+      Math.hypot(this.p[0] - this.level.overloadClamp[0], this.p[2] - this.level.overloadClamp[2]) < 3.35
+    );
+  }
+  get atFlexRelay() {
+    if (
+      this.level.chapterId !== 6 ||
+      !this.level.flexRelay ||
+      this.chapter.milestone !== 'rewoven_bridge'
+    ) {
+      return false;
+    }
+    return (
+      this.grounded &&
+      Math.hypot(this.p[0] - this.level.flexRelay[0], this.p[2] - this.level.flexRelay[2]) < 3.25
+    );
+  }
+  get atTravelerShelter() {
+    if (
+      this.level.chapterId !== 4 ||
+      !this.level.travelerShelter ||
+      this.chapter.milestone !== 'stabilized'
+    ) {
+      return false;
+    }
+    return (
+      this.grounded &&
+      Math.hypot(
+        this.p[0] - this.level.travelerShelter[0],
+        this.p[2] - this.level.travelerShelter[2],
+      ) < 3.25
     );
   }
   get atPowerConduit() {
@@ -221,37 +338,33 @@ export class Playground {
     );
   }
   get atShrine() {
-    if (this.level.chapterId === 3) {
-      const sh = this.level.shrine;
-      return (
-        Boolean(sh) &&
-        this.chapter.milestone === 'routed' &&
-        this.checkpoint === 3 &&
-        this.grounded &&
-        Math.hypot(this.p[0] - sh![0], this.p[2] - sh![2]) < 3.55
-      );
-    }
-    if (this.level.chapterId === 2) {
-      const sh = this.level.shrine;
-      return (
-        Boolean(sh) &&
-        this.chapter.milestone === 'carrying' &&
-        this.checkpoint === 3 &&
-        this.grounded &&
-        Math.hypot(this.p[0] - sh![0], this.p[2] - sh![2]) < 3.55
-      );
-    }
+    const ch = this.level.chapterId ?? 1;
+    const sh = ch === 1 ? ruins.shrine : this.level.shrine;
+    const ready =
+      ch === 6
+        ? this.chapter.milestone === 'trial_aligned'
+        : ch === 5
+        ? this.chapter.milestone === 'archive_unsealed'
+        : ch === 4
+        ? this.chapter.milestone === 'travelers_freed'
+        : ch === 3
+        ? this.chapter.milestone === 'routed'
+        : ch === 2
+        ? this.chapter.milestone === 'carrying'
+        : this.chapter.milestone === 'rescued';
     return (
-      this.chapter.milestone === 'rescued' &&
+      Boolean(sh) &&
+      ready &&
       this.checkpoint === 3 &&
       this.grounded &&
-      Math.hypot(this.p[0] - ruins.shrine[0], this.p[2] - ruins.shrine[2]) < 3.45
+      Math.hypot(this.p[0] - sh![0], this.p[2] - sh![2]) < (ch === 1 ? 3.45 : 3.55)
     );
   }
   toggle(): Signal {
     if (this.attached) {
       this.chapter.tool = null;
       this.rope = this.tension = 0;
+      this.swingIndex = -1;
       return 'release';
     }
     if (!this.canAttach()) return 'blocked';
@@ -260,7 +373,14 @@ export class Playground {
       this.chapter.tool = kind;
       return 'attach';
     }
-    this.swingPoint = this.targetPoint;
+    const found = this.findIndexedAnchor();
+    if (found) {
+      this.swingIndex = found.index;
+      this.swingPoint = found.point;
+    } else {
+      this.swingIndex = -1;
+      this.swingPoint = this.targetPoint;
+    }
     this.rope = clamp(this.distance() * 0.76, 1.3, 5.6);
     return 'attach';
   }
@@ -288,6 +408,7 @@ export class Playground {
     return hit;
   }
   step(input: FrameInput): Signal[] {
+    this.elapsed += STEP;
     const events: Signal[] = [];
     if (input.thread) events.push(this.toggle());
     if (this.chapter.tool && !this.canAttach()) events.push(this.toggle());
@@ -322,6 +443,9 @@ export class Playground {
       }
     }
     this.v[1] -= 18.5 * STEP;
+    if (this.level.chapterId === 4 && !this.grounded && !this.rope) {
+      this.v[0] += this.windStrength * 0.85 * STEP;
+    }
     if (this.rope) {
       const h = this.hand,
         a = this.targetPoint,
@@ -350,17 +474,8 @@ export class Playground {
     if (this.grounded && !wasGrounded) events.push('land');
     const next = this.level.checkpoints[this.checkpoint + 1];
     const accessible =
-      this.level.chapterId === 3
-        ? this.checkpoint === 0 ||
-          (this.checkpoint === 1
-            ? this.chapter.tied
-            : this.chapter.milestone === 'routed' || this.chapter.milestone === 'water_restored')
-        : this.level.chapterId === 2
-        ? this.checkpoint === 0 ||
-          (this.checkpoint === 1
-            ? this.chapter.tied
-            : this.chapter.milestone === 'carrying' || this.chapter.milestone === 'revived')
-        : this.checkpoint === 0 || (this.checkpoint === 1 ? this.chapter.tied : this.chapter.rescued);
+      this.checkpoint === 0 ||
+      (this.checkpoint === 1 ? this.chapter.tied : this.canCrossFinalGap());
     if (this.grounded && next && accessible && next.platform === floor) {
       this.checkpoint++;
       events.push('checkpoint');
@@ -371,7 +486,19 @@ export class Playground {
     }
     this.chapter.follow(STEP, this.p, this.heading);
     if (input.interact) {
-      if (this.atPowerConduit) {
+      if (this.atOverloadClamp) {
+        this.chapter.milestone = 'unloaded';
+        events.push('unloaded');
+      } else if (this.atFlexRelay) {
+        this.chapter.milestone = 'trial_aligned';
+        events.push('trial_aligned');
+      } else if (this.atArchiveSeal) {
+        this.chapter.milestone = 'archive_unsealed';
+        events.push('archive_unsealed');
+      } else if (this.atTravelerShelter) {
+        this.chapter.milestone = 'travelers_freed';
+        events.push('travelers_freed');
+      } else if (this.atPowerConduit) {
         this.chapter.milestone = 'routed';
         events.push('routed');
       } else if (this.atSeedPedestal) {
@@ -381,20 +508,22 @@ export class Playground {
         this.chapter.memoryRead = true;
         events.push('memory');
       } else if (this.atShrine) {
-        this.chapter.milestone =
-          this.level.chapterId === 3
+        const ch = this.level.chapterId ?? 1;
+        const doneEvent: StoryEvent =
+          ch === 6
+            ? 'world_rewoven'
+            : ch === 5
+            ? 'door_opened'
+            : ch === 4
+            ? 'calm_restored'
+            : ch === 3
             ? 'water_restored'
-            : this.level.chapterId === 2
+            : ch === 2
             ? 'revived'
             : 'restored';
+        this.chapter.milestone = doneEvent;
         this.rope = this.tension = 0;
-        events.push(
-          this.level.chapterId === 3
-            ? 'water_restored'
-            : this.level.chapterId === 2
-            ? 'revived'
-            : 'restored',
-        );
+        events.push(doneEvent);
       }
     }
     return events;

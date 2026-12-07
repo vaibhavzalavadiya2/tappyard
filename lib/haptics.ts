@@ -6,6 +6,11 @@ export function triggerHaptic(type: 'light' | 'medium' | 'success' | 'warning' =
     return;
   }
 
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (ua && !ua.hasBeenActive) {
+    return;
+  }
+
   try {
     switch (type) {
       case 'light':

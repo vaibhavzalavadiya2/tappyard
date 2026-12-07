@@ -57,12 +57,12 @@ export const metadata: Metadata = {
 
 export default function GyroglidePage() {
   return (
-    <main className="flex flex-col min-h-[100dvh] bg-[#070b14]">
+    <div className="flex flex-col min-h-[100dvh] bg-[#070b14]">
       <GameHeader title="GYROGLIDE" category="Arcade" gameId="gyroglide" />
       <GyroglideLoader
         fontClassName={`${archivoBlack.variable} ${spaceGrotesk.variable}`}
       />
       <GameContentBelowFold data={GAME_CONTENT_DATA['gyroglide']} />
-    </main>
+    </div>
   );
 }

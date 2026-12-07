@@ -1123,7 +1123,7 @@ export default function TensionClient({ fontClassName = '' }: TensionClientProps
                       <button
                         type="button"
                         onClick={skipTutorialToGame}
-                        className="rounded-lg bg-[#ffd166] px-2.5 py-1 text-[11px] font-black text-[#14182b]"
+                        className="min-h-[32px] rounded-lg bg-[#ffd166] px-3 py-1.5 text-xs font-black text-[#14182b] cursor-pointer"
                       >
                         Skip
                       </button>
@@ -1207,16 +1207,16 @@ export default function TensionClient({ fontClassName = '' }: TensionClientProps
                       type="button"
                       onClick={handleToggleMute}
                       aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-                      className="tn-btn tn-pill inline-flex items-center gap-1 px-2 py-1 text-[10px]"
+                      className="tn-btn tn-pill inline-flex min-h-[34px] items-center gap-1.5 px-3 py-1.5 text-[11px]"
                     >
-                      {muted ? <VolumeX className="h-3 w-3 text-[#ff647c]" /> : <Volume2 className="h-3 w-3" />}
+                      {muted ? <VolumeX className="h-3.5 w-3.5 text-[#ff647c]" /> : <Volume2 className="h-3.5 w-3.5" />}
                       <span>{muted ? 'OFF' : 'SFX'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleToggleFullscreen}
                       aria-label="Toggle fullscreen"
-                      className="hidden sm:inline-flex tn-btn tn-pill items-center justify-center p-1"
+                      className="hidden sm:inline-flex tn-btn tn-pill h-[34px] w-[34px] items-center justify-center"
                     >
                       {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                     </button>
