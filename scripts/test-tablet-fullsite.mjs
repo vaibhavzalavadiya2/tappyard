@@ -61,6 +61,7 @@ const ALL_GAMES = [
   'patang',
   'gyroglide',
   'project-mender',
+  'slip-shatter',
 ];
 
 const PLAYABLE_TABLET_SIZES = [
@@ -608,6 +609,27 @@ async function exerciseGame(gameId, vp) {
       })()`);
       assert.ok(touchVisible, 'Project Mender touch controls (.mdr-touch) must be visible and fit viewport on tablet ' + vp.name);
       playReport = await inspectGameViewport(gameId, vp, 'playing');
+    } else if (gameId === 'slip-shatter') {
+      const playBtn = await clickButtonByText(['play now', 'play']);
+      assert.ok(playBtn, 'Slip Shatter Play Now button missing on ' + vp.name);
+      await tapAt(playBtn.x, playBtn.y);
+      await until("document.querySelector('#game-stage')?.dataset.mode === 'playing'", 6000);
+      await wait(240);
+      const pauseOk = await evaluate(`(() => {
+        const p = document.querySelector('.ss-pause-btn');
+        if (!p) return false;
+        const r = p.getBoundingClientRect();
+        return r.width >= 36 && r.height >= 36;
+      })()`);
+      assert.ok(pauseOk, 'Slip Shatter Pause button must be >= 36x36px on tablet ' + vp.name);
+      const c = await evaluate(`(() => {
+        const el = document.querySelector('#game-stage canvas');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height * 0.72 };
+      })()`);
+      if (c) await swipeTouch(c.x, c.y, c.x + 28, c.y - 52);
+      playReport = await inspectGameViewport(gameId, vp, 'playing');
     }
   } catch (err) {
     playActionOk = false;
@@ -698,7 +720,7 @@ try {
   }
 
   // 2. Audit ALL 14 games across ALL 7 tablet sizes (layout/clipping/overlap) + deep interactive play on core tablet sizes
-  console.log('--- PHASE 2: Deep audit across all 14 games x 7 tablet viewports ---');
+  console.log(`--- PHASE 2: Deep audit across all ${ALL_GAMES.length} games x 7 tablet viewports ---`);
   for (const gameId of ALL_GAMES) {
     for (const vp of TABLETS) {
       await setTabletViewport(vp);
@@ -730,7 +752,7 @@ try {
 
   console.log('\n=== FULL-SITE TABLET AUDIT REPORT ===');
   if (findings.length === 0) {
-    console.log('ALL 13 SITE ROUTES x 7 TABLETS AND ALL 14 GAMES x 7 TABLETS PASSED WITH ZERO ISSUES!');
+    console.log(`ALL ${SITE_ROUTES.length} SITE ROUTES x 7 TABLETS AND ALL ${ALL_GAMES.length} GAMES x 7 TABLETS PASSED WITH ZERO ISSUES!`);
   } else {
     console.log(`FOUND ${findings.length} ISSUE(S):`);
     for (const f of findings) {

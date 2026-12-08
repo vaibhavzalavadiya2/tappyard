@@ -1,6 +1,58 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  'slip-shatter': {
+    gameId: 'slip-shatter',
+    gameTitle: 'Slip Shatter',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/slip-shatter',
+    introHeading: 'Play Slip Shatter — Free 3D Precision Gap & Chain Reaction Arcade Game Online',
+    introText:
+      'Slip Shatter is a high-velocity 3D precision arcade and skill survival game crafted specifically for instant browser play with zero downloads. Pilot a luminous white and lime-green energy orb across a sleek dark arena patrolled by glowing red-orange cracked spheres. Unlike passive dodging games where you simply run away, Slip Shatter turns danger into your primary weapon: approach converging pairs of spheres, thread straight through the narrow seam between them without touching their molten shells, and watch both hazards erupt into tumbling 3D glass fragments while firing radial chain shards into nearby threats.',
+    howToPlay:
+      'Observe incoming pairs of glossy red-orange fissure spheres as their orbits converge. When two spheres form a navigable opening, a subtle cyan tension filament bridges their facing rims to mark the live snap corridor. Drive your white-lime orb cleanly across that midpoint line without colliding with either sphere. Once you clear the far side safely, both hazards rupture simultaneously into luminous 3D glass crystals and launch directional chain projectiles outward. Steer your exit angle through tight seams to launch shards into neighboring clusters, stack Close Snap, Perfect Snap, and Double Snap multipliers, and keep the combo bar energized as faster Seekers and massive Monolith spheres enter the arena.',
+    controls: {
+      touch:
+        'Steer smoothly with one finger using responsive relative touch drag anywhere across the lower arena—keeping your thumb well clear of the central orb and approaching seams on mobile phones and tablets in both portrait and landscape orientations.',
+      keyboardMouse:
+        'Glide seamlessly toward your mouse cursor inside the arena, or take crisp digital control using WASD or Arrow keys. Press Escape or P to pause anytime, and hit Enter or Space on the Game Over summary for an immediate zero-delay restart.',
+    },
+    tips: [
+      'Aim your exit vector intentionally: shards erupt along the outward separation cone biased slightly forward along your path, letting skilled movers trigger multi-hit Chain x3 and Chain x4 waves.',
+      'Hold nerve on tight openings—threading an ultra-narrow seam earns a 400-point base Perfect Snap, jumps your combo up by +2 steps, and fires extra high-velocity chain projectiles.',
+      'Never camp motionless inside an opening or hug arena corners; active threading refreshes the shrinking combo gauge and clears dense clusters before Seekers box you in.',
+      'Use massive slow Monoliths as rebounding backboards: let brisk red-orange Cruisers glance close past a Monolith rim to set up huge repeatable Perfect Snap windows.',
+    ],
+    faqs: [
+      {
+        question: 'How does passing between two spheres destroy hazards in Slip Shatter?',
+        answer:
+          'Slip Shatter tracks the live geometric seam between every converging pair of active spheres. Crossing cleanly through that gap at speed without touching either sphere core triggers an instant double shatter on exit while blocking stationary hovering from farming free points.',
+      },
+      {
+        question: 'What is the difference between a Normal Snap, Close Snap, and Perfect Snap?',
+        answer:
+          'Wider valid openings award a standard Normal Snap (100 × combo points). Threading tighter gaps unlocks a Close Snap (200 × combo points), while skimming straight through razor-thin seams yields a Perfect Snap (400 × combo points, +2 multiplier, brief impact punch, and extra radial chain shards).',
+      },
+      {
+        question: 'Can you enjoy Slip Shatter smoothly on mobile phones without blocking the view?',
+        answer:
+          'Yes. On touch screens, Slip Shatter switches to responsive relative offset dragging. Place your thumb comfortably near the lower edge of the screen to glide the orb smoothly in all 360 degrees across mid-arena without your finger covering approaching red-orange spheres.',
+      },
+      {
+        question: 'Does Slip Shatter offer reduced screen shake and sound comfort toggles?',
+        answer:
+          'Yes. From both the Start menu and Pause overlay you can toggle Web Audio sound effects, cycle Screen Shake between Full, Reduced, and Off, toggle Reduced Motion visuals, and enable or hide the subtle touch reticle—all saved automatically in local storage.',
+      },
+    ],
+    about: {
+      genre: '3D Precision Skill & Chain Reaction Arcade',
+      platform: 'Web browser (Mobile Portrait/Landscape & Desktop WebGL 2)',
+      price: 'Free (Zero Downloads or Accounts Needed)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   'project-mender': {
     gameId: 'project-mender',
     gameTitle: 'Project Mender',

@@ -251,6 +251,22 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'slip-shatter') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#070b14] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect width="64" height="64" fill="#08101f" />
+            <rect x="4" y="8" width="56" height="48" rx="8" fill="none" stroke="#22d3ee" strokeWidth="2.2" />
+            <circle cx="20" cy="32" r="10" fill="#e63712" />
+            <circle cx="44" cy="32" r="10" fill="#ff5e1a" />
+            <line x1="30" y1="32" x2="34" y2="32" stroke="#22d3ee" strokeWidth="2.5" />
+            <path d="M24 50 Q32 40 32 26" fill="none" stroke="#5bff38" strokeWidth="3.5" strokeLinecap="round" />
+            <circle cx="32" cy="23" r="4.8" fill="#ffffff" stroke="#5bff38" strokeWidth="2" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -1947,6 +1963,81 @@ export default function GameThumbnail({
           </g>
           <circle cx="146" cy="100" r="5" fill="#8ef3ff" />
           <ellipse cx="146" cy="100" rx="9" ry="3.5" fill="none" stroke="#ffe49c" strokeWidth="1.5" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'slip-shatter') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#070b14] ${className}`}>
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`ssBg-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0d1528" />
+              <stop offset="100%" stopColor="#070b14" />
+            </linearGradient>
+            <radialGradient id={`ssRed-${uid}`} cx="34%" cy="30%" r="68%">
+              <stop offset="0%" stopColor="#ffb37a" />
+              <stop offset="32%" stopColor="#ff4d1a" />
+              <stop offset="80%" stopColor="#a81808" />
+              <stop offset="100%" stopColor="#520804" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="200" fill={`url(#ssBg-${uid})`} />
+
+          {/* Tilted futuristic steel floor grid */}
+          <g stroke="rgba(34,211,238,0.13)" strokeWidth="1">
+            {[40, 80, 120, 160, 200, 240, 280].map((gx) => (
+              <line key={gx} x1={gx} y1="22" x2={gx + (gx - 160) * 0.08} y2="178" />
+            ))}
+            {[45, 78, 112, 148].map((gy) => (
+              <line key={gy} x1="20" y1={gy} x2="300" y2={gy} />
+            ))}
+          </g>
+
+          {/* Cyan chamfered outer rail */}
+          <polygon
+            points="28,24 292,24 304,176 16,176"
+            fill="none"
+            stroke="#22d3ee"
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+            opacity="0.88"
+          />
+
+          {/* Cyan shockwave pulse */}
+          <ellipse cx="160" cy="102" rx="74" ry="56" fill="none" stroke="#22d3ee" strokeWidth="2.5" opacity="0.55" />
+
+          {/* Shattered twin red-orange cracked spheres & contact shadows */}
+          <ellipse cx="118" cy="126" rx="28" ry="14" fill="rgba(0,0,0,0.55)" />
+          <ellipse cx="204" cy="126" rx="28" ry="14" fill="rgba(0,0,0,0.55)" />
+          <circle cx="112" cy="108" r="28" fill={`url(#ssRed-${uid})`} />
+          <circle cx="198" cy="108" r="28" fill={`url(#ssRed-${uid})`} />
+          <path d="M98 96 L112 108 L104 128 M112 108 L130 100" stroke="#ffd166" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <path d="M184 98 L200 112 L192 130 M200 112 L218 102" stroke="#ffd166" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+
+          {/* Illuminated 3D flying shard prisms */}
+          <polygon points="82,78 96,86 78,94" fill="#ff7b24" stroke="#ffd166" strokeWidth="1" />
+          <polygon points="222,74 238,82 224,90" fill="#ff5d1a" stroke="#ffd166" strokeWidth="1" />
+          <polygon points="236,126 250,132 232,140" fill="#ff9e3b" />
+          <polygon points="72,126 86,134 74,142" fill="#e03112" stroke="#ffd166" strokeWidth="0.9" />
+
+          {/* Ambient corner hazard spheres */}
+          <circle cx="52" cy="58" r="16" fill={`url(#ssRed-${uid})`} />
+          <circle cx="268" cy="60" r="14" fill={`url(#ssRed-${uid})`} />
+
+          {/* Cyan tension gap line + luminous white/lime player orb trail */}
+          <line x1="140" y1="108" x2="170" y2="108" stroke="#22d3ee" strokeWidth="2.4" opacity="0.8" />
+          <path d="M150 156 Q162 126 155 72" fill="none" stroke="#5bff38" strokeWidth="9" strokeLinecap="round" opacity="0.65" />
+          <path d="M150 156 Q162 126 155 72" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="155" cy="70" r="14" fill="#5bff38" opacity="0.4" />
+          <circle cx="155" cy="70" r="9.5" fill="#ffffff" stroke="#5bff38" strokeWidth="3" />
         </svg>
       </div>
     );

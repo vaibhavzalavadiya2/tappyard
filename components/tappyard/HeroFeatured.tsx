@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
+  'slip-shatter',
   'jelly-bounce',
   'void-feast',
   'tension',
@@ -173,6 +174,15 @@ export default function HeroFeatured() {
 
   const getTheme = (id: string) => {
     switch (id) {
+      case 'slip-shatter':
+        return {
+          bg: 'from-[#070b14] via-[#0d192e] to-[#08101e]',
+          border: 'border-cyan-400/60',
+          glow1: 'bg-[#5bff38]/20',
+          glow2: 'bg-[#ff5d1a]/20',
+          btn: 'bg-gradient-to-r from-[#5bff38] via-[#22d3ee] to-[#ff7b1a] shadow-cyan-500/35 hover:shadow-cyan-400/55',
+          badge: 'bg-[#5bff38]/15 text-[#b6ff9f] border-[#5bff38]/45',
+        };
       case 'project-mender':
         return {
           bg: 'from-[#10262b] via-[#1c3d3f] to-[#2e3b2f]',

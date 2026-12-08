@@ -22,7 +22,9 @@
     "test:patang": "node scripts/test-patang.mjs",
     "test:patang:browser": "node scripts/test-patang-browser.mjs",
     "test:gyroglide": "node scripts/test-gyroglide.mjs",
-    "test:gyroglide:browser": "node scripts/test-gyroglide-browser.mjs"
+    "test:gyroglide:browser": "node scripts/test-gyroglide-browser.mjs",
+    "test:slipshatter": "node scripts/test-slipshatter.mjs",
+    "test:slipshatter:browser": "node scripts/test-slipshatter-browser.mjs"
   },
   "dependencies": {
     "@next/third-parties": "^16.4.6",

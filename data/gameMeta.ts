@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  'slip-shatter': {
+    id: 'slip-shatter',
+    tagline: 'Slip the Seam. Shatter Both.',
+    heroTag: 'NEW 3D CHAIN ARCADE',
+    controlsShort: 'Mouse / WASD / Touch Drag',
+    controlsLines: [
+      'Move cleanly in any direction with mouse steering, WASD / Arrow keys, or relative touch drag',
+      'Dive cleanly through the cyan seam between two red-orange spheres without touching either shell',
+      'Narrower seams score Close & Perfect Snaps and blast flying shards to spark huge chain reactions',
+    ],
+    sessionInfo: 'Endless Survival · Instant WebGL2 3D',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: 'project-mender',
+  },
   'project-mender': {
     id: 'project-mender',
     tagline: '3D Golden-Thread Adventure',

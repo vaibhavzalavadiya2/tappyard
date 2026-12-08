@@ -62,6 +62,7 @@ function readInitialBestScores(): Record<GameStatId, number> {
     patang: 0,
     gyroglide: 0,
     'project-mender': 0,
+    'slip-shatter': 0,
     '2048-puzzle': 0,
     'cupcake-2048': 0,
     'color-zen': 0,

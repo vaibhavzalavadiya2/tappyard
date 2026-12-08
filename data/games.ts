@@ -272,6 +272,28 @@ export const GAMES_CATALOGUE: GameItem[] = [
     accentColor: '#efbb66',
     updatedAt: '2026-12-05T13:15:00+05:30',
   },
+  {
+    id: 'slip-shatter',
+    title: 'Slip Shatter',
+    description:
+      'Play Slip Shatter free in your browser! Thread tight gaps between glowing red-orange spheres, shatter 3D glass hazards & ignite explosive chain reactions.',
+    category: 'Arcade',
+    secondaryCategories: ['Casual'],
+    thumbnail: 'slip-shatter',
+    route: '/games/slip-shatter',
+    sourceType: 'owned',
+    featured: true,
+    tags: [
+      'Chain Reaction Game',
+      'Precision Arcade',
+      'Dodge Arena',
+      '3D Glass Shatter',
+      'Skill Survival',
+    ],
+    badge: 'NEW',
+    accentColor: '#5bff38',
+    updatedAt: '2026-12-08T19:30:00+05:30',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {
