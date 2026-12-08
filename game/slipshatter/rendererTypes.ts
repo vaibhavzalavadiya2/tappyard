@@ -2,10 +2,10 @@ import type { SlipShatterSimulation } from './simulation';
 
 export interface TouchIndicatorState {
   visible: boolean;
-  anchorX: number; // CSS px relative to canvas
+  worldTargetX: number;
+  worldTargetY: number;
+  anchorX: number; // CSS px under finger
   anchorY: number;
-  dx: number;
-  dy: number;
 }
 
 export interface GameRenderer {

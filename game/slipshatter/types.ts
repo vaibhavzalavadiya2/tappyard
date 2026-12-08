@@ -152,6 +152,7 @@ export interface HudSnapshot {
   peakCombo: number;
   maxChain: number;
   totalSnaps: number;
+  lifetimeSnaps: number;
   totalChains: number;
   elapsed: number;
   isNewBest: boolean;

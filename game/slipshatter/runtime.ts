@@ -45,13 +45,17 @@ export class SlipShatterRuntime {
   private mouseClientX = 0;
   private mouseClientY = 0;
   private activePointerId: number | null = null;
-  private touchOriginX = 0;
-  private touchOriginY = 0;
-  private touchCurrX = 0;
-  private touchCurrY = 0;
-  private touchMoveX = 0;
-  private touchMoveY = 0;
-  private touchHint: TouchIndicatorState = { visible: false, anchorX: 0, anchorY: 0, dx: 0, dy: 0 };
+  private lastTouchClientX = 0;
+  private lastTouchClientY = 0;
+  private touchTargetX = 0;
+  private touchTargetY = 0;
+  private touchHint: TouchIndicatorState = {
+    visible: false,
+    worldTargetX: 0,
+    worldTargetY: 0,
+    anchorX: 0,
+    anchorY: 0,
+  };
 
   constructor(opts: SlipShatterRuntimeOptions) {
     this.container = opts.container;
@@ -82,6 +86,7 @@ export class SlipShatterRuntime {
       initialPortrait ? SLIP_SHATTER_CONFIG.portraitBounds : SLIP_SHATTER_CONFIG.desktopBounds
     );
     this.sim.bestScore = this.bridge.loadBest();
+    this.sim.lifetimeSnaps = this.bridge.loadStats().totalSnaps;
     this.sim.reducedMotion = this.settings.reducedMotion;
 
     try {
@@ -150,17 +155,19 @@ export class SlipShatterRuntime {
         this.mouseClientY = e.clientY;
         return;
       }
-      // Mobile / pen: Relative Touch Drag anchored safely at initial touch coordinate
-      if (this.activePointerId !== null) return;
+      // Mobile / tablet touch or pen: zero-lag 1:1 relative trackpad target anchored at orb's live position
       this.activePointerId = e.pointerId;
       this.inputMode = 'touch';
+      this.lastTouchClientX = e.clientX;
+      this.lastTouchClientY = e.clientY;
+      this.touchTargetX = this.sim.playerX;
+      this.touchTargetY = this.sim.playerY;
       const rect = this.canvas.getBoundingClientRect();
-      this.touchOriginX = e.clientX - rect.left;
-      this.touchOriginY = e.clientY - rect.top;
-      this.touchCurrX = this.touchOriginX;
-      this.touchCurrY = this.touchOriginY;
-      this.touchMoveX = 0;
-      this.touchMoveY = 0;
+      this.touchHint.anchorX = e.clientX - rect.left;
+      this.touchHint.anchorY = e.clientY - rect.top;
+      this.touchHint.worldTargetX = this.touchTargetX;
+      this.touchHint.worldTargetY = this.touchTargetY;
+      this.touchHint.visible = this.settings.joystickHint;
       try {
         this.canvas.setPointerCapture(e.pointerId);
       } catch {
@@ -177,38 +184,48 @@ export class SlipShatterRuntime {
         }
         return;
       }
-      if (e.pointerId !== this.activePointerId) return;
+      if (e.pointerId !== this.activePointerId || this.sim.mode !== 'playing') return;
       const rect = this.canvas.getBoundingClientRect();
+      const dPxX = e.clientX - this.lastTouchClientX;
+      const dPxY = e.clientY - this.lastTouchClientY;
       const nx = e.clientX - rect.left;
       const ny = e.clientY - rect.top;
-      const dx = nx - this.touchOriginX;
-      const dy = ny - this.touchOriginY;
-      this.touchCurrX = nx;
-      this.touchCurrY = ny;
+      const ox = this.lastTouchClientX - rect.left;
+      const oy = this.lastTouchClientY - rect.top;
+      this.lastTouchClientX = e.clientX;
+      this.lastTouchClientY = e.clientY;
+      this.touchHint.anchorX = nx;
+      this.touchHint.anchorY = ny;
 
-      // Soft re-centering radius keeps rapid reversals effortless without large thumb sweeps
-      const maxPull = 54;
-      const d = Math.hypot(dx, dy);
-      if (d > maxPull) {
-        this.touchOriginX = nx - (dx / d) * maxPull;
-        this.touchOriginY = ny - (dy / d) * maxPull;
-      }
-      const normD = Math.min(1, d / 36);
-      if (d > 2) {
-        this.touchMoveX = (dx / d) * normD;
-        this.touchMoveY = (dy / d) * normD;
-      } else {
-        this.touchMoveX = 0;
-        this.touchMoveY = 0;
-      }
+      const stepPx = Math.hypot(dPxX, dPxY);
+      if (stepPx < 0.2) return;
+
+      const w0 = this.renderer.screenToWorld(ox, oy);
+      const w1 = this.renderer.screenToWorld(nx, ny);
+      const dwx = w1.x - w0.x;
+      const dwy = w1.y - w0.y;
+
+      // Dynamic precision + flick curve: crisp fine aim at low speed, full-arena sweeps on quick flicks
+      const gain = stepPx < 3 ? 2.1 : Math.min(3.15, 2.1 + (stepPx - 3) * 0.14);
+      const limX = Math.max(1, this.sim.bounds.halfW - SLIP_SHATTER_CONFIG.playerVisRadius);
+      const limY = Math.max(1, this.sim.bounds.halfH - SLIP_SHATTER_CONFIG.playerVisRadius);
+      this.touchTargetX = Math.max(-limX, Math.min(limX, this.touchTargetX + dwx * gain));
+      this.touchTargetY = Math.max(-limY, Math.min(limY, this.touchTargetY + dwy * gain));
+      this.touchHint.worldTargetX = this.touchTargetX;
+      this.touchHint.worldTargetY = this.touchTargetY;
     };
 
     const clearTouch = (e: PointerEvent) => {
       if (e.pointerId === this.activePointerId) {
         this.activePointerId = null;
-        this.touchMoveX = 0;
-        this.touchMoveY = 0;
+        this.inputMode = 'keys';
         this.touchHint.visible = false;
+      }
+    };
+
+    const preventCanvasTouchScroll = (e: TouchEvent) => {
+      if (this.sim.mode === 'playing' && e.cancelable) {
+        e.preventDefault();
       }
     };
 
@@ -216,7 +233,7 @@ export class SlipShatterRuntime {
       if (document.hidden) {
         this.keys.clear();
         this.activePointerId = null;
-        this.touchMoveX = this.touchMoveY = 0;
+        this.touchHint.visible = false;
         if (this.sim.mode === 'playing') this.pause();
         this.audio.suspend();
       }
@@ -225,7 +242,7 @@ export class SlipShatterRuntime {
     const handleBlur = () => {
       this.keys.clear();
       this.activePointerId = null;
-      this.touchMoveX = this.touchMoveY = 0;
+      this.touchHint.visible = false;
       if (this.sim.mode === 'playing') this.pause();
       this.audio.suspend();
     };
@@ -233,12 +250,13 @@ export class SlipShatterRuntime {
     window.addEventListener('keydown', handleKeyDown, { signal });
     window.addEventListener('keyup', handleKeyUp, { signal });
     window.addEventListener('blur', handleBlur, { signal });
+    window.addEventListener('pointermove', handlePointerMove, { signal });
+    window.addEventListener('pointerup', clearTouch, { signal });
+    window.addEventListener('pointercancel', clearTouch, { signal });
     document.addEventListener('visibilitychange', handleVisibility, { signal });
 
     this.canvas.addEventListener('pointerdown', handlePointerDown, { signal });
-    this.canvas.addEventListener('pointermove', handlePointerMove, { signal });
-    this.canvas.addEventListener('pointerup', clearTouch, { signal });
-    this.canvas.addEventListener('pointercancel', clearTouch, { signal });
+    this.canvas.addEventListener('touchmove', preventCanvasTouchScroll, { signal, passive: false });
     this.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault(), { signal });
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -274,8 +292,13 @@ export class SlipShatterRuntime {
       return { moveX: kx / m, moveY: ky / m };
     }
 
-    if (this.inputMode === 'touch') {
-      return { moveX: this.touchMoveX, moveY: this.touchMoveY };
+    if (this.inputMode === 'touch' && this.activePointerId !== null) {
+      const dx = this.touchTargetX - this.sim.playerX;
+      const dy = this.touchTargetY - this.sim.playerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 0.08) return { moveX: 0, moveY: 0 };
+      const scale = Math.min(1, dist / 0.72);
+      return { moveX: (dx / dist) * scale, moveY: (dy / dist) * scale };
     }
 
     if (this.inputMode === 'mouse') {
@@ -350,13 +373,9 @@ export class SlipShatterRuntime {
     }
 
     if (this.settings.joystickHint && this.activePointerId !== null) {
-      this.touchHint = {
-        visible: true,
-        anchorX: this.touchOriginX,
-        anchorY: this.touchOriginY,
-        dx: this.touchCurrX - this.touchOriginX,
-        dy: this.touchCurrY - this.touchOriginY,
-      };
+      this.touchHint.visible = true;
+      this.touchHint.worldTargetX = this.touchTargetX;
+      this.touchHint.worldTargetY = this.touchTargetY;
     } else {
       this.touchHint.visible = false;
     }
@@ -373,6 +392,13 @@ export class SlipShatterRuntime {
 
   startNewRun(): void {
     this.audio.unlock();
+    this.keys.clear();
+    this.activePointerId = null;
+    this.touchHint.visible = false;
+    // Prevent leftover click-on-button mouse position from pulling the orb on frame 1 of Play Again
+    if (this.inputMode === 'mouse') this.inputMode = 'keys';
+    this.perfSamples.length = 0;
+    this.lastNow = performance.now();
     this.sim.startNewRun();
     this.bridge.signalGameplayStart();
     this.emitHud(true);

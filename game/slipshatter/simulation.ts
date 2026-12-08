@@ -40,6 +40,8 @@ export class SlipShatterSimulation {
   peakCombo = 1;
   maxChain = 0;
   totalSnaps = 0;
+  lifetimeSnaps = 0;
+  runCount = 0;
   totalChains = 0;
   elapsed = 0;
   isNewBest = false;
@@ -204,7 +206,13 @@ export class SlipShatterSimulation {
   }
 
   startNewRun(seed?: number): void {
-    if (seed !== undefined) this.rng = new SeededRng(seed);
+    this.runCount += 1;
+    if (seed !== undefined) {
+      this.rng = new SeededRng(seed);
+    } else {
+      const freshSeed = (Date.now() ^ ((Math.random() * 0xffffffff) >>> 0) ^ (this.runCount * 0x9e3779b9)) >>> 0;
+      this.rng = new SeededRng(freshSeed);
+    }
     this.mode = 'playing';
     this.score = 0;
     this.combo = 1;
@@ -233,51 +241,63 @@ export class SlipShatterSimulation {
 
     this.clearEntities();
 
-    // Seed immediate welcoming opening formation: two mid-arena Cruisers already in cyan Close range
-    // (x = ±2.45 -> surfaceGap ≈ 1.94) so new players spot the glowing sliceable seam at t = 0.
+    // Opening formation: first run presents centered welcoming seam ahead;
+    // repeat runs (Play Again) rotate & vary opening angles safely above the player so every run feels fresh.
     const pairY = this.bounds.portrait ? -1.4 : -0.8;
-    const h1: HazardSphere = {
-      id: this.nextHazardId++,
-      archetype: 'cruiser',
-      state: 'alive',
-      x: -2.45,
-      y: pairY - 0.25,
-      vx: 0.72,
-      vy: 0.22,
-      radius: ARCHETYPE_SPECS.cruiser.visRadius,
-      hitRadius: ARCHETYPE_SPECS.cruiser.hitRadius,
-      spawnTimer: 0,
-      shatterTimer: 0,
-      chainDepthPending: 0,
-      chainDirX: 1,
-      chainDirY: 0,
-      rotAxisX: 0,
-      rotAxisY: 1,
-      rotAngle: 0.3,
-      seed: 11.4,
-      pulse: 0,
+    const isRepeat = seed === undefined && (this.runCount > 1 || this.lifetimeSnaps > 0);
+    const pairAngle = isRepeat ? this.rng.range(-0.55, 0.55) : 0;
+    const centerShiftX = isRepeat ? this.rng.range(-2.4, 2.4) : 0;
+    const centerShiftY = isRepeat ? (this.bounds.portrait ? -2.6 + this.rng.range(-1.4, 0.8) : -1.5 + this.rng.range(-0.9, 0.3)) : pairY;
+    const halfSep = isRepeat ? this.rng.range(2.3, 2.68) : 2.45;
+    const ux = Math.cos(pairAngle);
+    const uy = Math.sin(pairAngle);
+    const nx = -uy;
+    const ny = ux;
+    const spd = isRepeat ? this.rng.range(0.85, 1.35) : 0.72;
+
+    const makeStarter = (sign: -1 | 1, rotStart: number, seedVal: number): HazardSphere => {
+      const x = clamp(
+        centerShiftX + ux * halfSep * sign + nx * 0.22 * sign,
+        -this.bounds.halfW + ARCHETYPE_SPECS.cruiser.visRadius + 0.2,
+        this.bounds.halfW - ARCHETYPE_SPECS.cruiser.visRadius - 0.2
+      );
+      let y = clamp(
+        centerShiftY + uy * halfSep * sign + ny * 0.22 * sign,
+        -this.bounds.halfH + ARCHETYPE_SPECS.cruiser.visRadius + 0.2,
+        this.bounds.halfH - ARCHETYPE_SPECS.cruiser.visRadius - 0.2
+      );
+      if (Math.hypot(x - this.playerX, y - this.playerY) < 2.45) {
+        y = clamp(
+          this.playerY - 2.65,
+          -this.bounds.halfH + ARCHETYPE_SPECS.cruiser.visRadius + 0.2,
+          this.bounds.halfH - ARCHETYPE_SPECS.cruiser.visRadius - 0.2
+        );
+      }
+      return {
+        id: this.nextHazardId++,
+        archetype: 'cruiser',
+        state: 'alive',
+        x,
+        y,
+        vx: (-ux * spd + nx * 0.22) * sign,
+        vy: (-uy * spd + ny * 0.22) * sign,
+        radius: ARCHETYPE_SPECS.cruiser.visRadius,
+        hitRadius: ARCHETYPE_SPECS.cruiser.hitRadius,
+        spawnTimer: 0,
+        shatterTimer: 0,
+        chainDepthPending: 0,
+        chainDirX: 1,
+        chainDirY: 0,
+        rotAxisX: 0,
+        rotAxisY: sign,
+        rotAngle: rotStart,
+        seed: seedVal,
+        pulse: 0,
+      };
     };
-    const h2: HazardSphere = {
-      id: this.nextHazardId++,
-      archetype: 'cruiser',
-      state: 'alive',
-      x: 2.45,
-      y: pairY + 0.25,
-      vx: -0.72,
-      vy: -0.22,
-      radius: ARCHETYPE_SPECS.cruiser.visRadius,
-      hitRadius: ARCHETYPE_SPECS.cruiser.hitRadius,
-      spawnTimer: 0,
-      shatterTimer: 0,
-      chainDepthPending: 0,
-      chainDirX: 1,
-      chainDirY: 0,
-      rotAxisX: 0,
-      rotAxisY: -1,
-      rotAngle: 1.9,
-      seed: 27.9,
-      pulse: 0,
-    };
+
+    const h1 = makeStarter(-1, 0.3, 11.4 + this.runCount * 3.1);
+    const h2 = makeStarter(1, 1.9, 27.9 + this.runCount * 5.7);
     this.hazards.push(h1, h2);
 
     // Three framing perimeter hazards matching Concept 1 density immediately
@@ -429,6 +449,7 @@ export class SlipShatterSimulation {
         if (!a || !b) continue;
 
         this.totalSnaps += 1;
+        this.lifetimeSnaps += 1;
         this.activeChainCounter = 1;
 
         const comboStep = pass.tier === 'perfect' ? 2 : 1;
@@ -935,6 +956,7 @@ export class SlipShatterSimulation {
       peakCombo: this.peakCombo,
       maxChain: this.maxChain,
       totalSnaps: this.totalSnaps,
+      lifetimeSnaps: this.lifetimeSnaps,
       totalChains: this.totalChains,
       elapsed: this.elapsed,
       isNewBest: this.isNewBest,

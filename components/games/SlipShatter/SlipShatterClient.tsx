@@ -32,6 +32,7 @@ const INITIAL_HUD: HudSnapshot = {
   peakCombo: 1,
   maxChain: 0,
   totalSnaps: 0,
+  lifetimeSnaps: 0,
   totalChains: 0,
   elapsed: 0,
   isNewBest: false,
@@ -199,8 +200,8 @@ export default function SlipShatterClient() {
           </div>
         </div>
 
-        {/* First-time run coach pill if player has not snapped yet after 3.5s */}
-        {hud.mode === 'playing' && hud.totalSnaps === 0 && hud.elapsed > 3.5 && (
+        {/* First-time run coach pill if brand-new player has not snapped yet after 3.5s */}
+        {hud.mode === 'playing' && hud.lifetimeSnaps === 0 && hud.elapsed > 3.5 && (
           <div className="ss-coach-pill" role="status">
             Tip: Pass cleanly between 2 red balls (blue line) to smash them!
           </div>

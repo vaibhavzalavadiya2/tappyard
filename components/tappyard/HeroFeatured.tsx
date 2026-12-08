@@ -178,10 +178,10 @@ export default function HeroFeatured() {
         return {
           bg: 'from-[#070b14] via-[#0d192e] to-[#08101e]',
           border: 'border-cyan-400/60',
-          glow1: 'bg-[#5bff38]/20',
-          glow2: 'bg-[#ff5d1a]/20',
-          btn: 'bg-gradient-to-r from-[#5bff38] via-[#22d3ee] to-[#ff7b1a] shadow-cyan-500/35 hover:shadow-cyan-400/55',
-          badge: 'bg-[#5bff38]/15 text-[#b6ff9f] border-[#5bff38]/45',
+          glow1: 'bg-emerald-500/20',
+          glow2: 'bg-cyan-500/20',
+          btn: 'bg-gradient-to-r from-emerald-600 via-cyan-600 to-blue-600 shadow-cyan-500/35 hover:shadow-cyan-400/55',
+          badge: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/45',
         };
       case 'project-mender':
         return {

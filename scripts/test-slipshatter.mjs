@@ -164,6 +164,16 @@ console.log('Fair annulus spawner safety invariant across Desktop & Portrait pas
   assert.equal(sim.shards.length, SLIP_SHATTER_CONFIG.maxShards);
   assert.equal(sim.fragments.length, SLIP_SHATTER_CONFIG.maxFragments);
   assert.equal(sim.rings.length, SLIP_SHATTER_CONFIG.maxRings);
+
+  // Repeat Play Again runs (unseeded) must vary opening geometry cleanly without unfair spawns near orb
+  sim.startNewRun();
+  const r1Sig = sim.hazards.map((h) => `${h.x.toFixed(2)},${h.y.toFixed(2)}`).join('|');
+  sim.startNewRun();
+  const r2Sig = sim.hazards.map((h) => `${h.x.toFixed(2)},${h.y.toFixed(2)}`).join('|');
+  assert.notEqual(r1Sig, r2Sig, 'Play Again runs must vary opening hazard layout instead of repeating old layout');
+  for (const h of sim.hazards) {
+    assert.ok(Math.hypot(h.x - sim.playerX, h.y - sim.playerY) >= 2.2, 'Play Again starter hazards must stay clear of orb');
+  }
 }
 console.log('Immediate restart, personal best retention & fixed pool bounds passed.');
 console.log('ALL SLIP SHATTER CORE PROTOTYPE UNIT TESTS PASSED!');

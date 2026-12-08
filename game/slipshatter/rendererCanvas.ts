@@ -16,8 +16,8 @@ export function drawOverlayPopups(
 ): void {
   ctx.clearRect(0, 0, cssW, cssH);
 
-  // First-time onboarding world cue: highlight closest opening seam until first snap is achieved
-  if (sim.mode === 'playing' && sim.totalSnaps === 0 && sim.candidateGaps.length > 0) {
+  // First-time onboarding world cue: highlight closest opening seam only until player completes 1st lifetime snap
+  if (sim.mode === 'playing' && sim.lifetimeSnaps === 0 && sim.candidateGaps.length > 0) {
     let bestGap = sim.candidateGaps[0];
     let bestDist = Infinity;
     for (const gap of sim.candidateGaps) {
@@ -100,36 +100,41 @@ export function drawOverlayPopups(
     ctx.restore();
   }
 
-  // Subtle mobile relative-drag reticle in safe touch zone matching Concept 6
+  // Sleek 1:1 mobile touch target crosshair + subtle finger ripple (zero thumb occlusion)
   if (touchHint.visible && sim.mode === 'playing') {
-    const ax = touchHint.anchorX;
-    const ay = touchHint.anchorY;
+    const pPt = project(sim.playerX, sim.playerY, 0.25);
+    const tPt = project(touchHint.worldTargetX, touchHint.worldTargetY, 0.25);
+    const distPx = Math.hypot(tPt.sx - pPt.sx, tPt.sy - pPt.sy);
+
     ctx.save();
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
-    ctx.lineWidth = 1.6;
+    if (distPx > 6) {
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.38)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pPt.sx, pPt.sy);
+      ctx.lineTo(tPt.sx, tPt.sy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(ax, ay, 22, 0, Math.PI * 2);
+    ctx.arc(tPt.sx, tPt.sy, 10, 0, Math.PI * 2);
     ctx.stroke();
 
+    ctx.fillStyle = '#5bff38';
     ctx.beginPath();
-    ctx.moveTo(ax - 28, ay);
-    ctx.lineTo(ax - 16, ay);
-    ctx.moveTo(ax + 16, ay);
-    ctx.lineTo(ax + 28, ay);
-    ctx.moveTo(ax, ay - 28);
-    ctx.lineTo(ax, ay - 16);
-    ctx.moveTo(ax, ay + 16);
-    ctx.lineTo(ax, ay + 28);
-    ctx.stroke();
-
-    const clampD = Math.min(26, Math.hypot(touchHint.dx, touchHint.dy));
-    const ang = Math.atan2(touchHint.dy, touchHint.dx);
-    const kx = ax + Math.cos(ang) * clampD;
-    const ky = ay + Math.sin(ang) * clampD;
-    ctx.fillStyle = 'rgba(91, 255, 56, 0.72)';
-    ctx.beginPath();
-    ctx.arc(kx, ky, 6, 0, Math.PI * 2);
+    ctx.arc(tPt.sx, tPt.sy, 3.2, 0, Math.PI * 2);
     ctx.fill();
+
+    // Very subtle translucent ring right under finger so touch tracking feels grounded
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.24)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(touchHint.anchorX, touchHint.anchorY, 18, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
