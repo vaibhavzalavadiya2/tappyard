@@ -586,7 +586,7 @@ async function exerciseGame(gameId, vp) {
       playReport = await inspectGameViewport(gameId, vp, 'playing');
     } else if (gameId === 'project-mender') {
       const pillCount = await evaluate("document.querySelectorAll('.mdr-chapter-pill').length");
-      assert.equal(pillCount, 6, 'Project Mender should show 6 chapter pills on ' + vp.name);
+      assert.equal(pillCount, 7, 'Project Mender should show 7 mode pills (Ch 1-6 + Open World) on ' + vp.name);
       const enterBtn = await evaluate(`(() => {
         const b = document.querySelector('.mdr-intro .mdr-primary');
         if (!b || b.disabled) return null;

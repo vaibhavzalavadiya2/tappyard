@@ -106,6 +106,12 @@ export interface CampaignSave {
   ch6Checkpoint: number;
   ch6Milestone: Milestone;
   ch6MemoryRead: boolean;
+  openCheckpoint: number;
+  openMilestone: Milestone;
+  openSparks: string[];
+  openBeacons: string[];
+  openLore: string[];
+  openBridgeTied: boolean;
 }
 
 export function defaultCampaign(): CampaignSave {
@@ -128,6 +134,12 @@ export function defaultCampaign(): CampaignSave {
     ch6Checkpoint: 0,
     ch6Milestone: 'overloaded',
     ch6MemoryRead: false,
+    openCheckpoint: 0,
+    openMilestone: 'exploring',
+    openSparks: [],
+    openBeacons: [],
+    openLore: [],
+    openBridgeTied: false,
   };
 }
 
@@ -138,13 +150,14 @@ export function decodeCampaign(
   maxCh4Checkpoints = 4,
   maxCh5Checkpoints = 4,
   maxCh6Checkpoints = 4,
+  maxOpenCheckpoints = 11,
 ): CampaignSave {
   const base = defaultCampaign();
   try {
     const d = JSON.parse(raw ?? 'null');
     if (d?.version !== 1) return base;
     const clampCh = (v: unknown): ChapterId =>
-      v === 6 ? 6 : v === 5 ? 5 : v === 4 ? 4 : v === 3 ? 3 : v === 2 ? 2 : 1;
+      v === 7 ? 7 : v === 6 ? 6 : v === 5 ? 5 : v === 4 ? 4 : v === 3 ? 3 : v === 2 ? 2 : 1;
     const activeChapter: ChapterId = clampCh(d.activeChapter);
     const rawUnlocked = clampCh(d.unlockedChapter);
     const unlockedChapter: ChapterId =
@@ -207,6 +220,24 @@ export function decodeCampaign(
       (m6 === 'trial_aligned' && cp6 >= 2) ||
       (m6 === 'world_rewoven' && cp6 === 3);
 
+    const cpOpen =
+      typeof d.openCheckpoint === 'number' &&
+      d.openCheckpoint >= 0 &&
+      d.openCheckpoint < maxOpenCheckpoints
+        ? Math.floor(d.openCheckpoint)
+        : 0;
+    const openSparks = Array.isArray(d.openSparks)
+      ? d.openSparks.filter((x: unknown): x is string => typeof x === 'string').slice(0, 12)
+      : [];
+    const openBeacons = Array.isArray(d.openBeacons)
+      ? d.openBeacons.filter((x: unknown): x is string => typeof x === 'string').slice(0, 6)
+      : [];
+    const openLore = Array.isArray(d.openLore)
+      ? d.openLore.filter((x: unknown): x is string => typeof x === 'string').slice(0, 8)
+      : [];
+    const openMilestone: Milestone =
+      d.openMilestone === 'aeral_united' && openBeacons.length >= 4 ? 'aeral_united' : 'exploring';
+
     return {
       version: 1,
       activeChapter,
@@ -226,6 +257,12 @@ export function decodeCampaign(
       ch6Checkpoint: validCh6 ? cp6 : 0,
       ch6Milestone: validCh6 ? m6 : 'overloaded',
       ch6MemoryRead: Boolean(d.ch6MemoryRead),
+      openCheckpoint: cpOpen,
+      openMilestone,
+      openSparks,
+      openBeacons,
+      openLore,
+      openBridgeTied: Boolean(d.openBridgeTied),
     };
   } catch {
     return base;

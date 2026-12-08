@@ -10,6 +10,7 @@ import {
   ArrowUp,
   BookOpen,
   Cog,
+  Compass,
   Droplets,
   KeyRound,
   Orbit,
@@ -44,6 +45,14 @@ const initial: Hud = {
   atArchiveSeal: false,
   atOverloadClamp: false,
   atFlexRelay: false,
+  atOpenBeacon: false,
+  atOpenLore: false,
+  openBeaconName: '',
+  openSparks: 0,
+  openBeacons: 0,
+  openLore: 0,
+  openSparksTotal: 10,
+  openBeaconsTotal: 4,
   memoryRead: false,
   muted: false,
   tension: 0,
@@ -58,6 +67,19 @@ const CH3_CHECKPOINTS = ['Silent Mill', 'Gear Garden', 'Heart of the Mill', 'Vil
 const CH4_CHECKPOINTS = ['Windward Cliffs', 'Lightning Relay', "Traveler's Roost", 'Eye of the Storm'];
 const CH5_CHECKPOINTS = ['Lost Lanterns', 'Echo Vault', 'Inner Archive', "Keeper's Door"];
 const CH6_CHECKPOINTS = ['Fractured Loom', 'Overloaded Core', "Keeper's Trial", 'A World Rewoven'];
+const OPEN_CHECKPOINTS = [
+  'Workshop Plaza',
+  'North: Whispering Glade',
+  'NW: Mossy Branch',
+  'North: Seed Conservatory',
+  'East: Turbine Deck',
+  'East: Cascade Aqueduct',
+  'West: Lantern Shoal',
+  'West: Astronomer Tower',
+  'South: Sunlit Pier',
+  'South: Haven Courtyard',
+  'NE Peak: Sun Spire',
+];
 
 export default function Playground() {
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -135,17 +157,19 @@ export default function Playground() {
 
   const playing = hud.mode === 'playing' && !error;
   const checkpointNames =
-    hud.chapterId === 6
-      ? CH6_CHECKPOINTS
-      : hud.chapterId === 5
-        ? CH5_CHECKPOINTS
-        : hud.chapterId === 4
-          ? CH4_CHECKPOINTS
-          : hud.chapterId === 3
-            ? CH3_CHECKPOINTS
-            : hud.chapterId === 2
-              ? CH2_CHECKPOINTS
-              : CH1_CHECKPOINTS;
+    hud.chapterId === 7
+      ? OPEN_CHECKPOINTS
+      : hud.chapterId === 6
+        ? CH6_CHECKPOINTS
+        : hud.chapterId === 5
+          ? CH5_CHECKPOINTS
+          : hud.chapterId === 4
+            ? CH4_CHECKPOINTS
+            : hud.chapterId === 3
+              ? CH3_CHECKPOINTS
+              : hud.chapterId === 2
+                ? CH2_CHECKPOINTS
+                : CH1_CHECKPOINTS;
   const interactAvailable =
     hud.atShrine ||
     hud.atSeedPedestal ||
@@ -154,69 +178,81 @@ export default function Playground() {
     hud.atTravelerShelter ||
     hud.atArchiveSeal ||
     hud.atOverloadClamp ||
-    hud.atFlexRelay;
-  const interactLabel = hud.atOverloadClamp
-    ? 'Release Link'
-    : hud.atFlexRelay
-      ? 'Weave Network'
-      : hud.atArchiveSeal
-        ? 'Attune Seals'
-        : hud.atTravelerShelter
-          ? 'Free Travelers'
-          : hud.atPowerConduit
-            ? 'Redirect Power'
-            : hud.atSeedPedestal
-              ? 'Take Seed'
-              : hud.atMemoryStone
-                ? 'Listen'
-                : hud.chapterId === 6
-                  ? 'Reweave Home'
-                  : hud.chapterId === 5
-                    ? 'Open Door'
-                    : hud.chapterId === 4
-                      ? 'Calm the Eye'
-                      : hud.chapterId === 3
-                        ? 'Open Sluice'
-                        : hud.chapterId === 2
-                          ? 'Plant Seed'
-                          : 'Restore';
+    hud.atFlexRelay ||
+    hud.atOpenBeacon ||
+    hud.atOpenLore;
+  const interactLabel = hud.atOpenBeacon
+    ? 'Light Beacon'
+    : hud.atOpenLore
+      ? 'Read Story'
+      : hud.atOverloadClamp
+        ? 'Release Link'
+        : hud.atFlexRelay
+          ? 'Weave Network'
+          : hud.atArchiveSeal
+            ? 'Attune Seals'
+            : hud.atTravelerShelter
+              ? 'Free Travelers'
+              : hud.atPowerConduit
+                ? 'Redirect Power'
+                : hud.atSeedPedestal
+                  ? 'Take Seed'
+                  : hud.atMemoryStone
+                    ? 'Listen'
+                    : hud.chapterId === 6
+                      ? 'Reweave Home'
+                      : hud.chapterId === 5
+                        ? 'Open Door'
+                        : hud.chapterId === 4
+                          ? 'Calm the Eye'
+                          : hud.chapterId === 3
+                            ? 'Open Sluice'
+                            : hud.chapterId === 2
+                              ? 'Plant Seed'
+                              : 'Restore';
 
   const continueLabel =
-    hud.chapterId === 6
-      ? hud.milestone === 'world_rewoven'
-        ? 'Revisit Restored World'
-        : hud.checkpoint > 0
-          ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-          : 'Enter The Last Thread'
-      : hud.chapterId === 5
-        ? hud.milestone === 'door_opened'
-          ? "Revisit Keeper's Door"
+    hud.chapterId === 7
+      ? hud.milestone === 'aeral_united'
+        ? 'Roam United Archipelago'
+        : hud.openSparks > 0 || hud.openBeacons > 0 || hud.checkpoint > 0
+          ? `Resume at ${checkpointNames[hud.checkpoint] ?? 'Workshop Plaza'}`
+          : 'Enter Open World'
+      : hud.chapterId === 6
+        ? hud.milestone === 'world_rewoven'
+          ? 'Revisit Restored World'
           : hud.checkpoint > 0
             ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-            : 'Enter the Sea of Memories'
-        : hud.chapterId === 4
-          ? hud.milestone === 'calm_restored'
-            ? 'Revisit calmed skyway'
+            : 'Enter The Last Thread'
+        : hud.chapterId === 5
+          ? hud.milestone === 'door_opened'
+            ? "Revisit Keeper's Door"
             : hud.checkpoint > 0
               ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-              : 'Enter the Stormbound Isles'
-          : hud.chapterId === 3
-            ? hud.milestone === 'water_restored'
-              ? 'Revisit restored mill'
+              : 'Enter the Sea of Memories'
+          : hud.chapterId === 4
+            ? hud.milestone === 'calm_restored'
+              ? 'Revisit calmed skyway'
               : hud.checkpoint > 0
                 ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-                : 'Enter the Forgotten Works'
-            : hud.chapterId === 2
-              ? hud.milestone === 'revived'
-                ? 'Revisit revived grove'
+                : 'Enter the Stormbound Isles'
+            : hud.chapterId === 3
+              ? hud.milestone === 'water_restored'
+                ? 'Revisit restored mill'
                 : hud.checkpoint > 0
                   ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-                  : 'Enter the Whispering Grove'
-              : hud.milestone === 'restored'
-                ? 'Revisit restored shrine'
-                : hud.checkpoint > 0
-                  ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
-                  : 'Enter the broken path';
+                  : 'Enter the Forgotten Works'
+              : hud.chapterId === 2
+                ? hud.milestone === 'revived'
+                  ? 'Revisit revived grove'
+                  : hud.checkpoint > 0
+                    ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
+                    : 'Enter the Whispering Grove'
+                : hud.milestone === 'restored'
+                  ? 'Revisit restored shrine'
+                  : hud.checkpoint > 0
+                    ? `Continue at ${checkpointNames[hud.checkpoint] ?? 'checkpoint'}`
+                    : 'Enter the broken path';
 
   const hasProgressInCurrent =
     hud.checkpoint > 0 ||
@@ -230,7 +266,9 @@ export default function Playground() {
             ? hud.milestone !== 'stormy'
             : hud.chapterId === 5
               ? hud.milestone !== 'shrouded'
-              : hud.milestone !== 'overloaded');
+              : hud.chapterId === 6
+                ? hud.milestone !== 'overloaded'
+                : hud.openSparks > 0 || hud.openBeacons > 0 || hud.openLore > 0);
 
   return (
     <main
@@ -302,33 +340,38 @@ export default function Playground() {
       ) : hud.mode === 'intro' ? (
         <section className="mdr-intro">
           <div className="mdr-kicker">
-            <span /> Project Mender · Chapter {hud.chapterId}
+            <span />{' '}
+            {hud.chapterId === 7 ? 'Project Mender · Open World Play' : `Project Mender · Chapter ${hud.chapterId}`}
           </div>
           <h2>
-            {hud.chapterId === 6
-              ? 'The Last Thread'
-              : hud.chapterId === 5
-                ? 'The Sea of Memories'
-                : hud.chapterId === 4
-                  ? 'The Stormbound Isles'
-                  : hud.chapterId === 3
-                    ? 'The Forgotten Works'
-                    : hud.chapterId === 2
-                      ? 'The Whispering Grove'
-                      : 'The Broken Path'}
+            {hud.chapterId === 7
+              ? 'Aeral Archipelago'
+              : hud.chapterId === 6
+                ? 'The Last Thread'
+                : hud.chapterId === 5
+                  ? 'The Sea of Memories'
+                  : hud.chapterId === 4
+                    ? 'The Stormbound Isles'
+                    : hud.chapterId === 3
+                      ? 'The Forgotten Works'
+                      : hud.chapterId === 2
+                        ? 'The Whispering Grove'
+                        : 'The Broken Path'}
           </h2>
           <p>
-            {hud.chapterId === 6
-              ? 'Cross the swaying Fractured Loom, unhook overloaded rigid clamps without snapping the core, weave a flexible sky-network, and reweave Aeral.'
-              : hud.chapterId === 5
-                ? 'Swing across the luminous Lantern Sea, chime the West Memory Bell alongside the Vault Draw-Bridge, uncover the Keeper’s motive, and part the Keeper’s Door.'
-                : hud.chapterId === 4
-                  ? 'Time your leap onto swaying storm anchors, stabilize the wind-tilted skyway, rescue stranded travelers, and calm the Eye Beacon.'
-                  : hud.chapterId === 3
-                    ? 'Swing across Silent Mill, lower counterweights & rotate the Gear Garden turntable, redirect aqueduct power, and restore water to the village.'
-                    : hud.chapterId === 2
-                      ? 'Chain-swing across Hollow Roots, bend the Sleeping Bough to Hollow Heart, and carry the Seed of Light to awaken the Heart-Tree.'
-                      : 'Guide Milo across The Broken Path with a golden elastic thread. Mend the fallen bridge, free Pip, and rekindle the Lantern Shrine.'}
+            {hud.chapterId === 7
+              ? 'Free-roam all 11 interconnected sky islands around the Workshop Plaza! Swing North, East, West, South & up to Sun Spire Peak to light 4 Biome Beacons, uncover 4 post-finale Story Echoes & collect 10 Golden Sparks.'
+              : hud.chapterId === 6
+                ? 'Cross the swaying Fractured Loom, unhook overloaded rigid clamps without snapping the core, weave a flexible sky-network, and reweave Aeral.'
+                : hud.chapterId === 5
+                  ? 'Swing across the luminous Lantern Sea, chime the West Memory Bell alongside the Vault Draw-Bridge, uncover the Keeper’s motive, and part the Keeper’s Door.'
+                  : hud.chapterId === 4
+                    ? 'Time your leap onto swaying storm anchors, stabilize the wind-tilted skyway, rescue stranded travelers, and calm the Eye Beacon.'
+                    : hud.chapterId === 3
+                      ? 'Swing across Silent Mill, lower counterweights & rotate the Gear Garden turntable, redirect aqueduct power, and restore water to the village.'
+                      : hud.chapterId === 2
+                        ? 'Chain-swing across Hollow Roots, bend the Sleeping Bough to Hollow Heart, and carry the Seed of Light to awaken the Heart-Tree.'
+                        : 'Guide Milo across The Broken Path with a golden elastic thread. Mend the fallen bridge, free Pip, and rekindle the Lantern Shrine.'}
           </p>
           <button
             className="mdr-primary"
@@ -382,6 +425,13 @@ export default function Playground() {
               >
                 <Sparkles size={14} /> Ch 6 · The Last Thread
               </button>
+              <button
+                type="button"
+                className={`mdr-chapter-pill mdr-open-pill ${hud.chapterId === 7 ? 'active' : ''}`}
+                onClick={() => runtime.current?.switchChapter(7)}
+              >
+                <Compass size={14} /> Open World · Aeral Archipelago
+              </button>
             </div>
           )}
         </section>
@@ -389,17 +439,19 @@ export default function Playground() {
         <section className="mdr-scrim">
           <div className="mdr-panel">
             <div className="mdr-kicker">
-              {hud.chapterId === 6
-                ? 'The Last Thread'
-                : hud.chapterId === 5
-                  ? 'The Sea of Memories'
-                  : hud.chapterId === 4
-                    ? 'The Stormbound Isles'
-                    : hud.chapterId === 3
-                      ? 'The Forgotten Works'
-                      : hud.chapterId === 2
-                        ? 'The Whispering Grove'
-                        : 'The Broken Path'}
+              {hud.chapterId === 7
+                ? 'Open World · Aeral Archipelago'
+                : hud.chapterId === 6
+                  ? 'The Last Thread'
+                  : hud.chapterId === 5
+                    ? 'The Sea of Memories'
+                    : hud.chapterId === 4
+                      ? 'The Stormbound Isles'
+                      : hud.chapterId === 3
+                        ? 'The Forgotten Works'
+                        : hud.chapterId === 2
+                          ? 'The Whispering Grove'
+                          : 'The Broken Path'}
             </div>
             <h2>Paused</h2>
             <p>
@@ -415,7 +467,7 @@ export default function Playground() {
             <button onClick={() => runtime.current?.restart()}>Restart checkpoint</button>
             {hasProgressInCurrent && (
               <button onClick={() => runtime.current?.restart(true)}>
-                Replay Chapter {hud.chapterId}
+                {hud.chapterId === 7 ? 'Reset Open World' : `Replay Chapter ${hud.chapterId}`}
               </button>
             )}
             <div className="mdr-panel-chapters">
@@ -449,6 +501,11 @@ export default function Playground() {
                   Ch 6: The Last Thread
                 </button>
               )}
+              {hud.chapterId !== 7 && (
+                <button onClick={() => runtime.current?.switchChapter(7)}>
+                  Open World: Aeral
+                </button>
+              )}
             </div>
             <Link href="/">Return to TAPPYARD</Link>
           </div>
@@ -456,53 +513,61 @@ export default function Playground() {
       ) : hud.mode === 'complete' ? (
         <section className="mdr-scrim" data-testid="mdr-complete">
           <div className="mdr-panel">
-            <div className="mdr-kicker">Chapter {hud.chapterId} Complete</div>
+            <div className="mdr-kicker">
+              {hud.chapterId === 7 ? 'Open World · Harmony Restored' : `Chapter ${hud.chapterId} Complete`}
+            </div>
             <h2>
-              {hud.chapterId === 6
-                ? 'A World Rewoven'
-                : hud.chapterId === 5
-                  ? "The Keeper's Door Open"
-                  : hud.chapterId === 4
-                    ? 'Eye of the Storm Calmed'
-                    : hud.chapterId === 3
-                      ? 'Waters Flow Across the Works'
-                      : hud.chapterId === 2
-                        ? 'The Whispering Grove Revived'
-                        : 'The Broken Path Restored'}
+              {hud.chapterId === 7
+                ? 'Aeral Sky Archipelago United'
+                : hud.chapterId === 6
+                  ? 'A World Rewoven'
+                  : hud.chapterId === 5
+                    ? "The Keeper's Door Open"
+                    : hud.chapterId === 4
+                      ? 'Eye of the Storm Calmed'
+                      : hud.chapterId === 3
+                        ? 'Waters Flow Across the Works'
+                        : hud.chapterId === 2
+                          ? 'The Whispering Grove Revived'
+                          : 'The Broken Path Restored'}
             </h2>
             <p>
-              {hud.chapterId === 6
-                ? 'Overloaded brass constraints yield to flexible living threads. Reunited survivors gather beneath Aeral’s golden skybeams in A World Rewoven.'
-                : hud.chapterId === 5
-                  ? 'Twin Vault links resonate and part the Keeper’s Door. Beyond the mist waits the Fractured Loom—and the final test of the Last Thread.'
-                  : hud.chapterId === 4
-                    ? 'Stranded travelers rest beside warm golden skybeams, and the truth of the old rigid Loom lies clear ahead. Chapter 5: The Sea of Memories awaits.'
-                    : hud.chapterId === 3
-                      ? 'The aqueduct sluices sing, village hearths glow warm, and the Keeper’s first memory lingers by the millwheel. Chapter 4: The Stormbound Isles awaits.'
-                      : hud.chapterId === 2
-                        ? 'Golden root filaments unite the hollows and canopy in warm living light. Even trees remember how to bend with the Loom. Chapter 3: The Forgotten Works awaits.'
-                        : 'The fallen bridge holds fast, Pip travels at Milo’s side, and the Lantern Shrine shines across the islands. Chapter 2: The Whispering Grove awaits.'}
+              {hud.chapterId === 7
+                ? `All ${hud.openBeaconsTotal} Biome Beacons glow and weave golden skybeams back to Workshop Plaza (${hud.openSparks}/${hud.openSparksTotal} Golden Sparks discovered). Keep roaming freely anytime!`
+                : hud.chapterId === 6
+                  ? 'Overloaded brass constraints yield to flexible living threads. Reunited survivors gather beneath Aeral’s golden skybeams in A World Rewoven. Ready to explore the Open World?'
+                  : hud.chapterId === 5
+                    ? 'Twin Vault links resonate and part the Keeper’s Door. Beyond the mist waits the Fractured Loom—and the final test of the Last Thread.'
+                    : hud.chapterId === 4
+                      ? 'Stranded travelers rest beside warm golden skybeams, and the truth of the old rigid Loom lies clear ahead. Chapter 5: The Sea of Memories awaits.'
+                      : hud.chapterId === 3
+                        ? 'The aqueduct sluices sing, village hearths glow warm, and the Keeper’s first memory lingers by the millwheel. Chapter 4: The Stormbound Isles awaits.'
+                        : hud.chapterId === 2
+                          ? 'Golden root filaments unite the hollows and canopy in warm living light. Even trees remember how to bend with the Loom. Chapter 3: The Forgotten Works awaits.'
+                          : 'The fallen bridge holds fast, Pip travels at Milo’s side, and the Lantern Shrine shines across the islands. Chapter 2: The Whispering Grove awaits.'}
             </p>
             <button
               autoFocus
               className="mdr-primary"
               onClick={() => runtime.current?.setMode('playing')}
             >
-              {hud.chapterId === 6
-                ? 'Explore Rewoven World'
-                : hud.chapterId === 5
-                  ? 'Explore opened archive'
-                  : hud.chapterId === 4
-                    ? 'Explore calmed skyway'
-                    : hud.chapterId === 3
-                      ? 'Explore restored mill'
-                      : hud.chapterId === 2
-                        ? 'Explore revived grove'
-                        : 'Explore restored shrine'}{' '}
+              {hud.chapterId === 7
+                ? 'Keep Exploring Open World'
+                : hud.chapterId === 6
+                  ? 'Explore Rewoven World'
+                  : hud.chapterId === 5
+                    ? 'Explore opened archive'
+                    : hud.chapterId === 4
+                      ? 'Explore calmed skyway'
+                      : hud.chapterId === 3
+                        ? 'Explore restored mill'
+                        : hud.chapterId === 2
+                          ? 'Explore revived grove'
+                          : 'Explore restored shrine'}{' '}
               <ArrowRight size={16} />
             </button>
             <button onClick={() => runtime.current?.restart(true)}>
-              Replay Chapter {hud.chapterId}
+              {hud.chapterId === 7 ? 'Reset Open World' : `Replay Chapter ${hud.chapterId}`}
             </button>
             {hud.chapterId === 1 ? (
               <button
@@ -544,6 +609,14 @@ export default function Playground() {
                 <Sparkles size={16} />
                 Continue to Chapter 6: The Last Thread
               </button>
+            ) : hud.chapterId === 6 ? (
+              <button
+                className="mdr-next-btn"
+                onClick={() => runtime.current?.switchChapter(7, true)}
+              >
+                <Compass size={16} />
+                Continue in Open World: Aeral Archipelago
+              </button>
             ) : (
               <button onClick={() => runtime.current?.switchChapter(1)}>
                 Return to Chapter 1: The Broken Path
@@ -558,6 +631,17 @@ export default function Playground() {
             <div className="mdr-kicker">{hud.kicker}</div>
             <h2>{hud.title}</h2>
             <p aria-live="polite">{hud.hint}</p>
+            {hud.chapterId === 7 && (
+              <div className="mdr-open-stats" data-testid="mdr-open-stats">
+                <span>
+                  Sparks {hud.openSparks}/{hud.openSparksTotal}
+                </span>
+                <span>
+                  Beacons {hud.openBeacons}/{hud.openBeaconsTotal}
+                </span>
+                <span>Lore {hud.openLore}/4</span>
+              </div>
+            )}
             {hasProgressInCurrent && (
               <button
                 className="mdr-replay"
@@ -566,7 +650,8 @@ export default function Playground() {
                   canvas.current?.focus();
                 }}
               >
-                Replay Chapter {hud.chapterId} <ArrowRight size={14} />
+                {hud.chapterId === 7 ? 'Reset Open World' : `Replay Chapter ${hud.chapterId}`}{' '}
+                <ArrowRight size={14} />
               </button>
             )}
             {hud.attached && hud.tool === null && (
@@ -648,7 +733,11 @@ export default function Playground() {
                     if (e.detail === 0) action('interact');
                   }}
                 >
-                  {hud.atOverloadClamp ? (
+                  {hud.atOpenBeacon ? (
+                    <Compass size={19} />
+                  ) : hud.atOpenLore ? (
+                    <BookOpen size={19} />
+                  ) : hud.atOverloadClamp ? (
                     <Scissors size={19} />
                   ) : hud.atFlexRelay ? (
                     <Sparkles size={19} />

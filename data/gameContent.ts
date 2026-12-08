@@ -8,9 +8,9 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     canonicalUrl: 'https://tappyard.com/games/project-mender',
     introHeading: 'Play Project Mender — Free 3D Rope Swing Adventure & Physics Puzzle Online',
     introText:
-      'Project Mender: The Last Thread is an original 3D physics adventure built directly for your browser. Guide Milo, a small Mender cloaked in warm amber, across shattered floating islands using a living golden thread. Swing across mossy chasms with momentum physics, pull and knot fallen mechanisms into place, rescue companion spirit Pip, turn gear bridges, brave storm skyways, unseal sunken Vault memories, release overloaded rigid clamps safely, and weave a flexible network across all six playable story chapters—The Broken Path, The Whispering Grove, The Forgotten Works, The Stormbound Isles, The Sea of Memories, and The Last Thread—with zero downloads.',
+      'Project Mender: The Last Thread is an original 3D physics adventure built directly for your browser. Guide Milo, a small Mender cloaked in warm amber, across shattered floating islands using a living golden thread. Swing across mossy chasms with momentum physics, pull and knot fallen mechanisms into place, rescue companion spirit Pip, turn gear bridges, brave storm skyways, unseal sunken Vault memories, release overloaded rigid clamps safely, weave a flexible network across all six playable story chapters—plus free-roam Open World Play in the 11-island Aeral Sky Archipelago—with zero downloads.',
     howToPlay:
-      'Explore each floating island in 3D, spot elevated brass vine rings above chasms, and leap while casting your golden thread with E (or tapping the glowing marker) to swing smoothly across wide drops. Release near the upswing peak to carry forward ballistic momentum. At collapsed bridges, bells, counterweights, and gear turntables, attach your thread with E, hold F (Pull) until the mechanism locks into alignment, and press Q (Tie) to secure it. Press Enter near shrines, Keeper memory stones, conduits, Vault seals, or crimson overload clamps to release rigid faults and restore sanctuaries.',
+      'Explore each floating island in 3D, spot elevated brass vine rings above chasms, and leap while casting your golden thread with E (or tapping the glowing marker) to swing smoothly across wide drops. Release near the upswing peak to carry forward ballistic momentum. At collapsed bridges, bells, counterweights, and gear turntables, attach your thread with E, hold F (Pull) until aligned, and press Q (Tie). In Open World Play, explore North, East, West, South, and the Sun Spire Peak in any order to collect 10 Golden Sparks, read 4 post-finale Story Echoes, and light 4 Biome Beacons.',
     controls: {
       touch:
         'Steer Milo cleanly with the bottom-left thumbstick while dragging anywhere across the scenery with a free finger to orbit or tilt the 3D camera. Tap contextual Jump, Thread, Pull, Tie, and Interact buttons on the bottom right.',
@@ -32,7 +32,7 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       {
         question: 'How many chapters can you play in Project Mender online?',
         answer:
-          'You can play the complete 6-chapter campaign directly in your browser: Chapter 1 (The Broken Path), Chapter 2 (The Whispering Grove), Chapter 3 (The Forgotten Works), Chapter 4 (The Stormbound Isles), Chapter 5 (The Sea of Memories), and Chapter 6 (The Last Thread). Later chapters add moving sky-anchors, dual Vault connections, releasing overloaded rigid clamps safely, flexible Loom relays, and the A World Rewoven finale.',
+          'You can play all 6 complete story chapters directly in your browser (The Broken Path, The Whispering Grove, The Forgotten Works, The Stormbound Isles, The Sea of Memories, and The Last Thread) PLUS free-roam Open World Play across the 11-island Aeral Archipelago with 10 collectible Sparks, 4 Biome Beacons, and 4 post-finale Story Echoes.',
       },
       {
         question: 'Does Project Mender work smoothly on mobile phones without downloads?',

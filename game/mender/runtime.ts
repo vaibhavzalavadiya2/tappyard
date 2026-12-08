@@ -24,6 +24,11 @@ import { firstHit, Playground, STEP, type Signal } from './simulation';
 import { stormboundIsles } from './storm';
 import { forgottenWorks } from './works';
 import { lastThreadFinale } from './finale';
+import {
+  aeralArchipelago,
+  OPEN_BEACONS,
+  OPEN_SPARKS,
+} from './openworld';
 
 export type Mode = 'intro' | 'playing' | 'paused' | 'complete';
 
@@ -45,6 +50,14 @@ export interface Hud {
   atArchiveSeal: boolean;
   atOverloadClamp: boolean;
   atFlexRelay: boolean;
+  atOpenBeacon: boolean;
+  atOpenLore: boolean;
+  openBeaconName: string;
+  openSparks: number;
+  openBeacons: number;
+  openLore: number;
+  openSparksTotal: number;
+  openBeaconsTotal: number;
   memoryRead: boolean;
   muted: boolean;
   tension: number;
@@ -66,6 +79,7 @@ export function startRuntime(
     stormboundIsles.checkpoints.length,
     seaOfMemories.checkpoints.length,
     lastThreadFinale.checkpoints.length,
+    aeralArchipelago.checkpoints.length,
   );
   try {
     savedCh1 = decodeProgress(localStorage.getItem(SAVE_KEY), crossing);
@@ -76,6 +90,7 @@ export function startRuntime(
       stormboundIsles.checkpoints.length,
       seaOfMemories.checkpoints.length,
       lastThreadFinale.checkpoints.length,
+      aeralArchipelago.checkpoints.length,
     );
     if (savedCh1.milestone === 'restored' && campaign.unlockedChapter < 2) {
       campaign.unlockedChapter = 2;
@@ -92,10 +107,15 @@ export function startRuntime(
     if (campaign.ch5Milestone === 'door_opened' && campaign.unlockedChapter < 6) {
       campaign.unlockedChapter = 6;
     }
+    if (campaign.ch6Milestone === 'world_rewoven' && campaign.unlockedChapter < 7) {
+      campaign.unlockedChapter = 7;
+    }
   } catch {}
 
   const levelFor = (id: ChapterId): Crossing =>
-    id === 6
+    id === 7
+      ? aeralArchipelago
+      : id === 6
       ? lastThreadFinale
       : id === 5
       ? seaOfMemories
@@ -109,7 +129,9 @@ export function startRuntime(
   const initChapter = campaign.activeChapter;
   let game = new Playground(
     levelFor(initChapter),
-    initChapter === 6
+    initChapter === 7
+      ? campaign.openCheckpoint
+      : initChapter === 6
       ? campaign.ch6Checkpoint
       : initChapter === 5
       ? campaign.ch5Checkpoint
@@ -120,7 +142,9 @@ export function startRuntime(
       : initChapter === 2
       ? campaign.ch2Checkpoint
       : savedCh1.checkpoint,
-    initChapter === 6
+    initChapter === 7
+      ? campaign.openMilestone
+      : initChapter === 6
       ? campaign.ch6Milestone
       : initChapter === 5
       ? campaign.ch5Milestone
@@ -142,6 +166,13 @@ export function startRuntime(
     game.chapter.memoryRead = campaign.ch5MemoryRead;
   } else if (initChapter === 6) {
     game.chapter.memoryRead = campaign.ch6MemoryRead;
+  } else if (initChapter === 7) {
+    game.hydrateOpenWorld(
+      campaign.openSparks,
+      campaign.openBeacons,
+      campaign.openLore,
+      campaign.openBridgeTied,
+    );
   }
 
   const controls = new Controls(),
@@ -169,6 +200,26 @@ export function startRuntime(
   function objectiveMeta(): { kicker: string; title: string } {
     const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 7) {
+      const cpId = game.level.checkpoints[game.checkpoint]?.id ?? 'workshop-hub';
+      const titleMap: Record<string, string> = {
+        'workshop-hub': 'Workshop Plaza',
+        'whispering-glade': 'North: Whispering Glade',
+        'mossy-bough': 'NW: Mossy Branch',
+        'seed-conservatory': 'North: Seed Conservatory',
+        'turbine-deck': 'East: Mill Turbine Deck',
+        'cascade-mill': 'East: Cascade Aqueduct',
+        'lantern-shoal': 'West: Lantern Shoal',
+        watchtower: 'West: Astronomer Tower',
+        'sunlit-pier': 'South: Sunlit Harbor Pier',
+        'haven-courtyard': 'South: Haven Courtyard',
+        'sun-spire-peak': 'NE Peak: Sun Spire Crown',
+      };
+      return {
+        kicker: m === 'aeral_united' ? 'Open World · Aeral United' : 'Open World · Aeral Archipelago',
+        title: titleMap[cpId] ?? 'Aeral Archipelago',
+      };
+    }
     if (ch === 6) {
       if (m === 'world_rewoven') return { kicker: 'Chapter 6 Complete', title: 'A World Rewoven' };
       if (m === 'trial_aligned') return { kicker: 'Flexible Network Woven', title: 'Final Loom Crossing' };
@@ -218,6 +269,35 @@ export function startRuntime(
     if (notice && time < noticeUntil) return notice;
     const ch = game.level.chapterId ?? 1;
     const m = game.chapter.milestone;
+    if (ch === 7) {
+      const openBeacon = game.atOpenBeacon;
+      if (openBeacon) {
+        return `Press Interact (Enter / Light Beacon) to weave the ${openBeacon.name}!`;
+      }
+      const openLore = game.atOpenLore;
+      if (openLore) {
+        return `Press Interact (Enter / Read Story) to hear ${openLore.title}.`;
+      }
+      if (game.chapter.tool === 'bridge') {
+        return game.chapter.bridge.seated
+          ? 'Vine Bridge aligned! Press Tie (Q) to weave a shortcut between N1 & N2.'
+          : 'Hold Pull (F) to pull the Living Vine Bridge down.';
+      }
+      if (game.rope) {
+        return 'Drag camera to aim any direction and release on the upswing!';
+      }
+      if (game.canAttach()) {
+        return game.targetKind === 'bridge'
+          ? 'Attach (E) and Pull (F) to weave the optional North Vine Shortcut.'
+          : 'Face any golden sky-ring and press Thread (E) to swing across wings!';
+      }
+      const remSparks = OPEN_SPARKS.length - game.openSparks.size;
+      const remBeacons = OPEN_BEACONS.length - game.openBeacons.size;
+      if (remBeacons === 0 && remSparks === 0) {
+        return 'All 4 Biome Beacons and 10 Sparks woven! Roam freely across the skies of Aeral.';
+      }
+      return `Free-roam N (Grove), E (Mill), W (Tower), S (Harbor) — ${remSparks} Sparks & ${remBeacons} Beacons left.`;
+    }
     if (ch === 6) {
       if (m === 'world_rewoven') {
         return 'A World Rewoven: golden threads flex like living branches while survivors reunite in Aeral.';
@@ -553,6 +633,14 @@ export function startRuntime(
       atArchiveSeal: game.atArchiveSeal,
       atOverloadClamp: game.atOverloadClamp,
       atFlexRelay: game.atFlexRelay,
+      atOpenBeacon: Boolean(game.atOpenBeacon),
+      atOpenLore: Boolean(game.atOpenLore),
+      openBeaconName: game.atOpenBeacon?.name ?? '',
+      openSparks: game.openSparks.size,
+      openBeacons: game.openBeacons.size,
+      openLore: game.openLore.size,
+      openSparksTotal: OPEN_SPARKS.length,
+      openBeaconsTotal: OPEN_BEACONS.length,
       memoryRead: game.chapter.memoryRead,
       muted: menderAudio.isMuted(),
       tension: Math.round(game.tension / 12.5),
@@ -610,11 +698,22 @@ export function startRuntime(
         if (game.chapter.milestone === 'door_opened' && campaign.unlockedChapter < 6) {
           campaign.unlockedChapter = 6;
         }
-      } else {
+      } else if (chId === 6) {
         campaign.ch6Checkpoint = game.checkpoint;
         campaign.ch6Milestone = game.chapter.milestone;
         campaign.ch6MemoryRead = game.chapter.memoryRead;
-        campaign.unlockedChapter = 6;
+        if (campaign.unlockedChapter < 6) campaign.unlockedChapter = 6;
+        if (game.chapter.milestone === 'world_rewoven' && campaign.unlockedChapter < 7) {
+          campaign.unlockedChapter = 7;
+        }
+      } else {
+        campaign.openCheckpoint = game.checkpoint;
+        campaign.openMilestone = game.chapter.milestone;
+        campaign.openSparks = [...game.openSparks];
+        campaign.openBeacons = [...game.openBeacons];
+        campaign.openLore = [...game.openLore];
+        campaign.openBridgeTied = game.chapter.openBridgeTied;
+        campaign.unlockedChapter = 7;
       }
       campaign.activeChapter = chId;
       localStorage.setItem(CAMPAIGN_KEY, encodeCampaign(campaign));
@@ -645,6 +744,30 @@ export function startRuntime(
         ? `${formatted} · checkpoint saved on this device.`
         : `${formatted} · checkpoint reached for this session.`;
       noticeUntil = time + 4.5;
+    } else if (e === 'spark_found') {
+      menderAudio.spark();
+      save();
+      notice = `${game.lastOpenSparkFound?.label ?? 'Golden Spark'} collected (${game.openSparks.size}/${OPEN_SPARKS.length})!`;
+      noticeUntil = time + 3.8;
+    } else if (e === 'beacon_lit') {
+      menderAudio.routed();
+      save();
+      notice = game.lastOpenBeaconLit?.message ?? 'Biome Beacon woven toward the Spire!';
+      noticeUntil = time + 5.5;
+    } else if (e === 'lore_read') {
+      menderAudio.memory();
+      save();
+      notice = game.lastOpenLoreRead?.quote ?? 'Story fragment discovered!';
+      noticeUntil = time + 7.5;
+    } else if (e === 'aeral_united') {
+      menderAudio.restored();
+      campaign.unlockedChapter = 7;
+      save();
+      incrementGamePlayCount('project-mender');
+      setGameBestScore('project-mender', 24);
+      notice = 'All 4 Biome Beacons woven! Skybeams unite the Aeral Archipelago!';
+      noticeUntil = time + 6;
+      setMode('complete');
     } else if (
       e === 'tied' ||
       e === 'bridged' ||
@@ -668,7 +791,9 @@ export function startRuntime(
           : e === 'rotated'
           ? 'Gear-bridge pawls locked! Cross the gears to Heart of the Mill.'
           : e === 'bridged'
-          ? 'Living Bough woven across the chasm! Cross to Hollow Heart.'
+          ? game.level.chapterId === 7
+            ? 'Living Vine Bridge woven! North Grove shortcut linked.'
+            : 'Living Bough woven across the chasm! Cross to Hollow Heart.'
           : 'Bridge knotted to the socket! Cross to Lantern House.';
       noticeUntil = time + 4.5;
     } else if (e === 'unloaded') {
@@ -742,8 +867,8 @@ export function startRuntime(
       e === 'world_rewoven'
     ) {
       menderAudio.restored();
-      if (e === 'world_rewoven') campaign.unlockedChapter = 6;
-      else if (e === 'door_opened') campaign.unlockedChapter = 6;
+      if (e === 'world_rewoven') campaign.unlockedChapter = 7;
+      else if (e === 'door_opened' && campaign.unlockedChapter < 6) campaign.unlockedChapter = 6;
       else if (e === 'calm_restored' && campaign.unlockedChapter < 5) campaign.unlockedChapter = 5;
       else if (e === 'water_restored' && campaign.unlockedChapter < 4) campaign.unlockedChapter = 4;
       else if (e === 'revived' && campaign.unlockedChapter < 3) campaign.unlockedChapter = 3;
@@ -834,14 +959,23 @@ export function startRuntime(
         campaign.ch5Checkpoint = 0;
         campaign.ch5Milestone = 'shrouded';
         campaign.ch5MemoryRead = false;
-      } else {
+      } else if (nextChapter === 6) {
         campaign.ch6Checkpoint = 0;
         campaign.ch6Milestone = 'overloaded';
         campaign.ch6MemoryRead = false;
+      } else {
+        campaign.openCheckpoint = 0;
+        campaign.openMilestone = 'exploring';
+        campaign.openSparks = [];
+        campaign.openBeacons = [];
+        campaign.openLore = [];
+        campaign.openBridgeTied = false;
       }
     }
     const cp =
-      nextChapter === 6
+      nextChapter === 7
+        ? campaign.openCheckpoint
+        : nextChapter === 6
         ? campaign.ch6Checkpoint
         : nextChapter === 5
         ? campaign.ch5Checkpoint
@@ -853,7 +987,9 @@ export function startRuntime(
         ? campaign.ch2Checkpoint
         : savedCh1.checkpoint;
     const ms =
-      nextChapter === 6
+      nextChapter === 7
+        ? campaign.openMilestone
+        : nextChapter === 6
         ? campaign.ch6Milestone
         : nextChapter === 5
         ? campaign.ch5Milestone
@@ -870,6 +1006,14 @@ export function startRuntime(
     if (nextChapter === 4) game.chapter.memoryRead = campaign.ch4MemoryRead;
     if (nextChapter === 5) game.chapter.memoryRead = campaign.ch5MemoryRead;
     if (nextChapter === 6) game.chapter.memoryRead = campaign.ch6MemoryRead;
+    if (nextChapter === 7) {
+      game.hydrateOpenWorld(
+        campaign.openSparks,
+        campaign.openBeacons,
+        campaign.openLore,
+        campaign.openBridgeTied,
+      );
+    }
     campaign.activeChapter = nextChapter;
     save();
     renderer.staticScene(scenery(game.level));
@@ -1029,9 +1173,16 @@ export function startRuntime(
         } else if (ch === 5) {
           game.chapter.milestone = 'shrouded';
           game.chapter.memoryRead = false;
-        } else {
+        } else if (ch === 6) {
           game.chapter.milestone = 'overloaded';
           game.chapter.memoryRead = false;
+        } else {
+          game.chapter.milestone = 'exploring';
+          game.openSparks.clear();
+          game.openBeacons.clear();
+          game.openLore.clear();
+          game.chapter.openBridgeTied = false;
+          game.chapter.reset();
         }
         save();
       }

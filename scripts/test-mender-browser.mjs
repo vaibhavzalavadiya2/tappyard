@@ -543,7 +543,7 @@ try {
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await evaluate('localStorage.removeItem("tappyard:mender:checkpoint:v1");localStorage.removeItem("tappyard:mender:campaign:v1");');
   await reload();
-  await until("document.querySelectorAll('.mdr-chapter-pill').length === 6");
+  await until("document.querySelectorAll('.mdr-chapter-pill').length === 7");
   await evaluate('window.freezeMender()');
   await click('.mdr-chapter-pill:nth-of-type(2)');
   await until('document.querySelector(\'main[data-mode="playing"][data-chapter="2"][data-milestone="dormant"]\')');
@@ -784,6 +784,47 @@ try {
   await frames(2);
   await until('document.querySelector(\'main[data-chapter="6"][data-milestone="rewoven_bridge"]\')');
   console.log('Chapter 6 (The Last Thread) Fractured Loom swing, Overload Clamp release & Flexible Loom Bridge passed.');
+
+  // Verify Open World Play (Aeral Archipelago) launch, Spark collection, HUD telemetry & North Glade swing
+  await click('.mdr-tool');
+  await until('document.querySelector(\'main[data-mode="paused"]\')');
+  await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Open World: Aeral")).click()');
+  await until('document.querySelector(\'main[data-mode="playing"][data-chapter="7"][data-milestone="exploring"]\')');
+  await until("document.querySelector('[data-testid=\"mdr-open-stats\"]')?.textContent.includes('Sparks 0/10')");
+  // Walk North to z ≈ -4.2, then East to collect Workshop Overlook Spark at [4.2, 0.65, -4.2] from spawn [0, 0, 3.2]
+  await key('KeyW', true);
+  await frames(82);
+  await key('KeyW', false);
+  await key('KeyD', true);
+  await frames(56);
+  await key('KeyD', false);
+  await until("document.querySelector('[data-testid=\"mdr-open-stats\"]')?.textContent.includes('Sparks 1/10')");
+  // Reset back cleanly to Hub & swing North onto Whispering Glade (checkpoint 1)
+  await click('.mdr-tool');
+  await until('document.querySelector(\'main[data-mode="paused"]\')');
+  await evaluate('[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Reset Open World")).click()');
+  await until('document.querySelector(\'main[data-mode="playing"][data-chapter="7"][data-checkpoint="0"]\')');
+  await key('KeyW', true);
+  await frames(88);
+  await key('Space', true);
+  await key('Space', false);
+  await frames(7);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(2);
+  await until("document.querySelector('.mdr-objective meter')");
+  await frames(38);
+  await key('KeyE', true);
+  await key('KeyE', false);
+  await frames(50);
+  await key('KeyW', false);
+  for (let i = 0; i < 40; i++) {
+    if (await evaluate("document.querySelector('main').dataset.checkpoint==='1'")) break;
+    await frames(2);
+  }
+  await until("document.querySelector('main').dataset.checkpoint==='1'");
+  await until("document.querySelector('.mdr-objective h2').textContent.includes('Whispering Glade')");
+  console.log('Open World Play (Aeral Archipelago) Spark collection, HUD telemetry & North Glade swing passed.');
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `
     const original=HTMLCanvasElement.prototype.getContext;

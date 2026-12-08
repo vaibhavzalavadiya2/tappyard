@@ -17,6 +17,14 @@ const { forgottenWorks, worksObjects } = require('../game/mender/works.ts');
 const { stormboundIsles, stormObjects, movingStormAnchor } = require('../game/mender/storm.ts');
 const { seaOfMemories, seaObjects } = require('../game/mender/sea.ts');
 const { lastThreadFinale, finaleObjects } = require('../game/mender/finale.ts');
+const {
+  aeralArchipelago,
+  OPEN_BEACONS,
+  OPEN_LORE_STONES,
+  OPEN_SPARKS,
+  openObjects,
+  movingOpenAnchor,
+} = require('../game/mender/openworld.ts');
 function run(g, n, controls = {}) {
   return Array.from({ length: n }, () => g.step({ ...neutral(), ...controls })).flat();
 }
@@ -721,4 +729,150 @@ console.log(
   assert.equal(g6.chapter.milestone, 'world_rewoven');
   assert.deepEqual(movingStormAnchor(finaleObjects.anchors[0], 0, 1.2, true), finaleObjects.anchors[0]);
   console.log("Chapter 6 (The Last Thread) moving Loom anchor, release overload clamp, Flexible Bridge, Keeper Heart, Flex Relay & A World Rewoven passed.");
+}
+
+// Chapter 7: Open World Play (Aeral Sky Archipelago — 360° swing, 11 islands, 10 Sparks, 4 Beacons, 4 Story Echoes, Sun Spire Peak & Save persistence)
+{
+  const g7 = new Playground(aeralArchipelago, 0, 'exploring');
+  assert.equal(g7.chapter.rescued, true);
+
+  // Verify 360-degree directional anchor targeting from Hub edge facing N, E, W, S
+  g7.p = [0, 0.55, -5.2];
+  g7.heading = 0; // North (-Z)
+  assert.deepEqual(g7.targetPoint, openObjects.anchors[0]);
+  g7.p = [5.2, 0.55, 0];
+  g7.heading = -Math.PI / 2; // East (+X)
+  assert.deepEqual(g7.targetPoint, openObjects.anchors[3]);
+  g7.p = [0, 0.55, 5.2];
+  g7.heading = Math.PI; // South (+Z)
+  assert.deepEqual(g7.targetPoint, openObjects.anchors[7]);
+
+  // 1) Collect Plaza Spark + Swing North from Hub -> Whispering Glade (checkpoint 1)
+  g7.p = [OPEN_SPARKS[0].pos[0] - 0.5, 0.55, OPEN_SPARKS[0].pos[2]];
+  assert.ok(run(g7, 1, { x: 1 }).includes('spark_found'));
+  assert.equal(g7.openSparks.has('spark-hub'), true);
+
+  g7.p = [0, 0.55, -2.5];
+  g7.v = [0, 0, 0];
+  g7.grounded = true;
+  let j = false,
+    h = false,
+    r = false;
+  for (let i = 0; i < 420 && g7.checkpoint < 1; i++) {
+    const jump = !j && g7.p[2] < -4.2;
+    const att = j && !h && g7.p[2] < -4.6 && g7.canAttach();
+    const rel = h && !r && g7.p[2] < -11.8;
+    g7.step({ ...neutral(), z: -1, jump, thread: att || rel });
+    j ||= jump;
+    h ||= att;
+    r ||= rel;
+  }
+  assert.equal(g7.checkpoint, 1, 'North swing from Plaza must land on Whispering Glade (checkpoint 1)');
+
+  // 2) Optional North Vine Bridge pull & tie shortcut -> walk to Seed Conservatory (checkpoint 3)
+  g7.p = [0, 0.55, -21.8];
+  g7.v = [0, 0, 0];
+  g7.grounded = true;
+  assert.equal(g7.targetKind, 'bridge');
+  assert.equal(g7.toggle(), 'attach');
+  run(g7, 230, { pull: true });
+  assert.equal(g7.chapter.bridge.seated, true);
+  assert.ok(run(g7, 1, { tie: true }).includes('bridged'));
+  assert.equal(g7.chapter.tied, true);
+
+  assert.ok(run(g7, 360, { z: -1 }).includes('checkpoint'));
+  assert.equal(g7.checkpoint, 3, 'Must walk across woven North Vine Bridge to Seed Conservatory');
+
+  // 3) Sideways East Swing (+X) from Plaza -> Mill Turbine Deck (checkpoint 4) -> NE Sun Spire Peak (checkpoint 10)
+  g7.p = [2.2, 0.55, 0];
+  g7.v = [0, 0, 0];
+  g7.grounded = true;
+  g7.checkpoint = 0;
+  let ej = false,
+    eh = false,
+    er = false;
+  for (let i = 0; i < 420 && g7.checkpoint !== 4; i++) {
+    const jump = !ej && g7.p[0] > 4.2;
+    const att = ej && !eh && g7.p[0] > 4.6 && g7.canAttach();
+    const rel = eh && !er && g7.p[0] > 11.8;
+    g7.step({ ...neutral(), x: 1, jump, thread: att || rel });
+    ej ||= jump;
+    eh ||= att;
+    er ||= rel;
+  }
+  assert.equal(g7.checkpoint, 4, 'Sideways East (+X) swing from Plaza must land on Turbine Deck (checkpoint 4)');
+
+  // Swing North from E1 up to elevated Sun Spire Peak (top Y = +1.2)
+  g7.p = [18.5, 0.55, -1.8];
+  g7.v = [0, 0, 0];
+  g7.grounded = true;
+  let pj = false,
+    ph = false,
+    pr = false;
+  for (let i = 0; i < 420 && g7.checkpoint !== 10; i++) {
+    const jump = !pj && g7.p[2] < -3.2;
+    const att = pj && !ph && g7.p[2] < -3.6 && g7.canAttach();
+    const rel = ph && !pr && g7.p[2] < -11.5;
+    g7.step({ ...neutral(), z: -1, jump, thread: att || rel });
+    pj ||= jump;
+    ph ||= att;
+    pr ||= rel;
+  }
+  assert.equal(g7.checkpoint, 10, 'Elevated Peak swing from E1 must land on Sun Spire Peak (checkpoint 10)');
+
+  // 4) Collect all remaining Sparks, read 4 Lore Echoes, light all 4 Biome Beacons -> aeral_united
+  for (const lore of OPEN_LORE_STONES) {
+    g7.p = [lore.pos[0], lore.pos[1] + 0.55, lore.pos[2]];
+    g7.v = [0, 0, 0];
+    g7.grounded = true;
+    assert.ok(run(g7, 1, { interact: true }).includes('lore_read'));
+  }
+  assert.equal(g7.openLore.size, 4);
+
+  for (let i = 0; i < OPEN_BEACONS.length; i++) {
+    const b = OPEN_BEACONS[i];
+    g7.p = [b.pos[0], b.pos[1] + 0.55, b.pos[2]];
+    g7.v = [0, 0, 0];
+    g7.grounded = true;
+    const sigs = run(g7, 1, { interact: true });
+    assert.ok(sigs.includes(i === 3 ? 'aeral_united' : 'beacon_lit'));
+  }
+  assert.equal(g7.openBeacons.size, 4);
+  assert.equal(g7.chapter.milestone, 'aeral_united');
+  assert.deepEqual(movingOpenAnchor(openObjects.anchors[5], 5, 1.2, true), openObjects.anchors[5]);
+
+  // 5) CampaignSave roundtrip persistence for Open World Play
+  const decodedOpen = decodeCampaign(
+    encodeCampaign({
+      version: 1,
+      activeChapter: 7,
+      unlockedChapter: 7,
+      ch2Checkpoint: 3,
+      ch2Milestone: 'revived',
+      ch2MemoryRead: true,
+      ch3Checkpoint: 3,
+      ch3Milestone: 'water_restored',
+      ch3MemoryRead: true,
+      ch4Checkpoint: 3,
+      ch4Milestone: 'calm_restored',
+      ch4MemoryRead: true,
+      ch5Checkpoint: 3,
+      ch5Milestone: 'door_opened',
+      ch5MemoryRead: true,
+      ch6Checkpoint: 3,
+      ch6Milestone: 'world_rewoven',
+      ch6MemoryRead: true,
+      openCheckpoint: 10,
+      openMilestone: 'aeral_united',
+      openSparks: OPEN_SPARKS.map((s) => s.id),
+      openBeacons: OPEN_BEACONS.map((b) => b.id),
+      openLore: OPEN_LORE_STONES.map((l) => l.id),
+      openBridgeTied: true,
+    }),
+  );
+  assert.equal(decodedOpen.activeChapter, 7);
+  assert.equal(decodedOpen.openCheckpoint, 10);
+  assert.equal(decodedOpen.openSparks.length, 10);
+  assert.equal(decodedOpen.openBeacons.length, 4);
+  console.log('Open World Play (Aeral Archipelago) 360° swing, 11 islands, 10 Sparks, 4 Beacons, 4 Story Echoes, Sun Spire Peak & save persistence passed.');
 }

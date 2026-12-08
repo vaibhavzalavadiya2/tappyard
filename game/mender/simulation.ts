@@ -1,5 +1,15 @@
 import { crossing, ruins, type Crossing, type Solid, type V3 } from './level';
 import { Chapter, type Milestone, type StoryEvent, type ToolTarget } from './chapter';
+import {
+  movingOpenAnchor,
+  OPEN_BEACONS,
+  OPEN_LORE_STONES,
+  OPEN_SPARKS,
+  openObjects,
+  type OpenBeaconSpec,
+  type OpenLoreSpec,
+  type OpenSparkSpec,
+} from './openworld';
 import { movingStormAnchor } from './storm';
 
 export const STEP = 1 / 120;
@@ -49,6 +59,12 @@ export class Playground {
   checkpoint: number;
   readonly chapter: Chapter;
   elapsed = 0;
+  openSparks = new Set<string>();
+  openBeacons = new Set<string>();
+  openLore = new Set<string>();
+  lastOpenSparkFound: OpenSparkSpec | null = null;
+  lastOpenBeaconLit: OpenBeaconSpec | null = null;
+  lastOpenLoreRead: OpenLoreSpec | null = null;
   private readonly repairedSolids: Solid[];
   private swingPoint: V3;
   private swingIndex = -1;
@@ -62,7 +78,9 @@ export class Playground {
     const chId = level.chapterId ?? 1;
     const initMilestone: Milestone =
       milestone ??
-      (chId === 6
+      (chId === 7
+        ? 'exploring'
+        : chId === 6
         ? 'overloaded'
         : chId === 5
         ? 'shrouded'
@@ -84,6 +102,16 @@ export class Playground {
     this.swingPoint = level.anchor;
     this.checkpoint = level.checkpoints[checkpoint] ? checkpoint : 0;
     this.respawn();
+  }
+  hydrateOpenWorld(sparks: string[], beacons: string[], lore: string[], bridgeTied: boolean) {
+    this.openSparks = new Set(sparks);
+    this.openBeacons = new Set(beacons);
+    this.openLore = new Set(lore);
+    this.chapter.openBridgeTied = bridgeTied;
+    if (this.level.chapterId === 7 && this.openBeacons.size >= OPEN_BEACONS.length) {
+      this.chapter.milestone = 'aeral_united';
+    }
+    this.chapter.reset(this.p);
   }
   respawn() {
     const feet = this.level.checkpoints[this.checkpoint].feet;
@@ -108,6 +136,7 @@ export class Playground {
   private canCrossFinalGap(): boolean {
     const chId = this.level.chapterId ?? 1;
     const m = this.chapter.milestone;
+    if (chId === 7) return true;
     if (chId === 6) return m === 'trial_aligned' || m === 'world_rewoven';
     if (chId === 5) return m === 'archive_unsealed' || m === 'door_opened';
     if (chId === 4) return m === 'travelers_freed' || m === 'calm_restored';
@@ -117,6 +146,18 @@ export class Playground {
   }
   get targetKind(): ToolTarget | 'swing' {
     if (this.chapter.tool) return this.chapter.tool;
+    if (this.level.chapterId === 7) {
+      if (
+        !this.rope &&
+        !this.chapter.tied &&
+        Math.abs(this.p[0]) < 2.1 &&
+        this.p[2] < -20.5 &&
+        this.p[2] > -24.5
+      ) {
+        return 'bridge';
+      }
+      return 'swing';
+    }
     if (this.level.chapterId === 6) {
       if (this.rope || this.p[2] > -7.2) return 'swing';
       if (this.chapter.unloaded && !this.chapter.tied && this.checkpoint >= 1 && this.p[2] > -24) {
@@ -157,6 +198,9 @@ export class Playground {
   }
   private anchorAt(index: number, base: V3): V3 {
     const chId = this.level.chapterId;
+    if (chId === 7) {
+      return movingOpenAnchor(base, index, this.elapsed, this.openBeacons.has('west'));
+    }
     if (chId === 4) {
       return movingStormAnchor(base, index, this.elapsed, this.chapter.milestone === 'calm_restored');
     }
@@ -170,6 +214,40 @@ export class Playground {
     const chId = this.level.chapterId ?? 1;
     if (chId < 2 || !anchors?.length) return null;
     const h = this.hand;
+    if (chId === 7) {
+      const fx = -Math.sin(this.heading),
+        fz = -Math.cos(this.heading);
+      let bestIdx = 0;
+      let bestPoint: V3 = this.anchorAt(0, anchors[0]);
+      let bestScore = Infinity;
+      let fallbackIdx = 0;
+      let fallbackPoint: V3 = bestPoint;
+      let fallbackDist = Infinity;
+      for (let idx = 0; idx < anchors.length; idx++) {
+        const pt: V3 = this.anchorAt(idx, anchors[idx]);
+        const dx = pt[0] - h[0],
+          dy = pt[1] - h[1],
+          dz = pt[2] - h[2];
+        const dist = Math.hypot(dx, dy, dz);
+        if (dist < fallbackDist) {
+          fallbackDist = dist;
+          fallbackIdx = idx;
+          fallbackPoint = pt;
+        }
+        const horiz = Math.max(0.01, Math.hypot(dx, dz));
+        const align = (dx / horiz) * fx + (dz / horiz) * fz;
+        if (align < -0.25 && dist > 3.2) continue;
+        const score = dist - align * 3.4;
+        if (score < bestScore) {
+          bestScore = score;
+          bestIdx = idx;
+          bestPoint = pt;
+        }
+      }
+      return bestScore < Infinity
+        ? { index: bestIdx, point: bestPoint }
+        : { index: fallbackIdx, point: fallbackPoint };
+    }
     const canFinal = this.canCrossFinalGap();
     const splitZ = chId >= 3 ? -30 : -28;
     let bestIdx = anchors.length - 1;
@@ -191,7 +269,9 @@ export class Playground {
   get targetPoint(): V3 {
     if (this.rope) {
       if (
-        (this.level.chapterId === 4 || (this.level.chapterId === 6 && this.swingIndex === 0)) &&
+        (this.level.chapterId === 4 ||
+          (this.level.chapterId === 6 && this.swingIndex === 0) ||
+          (this.level.chapterId === 7 && this.swingIndex === openObjects.movingAnchorIndex)) &&
         this.swingIndex >= 0 &&
         this.level.anchors?.[this.swingIndex]
       ) {
@@ -228,7 +308,13 @@ export class Playground {
     if (this.targetKind === 'latch' && this.checkpoint < 2) return false;
     const chId = this.level.chapterId ?? 1;
     const finalThreshold = chId === 2 ? -28 : -30;
-    if (chId >= 2 && this.targetKind === 'swing' && this.targetPoint[2] < finalThreshold && !this.canCrossFinalGap()) {
+    if (
+      chId >= 2 &&
+      chId < 7 &&
+      this.targetKind === 'swing' &&
+      this.targetPoint[2] < finalThreshold &&
+      !this.canCrossFinalGap()
+    ) {
       return false;
     }
     const range =
@@ -240,8 +326,36 @@ export class Playground {
         ? 10.5
         : this.targetKind === 'latch'
         ? 6
+        : chId === 7
+        ? 9.2
         : 8.5;
     return this.distance() <= range && this.clearLine();
+  }
+  get atOpenBeacon(): OpenBeaconSpec | null {
+    if (this.level.chapterId !== 7 || !this.grounded) return null;
+    for (const b of OPEN_BEACONS) {
+      if (
+        !this.openBeacons.has(b.id) &&
+        Math.hypot(this.p[0] - b.pos[0], this.p[2] - b.pos[2]) < 3.4 &&
+        Math.abs(this.p[1] - b.pos[1]) < 2.2
+      ) {
+        return b;
+      }
+    }
+    return null;
+  }
+  get atOpenLore(): OpenLoreSpec | null {
+    if (this.level.chapterId !== 7 || !this.grounded) return null;
+    for (const lore of OPEN_LORE_STONES) {
+      if (
+        !this.openLore.has(lore.id) &&
+        Math.hypot(this.p[0] - lore.pos[0], this.p[2] - lore.pos[2]) < 3.1 &&
+        Math.abs(this.p[1] - lore.pos[1]) < 2.2
+      ) {
+        return lore;
+      }
+    }
+    return null;
   }
   get atMemoryStone() {
     const ch = this.level.chapterId ?? 1;
@@ -339,6 +453,7 @@ export class Playground {
   }
   get atShrine() {
     const ch = this.level.chapterId ?? 1;
+    if (ch === 7) return false;
     const sh = ch === 1 ? ruins.shrine : this.level.shrine;
     const ready =
       ch === 6
@@ -472,13 +587,34 @@ export class Playground {
     const floor = this.moveAxis(1);
     this.grounded = falling && floor >= 0;
     if (this.grounded && !wasGrounded) events.push('land');
-    const next = this.level.checkpoints[this.checkpoint + 1];
-    const accessible =
-      this.checkpoint === 0 ||
-      (this.checkpoint === 1 ? this.chapter.tied : this.canCrossFinalGap());
-    if (this.grounded && next && accessible && next.platform === floor) {
-      this.checkpoint++;
-      events.push('checkpoint');
+    if (this.level.chapterId === 7) {
+      if (this.grounded && floor >= 0) {
+        const landedIdx = this.level.checkpoints.findIndex((cp) => cp.platform === floor);
+        if (landedIdx >= 0 && landedIdx !== this.checkpoint) {
+          this.checkpoint = landedIdx;
+          events.push('checkpoint');
+        }
+      }
+      for (const sp of OPEN_SPARKS) {
+        if (
+          !this.openSparks.has(sp.id) &&
+          Math.hypot(this.p[0] - sp.pos[0], this.p[2] - sp.pos[2]) < 1.35 &&
+          Math.abs(this.p[1] - sp.pos[1]) < 1.75
+        ) {
+          this.openSparks.add(sp.id);
+          this.lastOpenSparkFound = sp;
+          events.push('spark_found');
+        }
+      }
+    } else {
+      const next = this.level.checkpoints[this.checkpoint + 1];
+      const accessible =
+        this.checkpoint === 0 ||
+        (this.checkpoint === 1 ? this.chapter.tied : this.canCrossFinalGap());
+      if (this.grounded && next && accessible && next.platform === floor) {
+        this.checkpoint++;
+        events.push('checkpoint');
+      }
     }
     if (this.p[1] < -7) {
       this.respawn();
@@ -486,7 +622,22 @@ export class Playground {
     }
     this.chapter.follow(STEP, this.p, this.heading);
     if (input.interact) {
-      if (this.atOverloadClamp) {
+      const openBeacon = this.atOpenBeacon;
+      const openLore = this.atOpenLore;
+      if (openBeacon) {
+        this.openBeacons.add(openBeacon.id);
+        this.lastOpenBeaconLit = openBeacon;
+        if (this.openBeacons.size >= OPEN_BEACONS.length) {
+          this.chapter.milestone = 'aeral_united';
+          events.push('aeral_united');
+        } else {
+          events.push('beacon_lit');
+        }
+      } else if (openLore) {
+        this.openLore.add(openLore.id);
+        this.lastOpenLoreRead = openLore;
+        events.push('lore_read');
+      } else if (this.atOverloadClamp) {
         this.chapter.milestone = 'unloaded';
         events.push('unloaded');
       } else if (this.atFlexRelay) {

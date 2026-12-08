@@ -119,6 +119,11 @@ class MenderAudioEngine {
     this.playTone(440, 660, 0.2, 'sine', 0.06, 0.07);
   }
 
+  spark(): void {
+    this.playTone(783.99, 1046.5, 0.14, 'sine', 0.065);
+    this.playTone(1046.5, 1567.98, 0.18, 'triangle', 0.05, 0.05);
+  }
+
   restored(): void {
     [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
       this.playTone(f, f * 1.01, 0.36, 'triangle', 0.07, i * 0.09);

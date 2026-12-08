@@ -2,6 +2,13 @@ import { multiply, pose, type Matrix, type Mesh } from './geometry';
 import { finaleObjects } from './finale';
 import { groveObjects } from './grove';
 import { ruins, type V3, type Crossing } from './level';
+import {
+  movingOpenAnchor,
+  OPEN_BEACONS,
+  OPEN_LORE_STONES,
+  OPEN_SPARKS,
+  openObjects,
+} from './openworld';
 import type { Instance } from './renderer';
 import { seaObjects } from './sea';
 import type { Playground } from './simulation';
@@ -89,15 +96,26 @@ export function scenery(level: Crossing) {
       );
     }
   }
-  // Distant settlements are geometric silhouettes. Their size and haze establish scale.
-  for (const [x, y, z, s] of [
-    [-16, 1, -20, 1],
-    [17, 1, -27, 1.3],
-    [-7, 6, -43, 0.86],
-    [1, 5, -58, 1.65],
-    [30, 5, -55, 1],
-    [-30, 7, -56, 1.5],
-  ]) {
+  // Distant settlements are geometric silhouettes. Placed wide clear of all Open World islands.
+  const silhouetteCoords: [number, number, number, number][] =
+    level.chapterId === 7
+      ? [
+          [-56, 3, -42, 1.3],
+          [56, 3, -44, 1.45],
+          [-54, 5, 42, 1.2],
+          [54, 4, 44, 1.35],
+          [0, 6, -64, 1.6],
+          [0, 5, 62, 1.4],
+        ]
+      : [
+          [-16, 1, -20, 1],
+          [17, 1, -27, 1.3],
+          [-7, 6, -43, 0.86],
+          [1, 5, -58, 1.65],
+          [30, 5, -55, 1],
+          [-30, 7, -56, 1.5],
+        ];
+  for (const [x, y, z, s] of silhouetteCoords) {
     island(x, y, z, 11 * s, 8 * s, 9 * s);
     if (x === 17 || x === -7) mill(x, y, z, 1.12 * s);
     else if (x === 1) {
@@ -235,25 +253,27 @@ export function scenery(level: Crossing) {
           );
       }
     }
-    if (index === 1) {
+    if (index === 1 && level.chapterId !== 7) {
       island(-5.7, -0.6, -13, 5, 4, 5);
       tree(-5.8, -0.4, -13, 0.95, true);
     }
   });
-  // Checkpoint pads, swing anchors, bridge socket, and Chapter 1-6 landmarks.
+  // Checkpoint pads, swing anchors, bridge socket, and Chapter 1-7 landmarks.
   const isCh2 = level.chapterId === 2;
   const isCh3 = level.chapterId === 3;
   const isCh4 = level.chapterId === 4;
   const isCh5 = level.chapterId === 5;
   const isCh6 = level.chapterId === 6;
-  for (const idx of [1, 2, 3]) {
+  const isCh7 = level.chapterId === 7;
+  const cpIndices = isCh7 ? level.checkpoints.map((_, i) => i) : [1, 2, 3];
+  for (const idx of cpIndices) {
     const cp = level.checkpoints[idx]?.feet;
     if (cp)
       put(
         'ring',
         [cp[0], cp[1] + 0.025, cp[2]],
-        [1.7, 1.7, 0.18],
-        isCh6 ? 0xfde047 : isCh5 ? 0x60a5fa : isCh4 ? 0x7dd3fc : isCh3 ? 0x5be7ff : isCh2 ? 0x67e8b5 : gold,
+        [isCh7 ? 1.45 : 1.7, isCh7 ? 1.45 : 1.7, 0.18],
+        isCh7 ? 0xffe49c : isCh6 ? 0xfde047 : isCh5 ? 0x60a5fa : isCh4 ? 0x7dd3fc : isCh3 ? 0x5be7ff : isCh2 ? 0x67e8b5 : gold,
         Math.PI / 2,
         0,
         0,
@@ -264,11 +284,40 @@ export function scenery(level: Crossing) {
   if (!isCh4) {
     swingAnchors.forEach((a, idx) => {
       if (isCh6 && idx === 0) return; // Rendered dynamically on horizontal sliding Finale Loom rail
+      if (isCh7 && idx === openObjects.movingAnchorIndex) return; // Dynamic moving anchor on West gantry
       put('block', [a[0], a[1] + 0.42, a[2]], [0.13, 0.65, 0.13], 0xb18c4f);
       put('ring', a, [0.86, 0.86, 0.9], gold, 0, 0, 0, 0.85);
     });
   }
-  if (isCh6) {
+  if (isCh7) {
+    // Central Workshop Cottage roof, glowing window, floor compass inlay & SW sun spire
+    put('spire', [-4.1, 2.05, -4.1], [2.85, 1.5, 2.85], 0xa56d65);
+    put('block', [-4.1, 0.85, -3.02], [0.55, 0.52, 0.08], 0xffdf78, 0, 0, 0, 0.95);
+    put('ring', [0, 0.015, 0], [1.9, 1.9, 0.05], 0xb18c4f, Math.PI / 2, 0, 0, 0.4);
+    put('block', [-3.8, 1.15, 3.8], [0.52, 1.1, 0.52], 0xb18c4f);
+    // Campfire stones on SE corner of Plaza
+    put('round', [3.2, 0.16, 3.2], [0.9, 0.25, 0.9], basalt);
+    put('spire', [3.2, 0.48, 3.2], [0.46, 0.56, 0.46], 0xf97316, 0, 0, 0, 0.96);
+    // Vine bridge sockets on North Glade (N1 edge z = -23.0)
+    const hng = openObjects.hinge;
+    const sockZ = openObjects.socketZ;
+    for (const side of [-1, 1]) {
+      put('block', [side * 2.25, hng[1] + 0.12, hng[2]], [0.3, 0.48, 0.34], 0x5c4638);
+      put('block', [side * 1.9, -0.05, sockZ], [0.28, 0.52, 0.28], 0x5c4638);
+      put('ring', [side * 1.9, 0.24, sockZ], [0.38, 0.38, 0.24], 0x6ba368, 0, Math.PI / 2, 0, 0.65);
+    }
+    // North Grove lush living canopy trees + Harbor & Peak sanctuary arches
+    tree(-3.8, 0, -21.5, 0.95, false);
+    tree(-15.5, 0, -22.5, 1.0, true);
+    tree(4.1, 0.15, -34.0, 1.1, false);
+    tree(-4.1, 0.15, -40.5, 1.1, true);
+    arch(0, 0.15, 40.6, 1.1);
+    arch(18.5, 1.2, -20.8, 1.0);
+    // Open World Biome Beacons pedestals & Lore Obelisk stone carvings
+    for (const b of OPEN_BEACONS) {
+      put('block', [b.pos[0], b.pos[1] + 0.95, b.pos[2]], [0.46, 1.1, 0.46], 0xb18c4f);
+    }
+  } else if (isCh6) {
     // Finale Loom tie-socket posts at z = -16.1
     const hng = finaleObjects.hinge;
     const sockZ = finaleObjects.socketZ;
@@ -552,6 +601,94 @@ export function actors(g: Playground, time: number, intro = false): Instance[] {
   const isCh4 = g.level.chapterId === 4;
   const isCh5 = g.level.chapterId === 5;
   const isCh6 = g.level.chapterId === 6;
+  const isCh7 = g.level.chapterId === 7;
+  if (isCh7) {
+    // 1) Dynamic West Moving Sky-Gantry Anchor (#5) — calms once West Beacon lights
+    const westCalmed = g.openBeacons.has('west');
+    const a5 = movingOpenAnchor(
+      openObjects.anchors[openObjects.movingAnchorIndex],
+      openObjects.movingAnchorIndex,
+      g.elapsed,
+      westCalmed,
+    );
+    world.put('block', [a5[0], a5[1] + 0.54, a5[2]], [0.44, 0.46, 0.36], 0xb18c4f);
+    world.put('block', [a5[0], a5[1] + 0.32, a5[2]], [0.14, 0.45, 0.14], gold, 0, 0, 0, 0.8);
+    world.put('ring', a5, [0.88, 0.88, 0.9], westCalmed ? 0x93c5fd : gold, 0, 0, 0, 0.94);
+
+    // 2) Rotating East Cascade Waterwheel (accelerates when East Hydro Beacon is lit!)
+    const eastLit = g.openBeacons.has('east');
+    const ewRoot = pose([42.0, 0.55, 0], [1, 1, 1], time * (eastLit ? 1.7 : 0.25), 0, 0);
+    const ewArt = sceneBuilder(ewRoot);
+    ewArt.put('ring', [0, 0, 0], [3.6, 3.6, 0.44], eastLit ? 0x5be7ff : 0xb18c4f, 0, Math.PI / 2, 0, eastLit ? 0.88 : 0.25);
+    for (let s = 0; s < 4; s++) {
+      ewArt.put('block', [0, 0, 0], [0.22, 3.55, 0.22], 0x805c43, (s * Math.PI) / 4, 0, 0);
+    }
+    objects.push(...ewArt.objects);
+
+    // 3) Collectible Golden Loom Sparks (10 across the archipelago!)
+    for (let i = 0; i < OPEN_SPARKS.length; i++) {
+      const sp = OPEN_SPARKS[i];
+      if (g.openSparks.has(sp.id)) continue;
+      const bob = 0.12 * Math.sin(time * 3.6 + i * 0.9);
+      const pos: V3 = [sp.pos[0], sp.pos[1] + bob, sp.pos[2]];
+      world.put('block', pos, [0.34, 0.34, 0.34], 0xffdf78, Math.PI / 4, time * 2.2 + i, Math.PI / 4, 0.98);
+      world.put('ring', pos, [0.76, 0.76, 0.16], 0x5be7ff, Math.PI / 2, -time * 1.6, 0, 0.9);
+    }
+
+    // 4) 4 Open World Biome Beacons + Sky-Beam Filaments uniting with Central Spire
+    for (const b of OPEN_BEACONS) {
+      const lit = g.openBeacons.has(b.id);
+      const orbY = b.pos[1] + 1.85 + 0.08 * Math.sin(time * 3.1);
+      world.put('round', [b.pos[0], orbY, b.pos[2]], [0.54, 0.6, 0.54], lit ? b.color : 0x475569, 0, 0, 0, lit ? 0.98 : 0.3);
+      world.put('ring', [b.pos[0], orbY, b.pos[2]], [1.05, 1.05, 0.22], lit ? 0xffe8a1 : gold, Math.PI / 2, time * 1.4, 0, lit ? 0.92 : 0.45);
+      if (lit) {
+        const dx = 0 - b.pos[0],
+          dz = 0 - b.pos[2];
+        const len = Math.hypot(dx, dz);
+        world.put(
+          'round',
+          [b.pos[0] / 2, 3.85, b.pos[2] / 2],
+          [0.11, 0.11, len],
+          b.color,
+          0,
+          Math.atan2(dx, dz),
+          0,
+          0.92,
+        );
+      }
+    }
+
+    // 5) 4 Story Echo Lore Obelisk Crystals
+    for (let i = 0; i < OPEN_LORE_STONES.length; i++) {
+      const l = OPEN_LORE_STONES[i];
+      const read = g.openLore.has(l.id);
+      world.put(
+        'block',
+        [l.pos[0], l.pos[1] + 1.7 + 0.07 * Math.sin(time * 2.8 + i), l.pos[2]],
+        [0.42, 0.42, 0.42],
+        read ? 0x8be9c1 : 0xffe49c,
+        Math.PI / 4,
+        time * 1.1,
+        Math.PI / 4,
+        read ? 0.55 : 0.94,
+      );
+    }
+
+    // 6) Friendly Reunited Villager Spirits cheering in South Haven Courtyard
+    for (let t = 0; t < 3; t++) {
+      const ang = time * 0.75 + t * 2.1;
+      world.put(
+        'round',
+        [Math.cos(ang) * 2.2, 0.85 + 0.09 * Math.sin(time * 4 + t), 36.5 + Math.sin(ang) * 2.0],
+        [0.32, 0.38, 0.32],
+        0xffe49c,
+        0,
+        0,
+        0,
+        0.92,
+      );
+    }
+  }
   if (isCh6 && g.level.anchors?.[0]) {
     const worldRewoven = g.chapter.milestone === 'world_rewoven';
     const a0 = movingStormAnchor(g.level.anchors[0], 0, g.elapsed, worldRewoven);
@@ -863,8 +1000,8 @@ export function actors(g: Playground, time: number, intro = false): Instance[] {
         world.put('round', [0, 3.65, mz], [0.1, 0.1, len], 0xffe49c, 0, 0, 0, 0.94);
       }
     }
-  } else if (isCh3) {
-    // Chapter 3 uses Keeper Memory Stone & Shrine rendered below cleanly
+  } else if (isCh3 || isCh7) {
+    // Chapter 3 & Open World render their landmarks explicitly above
   } else if (!isCh2) {
     // Pip's cage latch gate & ring (Chapter 1 only)
     const lr = g.chapter.latchRing;

@@ -129,6 +129,25 @@
   color: #ffe4a4;
   border-color: #efbb66;
 }
+.mdr-open-pill {
+  border-color: #67e8b588;
+  color: #b7ffdf;
+}
+.mdr-open-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.42rem;
+}
+.mdr-open-stats span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #ffe4a4;
+  background: #142628cc;
+  border: 1px solid #efbb6655;
+  border-radius: 999px;
+  padding: 0.16rem 0.5rem;
+}
 .mdr-next-btn {
   display: inline-flex;
   align-items: center;

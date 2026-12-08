@@ -3,7 +3,7 @@ import { ruins, type V3 } from './level';
 import { seaObjects } from './sea';
 import { worksObjects } from './works';
 
-export type ChapterId = 1 | 2 | 3 | 4 | 5 | 6;
+export type ChapterId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export type Chapter1Milestone = 'broken' | 'tied' | 'rescued' | 'restored';
 export type Chapter2Milestone = 'dormant' | 'bridged' | 'carrying' | 'revived';
 export type Chapter3Milestone =
@@ -25,13 +25,15 @@ export type Chapter6Milestone =
   | 'rewoven_bridge'
   | 'trial_aligned'
   | 'world_rewoven';
+export type OpenWorldMilestone = 'exploring' | 'aeral_united';
 export type Milestone =
   | Chapter1Milestone
   | Chapter2Milestone
   | Chapter3Milestone
   | Chapter4Milestone
   | Chapter5Milestone
-  | Chapter6Milestone;
+  | Chapter6Milestone
+  | OpenWorldMilestone;
 export type ToolTarget =
   | 'bridge'
   | 'latch'
@@ -62,7 +64,11 @@ export type StoryEvent =
   | 'unloaded'
   | 'rewoven_bridge'
   | 'trial_aligned'
-  | 'world_rewoven';
+  | 'world_rewoven'
+  | 'spark_found'
+  | 'beacon_lit'
+  | 'lore_read'
+  | 'aeral_united';
 
 const raisedAngle = 0.97;
 
@@ -167,6 +173,7 @@ export class Chapter {
   pip: V3 = [...ruins.cage];
   seedPos: V3 = [...groveObjects.seedPedestal];
   memoryRead = false;
+  openBridgeTied = false;
 
   constructor(
     public milestone: Milestone = 'broken',
@@ -215,6 +222,9 @@ export class Chapter {
   }
 
   get tied() {
+    if (this.chapterId === 7) {
+      return this.openBridgeTied;
+    }
     if (this.chapterId === 6) {
       return (
         this.milestone === 'rewoven_bridge' ||
@@ -262,7 +272,8 @@ export class Chapter {
       this.milestone === 'water_restored' ||
       this.milestone === 'calm_restored' ||
       this.milestone === 'door_opened' ||
-      this.milestone === 'world_rewoven'
+      this.milestone === 'world_rewoven' ||
+      this.milestone === 'aeral_united'
     );
   }
 
@@ -334,6 +345,16 @@ export class Chapter {
   }
 
   step(dt: number, pull: boolean, tie: boolean): StoryEvent | undefined {
+    if (this.chapterId === 7) {
+      this.bridge.step(dt, this.tool === 'bridge', pull, this.openBridgeTied);
+      if (tie && this.tool === 'bridge') {
+        if (!this.bridge.seated) return 'misaligned';
+        this.openBridgeTied = true;
+        this.reset();
+        return 'bridged';
+      }
+      return undefined;
+    }
     if (this.chapterId === 6) {
       this.bridge.step(dt, this.tool === 'bridge', pull, this.tied);
       if (tie && this.tool === 'bridge') {
