@@ -126,8 +126,8 @@ export default function GamesLikeBlockBlastPage() {
               <span className="text-teal-300 font-medium">Games Like Block Blast</span>
             </nav>
 
-            {/* Page Header with Single H1 */}
-            <div className="flex flex-col gap-3 pb-6 border-b border-slate-800">
+            {/* Page Header with Single H1 + Immediate Play CTA */}
+            <div className="flex flex-col gap-3 pb-5 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="typo-label inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-teal-500/15 text-teal-300 border border-teal-500/30">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -137,35 +137,36 @@ export default function GamesLikeBlockBlastPage() {
               <h1 className="typo-h1 text-2xl sm:text-3xl lg:text-4xl text-white font-bold">
                 Games Like Block Blast: Free Block Puzzle in Your Browser
               </h1>
+
+              {/* Play Block Grid Zen CTA Card above intro text */}
+              <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-teal-950/60 via-slate-900 to-teal-950/40 border border-teal-500/30 p-3.5 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl my-1">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-white/15 shadow-lg">
+                    <GameThumbnail id="color-zen" title="Block Grid Zen" />
+                  </div>
+                  <div>
+                    <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
+                      Play Block Grid Zen: The Free Browser Alternative
+                    </h2>
+                    <p className="typo-body text-xs text-slate-300 mt-0.5">
+                      Instant 10x10 geometric polyomino puzzle with acoustic chimes, zero timers, and 5-gem shape rerolls.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/games/color-zen"
+                  className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-teal-950 bg-gradient-to-r from-teal-400 to-emerald-400 hover:from-teal-300 hover:to-emerald-300 shadow-md shadow-teal-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Play Block Grid Zen</span>
+                </Link>
+              </div>
+
               <p className="typo-body text-sm sm:text-base text-slate-300 leading-relaxed">
                 If you enjoy the satisfying spatial satisfaction of Block Blast and are searching for games like
                 Block Blast to play directly in your web browser with no app downloads or installs, discover
                 how 10x10 block puzzles work and why Block Grid Zen on TAPPYARD offers an ideal browser alternative.
               </p>
-            </div>
-
-            {/* Play Block Grid Zen CTA Card */}
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-teal-950/60 via-slate-900 to-teal-950/40 border border-teal-500/30 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center text-slate-950 font-bold text-lg shadow-lg shrink-0">
-                  10x10
-                </div>
-                <div>
-                  <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
-                    Play Block Grid Zen: The Free Browser Alternative
-                  </h2>
-                  <p className="typo-body text-xs text-slate-300 mt-0.5">
-                    Instant 10x10 geometric polyomino puzzle with acoustic chimes, zero timers, and 5-gem shape rerolls.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/games/color-zen"
-                className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-teal-950 bg-gradient-to-r from-teal-400 to-emerald-400 hover:from-teal-300 hover:to-emerald-300 shadow-md shadow-teal-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Play Block Grid Zen</span>
-              </Link>
             </div>
 
             {/* Section 1: Why People Love Block Blast */}

@@ -106,7 +106,7 @@ export default function ContentArticleShell({
               <span className={`${accentTextClass} font-medium`}>{breadcrumbCurrent}</span>
             </nav>
 
-            <div className="flex flex-col gap-3 pb-6 border-b border-slate-800">
+            <div className="flex flex-col gap-3 pb-5 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <span className={`typo-label inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-white/5 border ${accentBorderClass} ${accentTextClass}`}>
                   {badgeIcon}
@@ -116,40 +116,41 @@ export default function ContentArticleShell({
               <h1 className="typo-h1 text-2xl sm:text-3xl lg:text-4xl text-white font-bold">
                 {headline}
               </h1>
+
+              {/* Instant-Play CTA Cards right below H1 so search visitors stay above the fold */}
+              <div className={`grid grid-cols-1 ${recommendedGames.length > 1 ? 'md:grid-cols-2' : ''} gap-3.5 py-1`}>
+                {recommendedGames.map((game) => (
+                  <div
+                    key={game.id}
+                    className={`relative overflow-hidden rounded-xl bg-slate-900/80 border ${accentBorderClass} p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3.5 shadow-xl`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-white/15 shadow-lg">
+                        <GameThumbnail id={game.thumbnail} title={game.title} />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="typo-section-heading text-sm sm:text-base text-white font-semibold truncate">
+                          Play {game.title}
+                        </h2>
+                        <p className="typo-body text-xs text-slate-300 mt-0.5 line-clamp-2">
+                          {game.description}
+                        </p>
+                      </div>
+                    </div>
+                    <Link
+                      href={game.route}
+                      className="typo-button inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 shadow-md active:scale-95 transition-all shrink-0 w-full sm:w-auto"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-white" />
+                      <span>Play Free</span>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+
               <p className="typo-body text-sm sm:text-base text-slate-300 leading-relaxed">
                 {introText}
               </p>
-            </div>
-
-            {/* Recommended Play CTA Cards */}
-            <div className={`grid grid-cols-1 ${recommendedGames.length > 1 ? 'md:grid-cols-2' : ''} gap-4`}>
-              {recommendedGames.map((game) => (
-                <div
-                  key={game.id}
-                  className={`relative overflow-hidden rounded-xl bg-slate-900/75 border ${accentBorderClass} p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl`}
-                >
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/15 shadow-lg">
-                      <GameThumbnail id={game.thumbnail} title={game.title} />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="typo-section-heading text-base text-white font-semibold truncate">
-                        Play {game.title}
-                      </h2>
-                      <p className="typo-body text-xs text-slate-300 mt-0.5 line-clamp-2">
-                        {game.description}
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href={game.route}
-                    className="typo-button inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 shadow-md active:scale-95 transition-all shrink-0 w-full sm:w-auto"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-white" />
-                    <span>Play Free</span>
-                  </Link>
-                </div>
-              ))}
             </div>
 
             {children}

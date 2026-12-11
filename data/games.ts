@@ -120,7 +120,7 @@ export const GAMES_CATALOGUE: GameItem[] = [
     featured: true,
     tags: ['Cupcake 2048', '2048 Cupcakes', 'Puzzle', 'Merge Game'],
     accentColor: '#ec4899',
-    updatedAt: '2026-11-24T22:05:16+05:30',
+    updatedAt: '2026-12-11T18:55:00+05:30',
     guidesHref: '/guides/cupcake-2048-strategy',
     gamesLikeHref: '/games-like/2048',
   },

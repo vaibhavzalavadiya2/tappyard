@@ -122,7 +122,7 @@ export default function GamesLikeConveyorSortPage() {
               <span className="text-sky-300 font-medium">Games Like Conveyor Sort</span>
             </nav>
 
-            <div className="flex flex-col gap-3 pb-6 border-b border-slate-800">
+            <div className="flex flex-col gap-3 pb-5 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="typo-label inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30">
                   <Zap className="w-3.5 h-3.5" />
@@ -132,33 +132,34 @@ export default function GamesLikeConveyorSortPage() {
               <h1 className="typo-h1 text-2xl sm:text-3xl lg:text-4xl text-white font-bold">
                 Games Like Conveyor Sort: Free Shape Sorting Games in Your Browser
               </h1>
+
+              {/* Play CTA Card above intro text */}
+              <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-sky-950/70 via-slate-900 to-indigo-950/60 border border-sky-400/35 p-3.5 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl my-1">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-white/20 shadow-lg">
+                    <GameThumbnail id="belt-sort" title="Conveyor Sort Rush" />
+                  </div>
+                  <div>
+                    <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
+                      Play Conveyor Sort Rush: Instant Shape Sorting Arcade
+                    </h2>
+                    <p className="typo-body text-xs text-slate-300 mt-0.5">
+                      Route Circle, Square, Triangle, and Diamond pieces into bins, charge Slow-Mo &amp; Freeze, and beat today&apos;s Daily Run!
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/games/belt-sort"
+                  className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-yellow-400 shadow-md shadow-amber-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-slate-950" />
+                  <span>Play Conveyor Sort Rush Free</span>
+                </Link>
+              </div>
+
               <p className="typo-body text-sm sm:text-base text-slate-300 leading-relaxed">
                 If you love fast-paced sorting arcade games, factory conveyor belt challenges, and color-shape reflex tests, Conveyor Sort Rush on TAPPYARD delivers an instant 60fps browser experience with zero downloads, tactile bins, Perfect Zone multipliers, and seeded Daily Runs.
               </p>
-            </div>
-
-            {/* Play CTA Card */}
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-sky-950/70 via-slate-900 to-indigo-950/60 border border-sky-400/35 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-white/20 shadow-lg">
-                  <GameThumbnail id="belt-sort" title="Conveyor Sort Rush" />
-                </div>
-                <div>
-                  <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
-                    Play Conveyor Sort Rush: Instant Shape Sorting Arcade
-                  </h2>
-                  <p className="typo-body text-xs text-slate-300 mt-0.5">
-                    Route Circle, Square, Triangle, and Diamond pieces into bins, charge Slow-Mo &amp; Freeze, and beat today&apos;s Daily Run!
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/games/belt-sort"
-                className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 hover:from-amber-200 hover:to-yellow-400 shadow-md shadow-amber-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-slate-950" />
-                <span>Play Conveyor Sort Rush Free</span>
-              </Link>
             </div>
 
             <section className="flex flex-col gap-3">

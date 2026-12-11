@@ -118,6 +118,58 @@
 
 ---
 
+### Game 6: Cupcake 2048 (Bakery Merge Puzzle)
+- **URL**: https://tappyard.com/games/cupcake-2048
+- **Category**: Puzzle / Merge Game
+- **Gameplay Overview**: Merge matching pastry tiles (Vanilla Birthday through Red Velvet to the 2048 Diamond Crown Cupcake and 4096 Cosmic Galaxy Cupcake) with cookbook reference and shared Diamond undo support.
+
+### Game 7: Neon Ricochet (Brick Breaker & Ballz Arcade)
+- **URL**: https://tappyard.com/games/neon-ricochet
+- **Category**: Arcade / Brick Breaker / Physics Shooter
+- **Gameplay Overview**: Aim orb streams against walls, 45-degree triangles, bombs, and row/column lasers in Endless mode or a seeded 20-wave Daily Challenge with Laser Sight and Purge Row diamond tools.
+
+### Game 8: Void Feast (Black Hole City Eater)
+- **URL**: https://tappyard.com/games/void-feast
+- **Category**: Arcade / Hole.io City Eater
+- **Gameplay Overview**: Grow your neon sinkhole across city blocks, chain 4-color swallows up to x5 multipliers, dodge spiked bombs with near-miss bonuses, and compete in Daily City seeds.
+
+### Game 9: BENDROOM (Elastic Wall Physics Puzzle)
+- **URL**: https://tappyard.com/games/bendroom
+- **Category**: Puzzle / Physics Arcade
+- **Gameplay Overview**: Pull elastic chamber walls outward and release to launch marble waves across 50 handcrafted rooms plus daily puzzle seeds, collecting 3 crystals under Par.
+
+### Game 10: Jam Out (Sliding Arrow Block Puzzle)
+- **URL**: https://tappyard.com/games/jam-out
+- **Category**: Puzzle / Arcade
+- **Gameplay Overview**: Clear unobstructed sticker arrow pieces from solvable-by-construction boards within 1.3s to stack x5 combo multipliers in Quick Play or beat the zero-bump 9x12 Daily Challenge.
+
+### Game 11: TENSION (Slingshot Ribbon Arcade)
+- **URL**: https://tappyard.com/games/tension
+- **Category**: Arcade / Physics Precision
+- **Gameplay Overview**: Catch falling balls on an elastic ribbon, stretch downward to aim ricochet arcs into moving target rings, and recover missed drops during intense 60-second rounds.
+
+### Game 12: Patang (Indian Kite Fighting Game)
+- **URL**: https://tappyard.com/games/patang
+- **Category**: Arcade / Kite Duel
+- **Gameplay Overview**: Steer traditional fighter kites over vibrant Gujarat rooftops during Uttarayan, cross manja strings, and trigger green-zone KHEENCH pulls to cut rival kites and shout Kai Po Che!
+
+### Game 13: GYROGLIDE (Reaction-Wheel Space Arcade)
+- **URL**: https://tappyard.com/games/gyroglide
+- **Category**: Arcade / Skill Survival
+- **Gameplay Overview**: Spin an internal spacecraft reaction rotor to rotate via opposite torque, threading narrow cyan space tunnel gates across 50 levels, Daily Challenges, and Endless corridors.
+
+### Game 14: Project Mender (3D Golden-Thread Adventure)
+- **URL**: https://tappyard.com/games/project-mender
+- **Category**: Arcade / 3D Rope-Swing Platformer
+- **Gameplay Overview**: Explore floating 3D islands with an elastic golden thread to swing over chasms, pull bridges, tie anchors, and restore ancient lanterns and grove shrines across story chapters.
+
+### Game 15: Slip Shatter (3D Precision Chain-Reaction Arcade)
+- **URL**: https://tappyard.com/games/slip-shatter
+- **Category**: Arcade / Precision Survival
+- **Gameplay Overview**: Built with a custom instanced WebGL2 renderer (plus automatic 2.5D Canvas fallback), Slip Shatter challenges players to thread tight cyan seams between moving red-orange fissure spheres without touching either shell—shattering both hazards into deterministic crystal shards that trigger cascading chain reactions.
+
+---
+
 ## 3. Unified Player Economy (TapYard Diamonds)
 All games share a unified currency system powered by `lib/wallet.ts`:
 - **Currency Name**: TapYard Diamonds (💎)

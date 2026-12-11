@@ -46,17 +46,7 @@ import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import ChallengerBanner from '@/components/tappyard/ChallengerBanner';
 import { GAMES_CATALOGUE } from '@/data/games';
 
-function trackGameEvent(eventName: 'run_start' | 'run_end', params: Record<string, string | number>) {
-  if (typeof window === 'undefined') return;
-  const g = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof g === 'function') {
-    try {
-      g('event', eventName, params);
-    } catch {
-      // ignore analytics block
-    }
-  }
-}
+import { trackGameEvent } from '@/lib/analytics';
 import { createSpriteCache, type SpriteCache } from '@/game/beltsort/sprites';
 import {
   itemScaleAt,

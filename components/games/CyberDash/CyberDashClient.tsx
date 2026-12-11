@@ -24,6 +24,7 @@ import {
 } from '@/game/cyberdash/engine';
 import { cyberDashAudio } from '@/game/cyberdash/audio';
 import { triggerHaptic } from '@/lib/haptics';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import {
   addWalletDiamonds,
   spendWalletDiamonds,
@@ -55,8 +56,18 @@ export default function CyberDashClient() {
   const [floatingNotice, setFloatingNotice] = useState<string | null>(null);
 
   const setPhase = useCallback((next: 'idle' | 'playing' | 'gameover') => {
+    const prev = gameStateRef.current;
+    if (prev === next) return;
     gameStateRef.current = next;
     setGameState(next);
+    if (prev === 'idle' && next === 'playing') {
+      trackGameRunStart('quick-tap');
+    } else if (prev === 'playing' && next === 'gameover') {
+      trackGameRunEnd('quick-tap', {
+        score: engineRef.current.score,
+        streak: engineRef.current.streak,
+      });
+    }
   }, []);
 
   // Engine Refs (runs independently of React renders for 60fps buttery smoothness)

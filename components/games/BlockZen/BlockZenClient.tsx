@@ -34,6 +34,7 @@ import {
   incrementGamePlayCount,
 } from '@/lib/highScores';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 
 const REROLL_COST = 5;
 
@@ -62,6 +63,7 @@ export default function BlockZenClient() {
   const [hoverCoord, setHoverCoord] = useState<{ row: number; col: number; valid: boolean } | null>(null);
 
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const runStartedRef = useRef(false);
 
   // Initialize
   useEffect(() => {
@@ -101,6 +103,7 @@ export default function BlockZenClient() {
 
   // Reset / Restart
   const handleRestart = useCallback(() => {
+    runStartedRef.current = false;
     setGrid(Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null)));
     setAvailableShapes(dealThreeShapes());
     setScore(0);
@@ -192,6 +195,11 @@ export default function BlockZenClient() {
         return;
       }
 
+      if (!runStartedRef.current) {
+        runStartedRef.current = true;
+        trackGameRunStart('color-zen');
+      }
+
       // 1. Copy grid and place solid blocks
       const newGrid = grid.map((r) => [...r]);
       let blockCount = 0;
@@ -264,12 +272,16 @@ export default function BlockZenClient() {
 
       // 4. Verify if any moves remain
       if (!canAnyShapeFit(newGrid, finalShapes)) {
+        const lineBonus =
+          totalLines > 0 ? totalLines * 120 + (totalLines > 1 ? totalLines * 80 : 0) : 0;
+        runStartedRef.current = false;
+        trackGameRunEnd('color-zen', { score: score + blockCount * 10 + lineBonus });
         setIsGameOver(true);
         incrementGamePlayCount('color-zen');
         blockZenAudio.gameOver();
       }
     },
-    [availableShapes, grid, addScore, showNotification]
+    [availableShapes, grid, score, addScore, showNotification]
   );
 
   // Drag & Drop Pointer Events

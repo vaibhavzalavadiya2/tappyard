@@ -20,6 +20,7 @@ import {
   incrementGamePlayCount,
   setGameBestScore,
 } from '@/lib/highScores';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import './SlipShatter.css';
 
 const INITIAL_HUD: HudSnapshot = {
@@ -49,6 +50,7 @@ export default function SlipShatterClient() {
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
+  const prevHudModeRef = useRef<HudSnapshot['mode']>('start');
 
   const handleBestSynced = useCallback((best: number) => {
     setGameBestScore('slip-shatter', best);
@@ -57,6 +59,18 @@ export default function SlipShatterClient() {
   const handleRunFinished = useCallback(() => {
     incrementGamePlayCount('slip-shatter');
   }, []);
+
+  useEffect(() => {
+    const prev = prevHudModeRef.current;
+    prevHudModeRef.current = hud.mode;
+    if (prev !== 'gameover' && hud.mode === 'gameover') {
+      trackGameRunEnd('slip-shatter', {
+        score: hud.score,
+        best_combo: hud.peakCombo,
+        snaps: hud.totalSnaps,
+      });
+    }
+  }, [hud.mode, hud.score, hud.peakCombo, hud.totalSnaps]);
 
   useEffect(() => {
     addRecentGameId('slip-shatter');
@@ -97,6 +111,7 @@ export default function SlipShatterClient() {
 
   const handlePlay = () => {
     setShowSettings(false);
+    trackGameRunStart('slip-shatter', { snaps_lifetime: hud.lifetimeSnaps });
     runtimeRef.current?.startNewRun();
   };
 

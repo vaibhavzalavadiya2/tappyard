@@ -16,6 +16,7 @@ import PauseOverlay from './PauseOverlay';
 import GameOverOverlay from './GameOverOverlay';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { addRecentGameId } from '@/lib/highScores';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'gameOver';
 
@@ -100,6 +101,7 @@ export default function GameContainer({ onGameStateChange }: GameContainerProps)
           break;
         case 'gameStart':
           addRecentGameId('jelly-bounce');
+          trackGameRunStart('jelly-bounce');
           updateGameState('playing');
           setDistance(0);
           setDiamonds(0);
@@ -132,6 +134,10 @@ export default function GameContainer({ onGameStateChange }: GameContainerProps)
           break;
         case 'gameOver':
           updateGameState('gameOver');
+          trackGameRunEnd('jelly-bounce', {
+            score: event.distance,
+            reason: event.deathReason,
+          });
           setDistance(event.distance);
           setBestDistance(event.bestDistance);
           setTotalDiamonds(event.totalDiamonds);

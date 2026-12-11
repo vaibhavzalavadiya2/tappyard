@@ -126,8 +126,8 @@ export default function GamesLike3DRunnersPage() {
               <span className="text-cyan-300 font-medium">3D Runner Games</span>
             </nav>
 
-            {/* Page Header with Single H1 */}
-            <div className="flex flex-col gap-3 pb-6 border-b border-slate-800">
+            {/* Page Header with Single H1 + Immediate Play CTA */}
+            <div className="flex flex-col gap-3 pb-5 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="typo-label inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                   <Zap className="w-3.5 h-3.5" />
@@ -137,35 +137,36 @@ export default function GamesLike3DRunnersPage() {
               <h1 className="typo-h1 text-2xl sm:text-3xl lg:text-4xl text-white font-bold">
                 Games Like Run 3, Slope and Subway Surfers: Free 3D Runners
               </h1>
+
+              {/* Play Jump Jelly Jump CTA Card above intro text */}
+              <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-cyan-950/60 via-slate-900 to-cyan-950/40 border border-cyan-500/30 p-3.5 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl my-1">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-white/15 shadow-lg">
+                    <GameThumbnail id="jelly-bounce" title="Jump Jelly Jump!" />
+                  </div>
+                  <div>
+                    <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
+                      Play Jump Jelly Jump! — Free 3D Speed Runner
+                    </h2>
+                    <p className="typo-body text-xs text-slate-300 mt-0.5">
+                      Steer your jelly cube over neon runways, hit booster pads across chasms, and collect diamonds.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/games/jelly-bounce"
+                  className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 shadow-md shadow-cyan-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  <span>Play Jump Jelly Jump!</span>
+                </Link>
+              </div>
+
               <p className="typo-body text-sm sm:text-base text-slate-300 leading-relaxed">
                 If you love 3D runner games like Run 3, the adrenaline rush of Slope, and the endless track navigation
                 of Subway Surfers, you understand the thrill of testing your steering reflexes across suspended runways.
                 Discover what defines the 3D endless runner genre and how Jump Jelly Jump! delivers high-speed browser action with zero installs.
               </p>
-            </div>
-
-            {/* Play Jump Jelly Jump CTA Card */}
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-cyan-950/60 via-slate-900 to-cyan-950/40 border border-cyan-500/30 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shrink-0">
-                  3D
-                </div>
-                <div>
-                  <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
-                    Play Jump Jelly Jump! — Free 3D Speed Runner
-                  </h2>
-                  <p className="typo-body text-xs text-slate-300 mt-0.5">
-                    Steer your jelly cube over neon runways, hit booster pads across chasms, and collect diamonds.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/games/jelly-bounce"
-                className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 hover:from-cyan-300 hover:to-indigo-500 shadow-md shadow-cyan-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                <span>Play Jump Jelly Jump!</span>
-              </Link>
             </div>
 
             {/* Section 1: The Evolution of 3D Running Games */}

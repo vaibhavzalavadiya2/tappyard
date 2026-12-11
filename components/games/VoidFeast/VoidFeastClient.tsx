@@ -83,22 +83,9 @@ interface VoidFeastClientProps {
   fontClassName?: string;
 }
 
-type PlayPhase = 'start' | 'playing' | 'paused' | 'gameover';
+import { trackGameEvent } from '@/lib/analytics';
 
-function trackGameEvent(
-  eventName: 'run_start' | 'run_end',
-  params: Record<string, string | number>
-) {
-  if (typeof window === 'undefined') return;
-  const g = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof g === 'function') {
-    try {
-      g('event', eventName, params);
-    } catch {
-      // ignore analytics error
-    }
-  }
-}
+type PlayPhase = 'start' | 'playing' | 'paused' | 'gameover';
 
 interface VoidFeastEngineState {
   phase: PlayPhase;

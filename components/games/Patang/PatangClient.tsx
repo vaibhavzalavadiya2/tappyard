@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { addRecentGameId, setGameBestScore } from '@/lib/highScores';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { patangAssets } from '@/lib/games/patang/assets';
 import { patangAudio } from '@/lib/games/patang/audio';
@@ -232,6 +233,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     setResultInfo(null);
     setCopiedShare(false);
     addRecentGameId('patang');
+    trackGameRunStart('patang', { level: lvl.id });
     patangAudio.startWindLoop();
     syncHudFromSim(simRef.current);
     setScreenSync('playing');
@@ -258,6 +260,12 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
       }
 
       setResultInfo({ outcome, stars, stringLeft: leftPct });
+      trackGameRunEnd('patang', {
+        level: sim.level.id,
+        outcome,
+        stars,
+        string_left: leftPct,
+      });
       setScreenSync('result');
     },
     [setScreenSync],

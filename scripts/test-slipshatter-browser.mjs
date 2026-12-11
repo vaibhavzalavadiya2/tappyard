@@ -173,6 +173,7 @@ try {
   await send('Page.navigate', { url: origin.origin });
   await until("document.readyState === 'complete'");
   await until("document.body.innerText.includes('Slip Shatter')");
+  await saveCapture('live-hero-home.png');
   await evaluate(`document.querySelector('a[href="/games/slip-shatter"]').click()`);
   await until("location.pathname === '/games/slip-shatter' && document.readyState === 'complete'");
   await until("document.querySelector('#game-stage[data-mode=\"start\"]')");

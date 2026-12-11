@@ -126,8 +126,8 @@ export default function GamesLikeFlappyBirdPage() {
               <span className="text-purple-300 font-medium">Games Like Flappy Bird</span>
             </nav>
 
-            {/* Page Header with Single H1 */}
-            <div className="flex flex-col gap-3 pb-6 border-b border-slate-800">
+            {/* Page Header with Single H1 + Immediate Play CTA */}
+            <div className="flex flex-col gap-3 pb-5 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="typo-label inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/30">
                   <Zap className="w-3.5 h-3.5" />
@@ -137,35 +137,36 @@ export default function GamesLikeFlappyBirdPage() {
               <h1 className="typo-h1 text-2xl sm:text-3xl lg:text-4xl text-white font-bold">
                 Games Like Flappy Bird: Free 1-Tap Games in Your Browser
               </h1>
+
+              {/* Play Cyber Dash CTA Card above intro text */}
+              <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-purple-950/60 via-slate-900 to-purple-950/40 border border-purple-500/30 p-3.5 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl my-1">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-white/15 shadow-lg">
+                    <GameThumbnail id="quick-tap" title="Cyber Dash" />
+                  </div>
+                  <div>
+                    <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
+                      Play Cyber Dash: Free 1-Tap Reflex Flight
+                    </h2>
+                    <p className="typo-body text-xs text-slate-300 mt-0.5">
+                      Tap anywhere to flutter, dodge pulsing laser gates, graze edges for bonus diamonds, and trigger shields.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/games/quick-tap"
+                  className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 shadow-md shadow-purple-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-white" />
+                  <span>Play Cyber Dash Free</span>
+                </Link>
+              </div>
+
               <p className="typo-body text-sm sm:text-base text-slate-300 leading-relaxed">
                 Few video games have achieved the worldwide cultural phenomenon of Flappy Bird. If you are searching for
                 games like Flappy Bird to test your reflex rhythm in your web browser with no downloads, explore how
                 Cyber Dash on TAPPYARD evolves the one tap flight formula into a neon cyber runner with close-graze diamond bonuses and revival shields.
               </p>
-            </div>
-
-            {/* Play Cyber Dash CTA Card */}
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-purple-950/60 via-slate-900 to-purple-950/40 border border-purple-500/30 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold text-lg shadow-lg shrink-0">
-                  ⚡
-                </div>
-                <div>
-                  <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
-                    Play Cyber Dash: Free 1-Tap Reflex Flight
-                  </h2>
-                  <p className="typo-body text-xs text-slate-300 mt-0.5">
-                    Tap anywhere to flutter, dodge pulsing laser gates, graze edges for bonus diamonds, and trigger shields.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/games/quick-tap"
-                className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 shadow-md shadow-purple-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                <span>Play Cyber Dash Free</span>
-              </Link>
             </div>
 
             {/* Section 1: The Magic of One-Tap Flight Games */}

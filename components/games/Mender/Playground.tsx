@@ -25,6 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { Hud, startRuntime } from '@/game/mender/runtime';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import './mender.css';
 
 const initial: Hud = {
@@ -91,6 +92,7 @@ export default function Playground() {
     [ready, setReady] = useState(false),
     [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const prevHudModeRef = useRef<Hud['mode']>('intro');
 
   useEffect(() => {
     const el = canvas.current!,
@@ -132,8 +134,15 @@ export default function Playground() {
     if (runtime.current) runtime.current.controls.stick = { x: 0, y: 0 };
   }
   useEffect(() => {
+    const prev = prevHudModeRef.current;
+    prevHudModeRef.current = hud.mode;
+    if (prev !== 'playing' && prev !== 'paused' && hud.mode === 'playing') {
+      trackGameRunStart('project-mender', { chapter: hud.chapterId });
+    } else if (prev !== 'complete' && hud.mode === 'complete') {
+      trackGameRunEnd('project-mender', { chapter: hud.chapterId });
+    }
     if (hud.mode !== 'playing') resetStick();
-  }, [hud.mode]);
+  }, [hud.mode, hud.chapterId]);
 
   function steer(e: PointerEvent<HTMLDivElement>) {
     if (stickId.current !== e.pointerId || !runtime.current) return;

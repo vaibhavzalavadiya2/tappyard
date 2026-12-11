@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { getLocalDateString } from '@/game/beltsort/rng';
 import { addRecentGameId, incrementGamePlayCount, setGameBestScore } from '@/lib/highScores';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { triggerHaptic } from '@/lib/haptics';
 import { notifyLocalDataChanged, PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { addWalletDiamonds } from '@/lib/wallet';
@@ -365,6 +366,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
     screenRef.current = 'playing';
     addRecentGameId(JAM_OUT_CONFIG.SLUG);
     incrementGamePlayCount(JAM_OUT_CONFIG.SLUG);
+    trackGameRunStart('jam-out', { mode: 'daily' });
   }, [loadBoard]);
 
   const startQuickPlay = useCallback(() => {
@@ -379,6 +381,7 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
     screenRef.current = 'playing';
     addRecentGameId(JAM_OUT_CONFIG.SLUG);
     incrementGamePlayCount(JAM_OUT_CONFIG.SLUG);
+    trackGameRunStart('jam-out', { mode: 'quick' });
   }, [loadBoard]);
 
   const finalizeRunOutcome = useCallback(
@@ -499,6 +502,12 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
         });
         setScreen('result');
         screenRef.current = 'result';
+        trackGameRunEnd('jam-out', {
+          mode: 'daily',
+          score: e.score,
+          stars,
+          seconds: totalSec,
+        });
         return;
       }
 
@@ -521,6 +530,12 @@ export default function JamOutClient({ fontClassName = '' }: JamOutClientProps) 
       notifyLocalDataChanged('score');
 
       setDisplayQuickCount(reducedMotionRef.current ? e.score : 0);
+      trackGameRunEnd('jam-out', {
+        mode: 'quick',
+        score: e.score,
+        level: e.level,
+        stars,
+      });
       setResult({
         mode: 'quick',
         levelReached: e.level,

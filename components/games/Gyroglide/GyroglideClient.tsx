@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { triggerHaptic } from '@/lib/haptics';
 import { addRecentGameId, incrementGamePlayCount, setGameBestScore } from '@/lib/highScores';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { PROFILE_SYNCED_EVENT, notifyLocalDataChanged } from '@/lib/syncEvents';
 import { addWalletDiamonds } from '@/lib/wallet';
 import { gyroAudio } from '@/lib/games/gyroglide/audio';
@@ -414,6 +415,13 @@ export default function GyroglideClient({ fontClassName = '' }: GyroglideClientP
       setGameBestScore('gyroglide', bestComposite);
       incrementGamePlayCount('gyroglide');
       notifyLocalDataChanged('score');
+      trackGameRunEnd('gyroglide', {
+        mode: engine.mode,
+        level: engine.level.id,
+        won: won ? 1 : 0,
+        score: engine.scoreTracker.score,
+        stars,
+      });
 
       setCopiedShare(false);
       setSummary({
@@ -531,6 +539,7 @@ export default function GyroglideClient({ fontClassName = '' }: GyroglideClientP
       engineRef.current = newEngine;
       keysHeldRef.current.clear();
       addRecentGameId('gyroglide');
+      trackGameRunStart('gyroglide', { mode, level: baseLevel.id });
       syncHudFromEngine(newEngine);
       setSummary(null);
       setScreen('playing');

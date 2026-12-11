@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { addRecentGameId, incrementGamePlayCount, setGameBestScore } from '@/lib/highScores';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { triggerHaptic } from '@/lib/haptics';
 import { notifyLocalDataChanged, PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { addWalletDiamonds } from '@/lib/wallet';
@@ -312,6 +313,11 @@ export default function TensionClient({ fontClassName = '' }: TensionClientProps
       endReason,
       diamondsEarned,
     });
+    trackGameRunEnd('tension', {
+      score: e.score,
+      reason: endReason,
+      best_combo: e.bestComboRun,
+    });
     setScreen('results');
     screenRef.current = 'results';
   }, []);
@@ -330,6 +336,7 @@ export default function TensionClient({ fontClassName = '' }: TensionClientProps
     syncHudFromEngine();
     addRecentGameId(TENSION_CONFIG.SLUG);
     incrementGamePlayCount(TENSION_CONFIG.SLUG);
+    trackGameRunStart('tension', { mode: 'competitive' });
   }, [syncHudFromEngine]);
 
   const startTutorial = useCallback(() => {

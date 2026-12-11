@@ -94,7 +94,7 @@ export default function Footer() {
               </ul>
             </div>
 
-            {/* Col 3: Real Category Pages */}
+            {/* Col 3: Real Category & Top Guide Pages */}
             <div className="flex flex-col gap-2.5">
               <h4 className="typo-section-heading text-xs uppercase tracking-wider text-slate-200">
                 Game Genres
@@ -110,6 +110,41 @@ export default function Footer() {
                     </Link>
                   </li>
                 ))}
+              </ul>
+              <h4 className="typo-section-heading text-xs uppercase tracking-wider text-slate-200 pt-2">
+                Featured Guides
+              </h4>
+              <ul className="typo-nav flex flex-col gap-1.5 text-xs">
+                <li>
+                  <Link href="/guides/patang-kite-fighting-tips" className="hover:text-orange-400 transition-colors">
+                    Patang Kite Fighting Tips
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/guides/uttarayan-kite-festival-guide" className="hover:text-amber-300 transition-colors">
+                    Uttarayan Kite Festival Guide
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/guides/2048-strategy" className="hover:text-amber-400 transition-colors">
+                    2048 Winning Strategy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/guides/jam-out-tips" className="hover:text-amber-300 transition-colors">
+                    Jam Out Slide Tips
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/games-like/slope" className="hover:text-cyan-400 transition-colors">
+                    Games Like Slope
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/games-like/block-blast" className="hover:text-teal-400 transition-colors">
+                    Games Like Block Blast
+                  </Link>
+                </li>
               </ul>
             </div>
 

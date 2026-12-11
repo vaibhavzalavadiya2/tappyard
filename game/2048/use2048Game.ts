@@ -26,6 +26,7 @@ import {
 } from '@/lib/highScores';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { shareScoreChallenge } from '@/lib/challenge';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 
 export const UNDO_DIAMOND_COST = 5;
 
@@ -107,6 +108,7 @@ export function use2048Game(options: Use2048Options) {
   const notifTimerRef = useRef<number | null>(null);
   const scorePopTimerRef = useRef<number | null>(null);
   const scorePopSeqRef = useRef(1);
+  const runStartedRef = useRef(false);
 
   const triggerNotification = useCallback((msg: string) => {
     setFloatingNotification(msg);
@@ -176,6 +178,7 @@ export function use2048Game(options: Use2048Options) {
       keepPlaying: initialKeepPlaying,
       isGameOver: initialGameOver,
     };
+    runStartedRef.current = initialMoves > 0 && !initialGameOver;
 
     setTiles(initialTiles);
     setScore(initialScore);
@@ -209,6 +212,11 @@ export function use2048Game(options: Use2048Options) {
       const prevScore = snap.score;
       const result = executeMove(direction, snap.tiles, snap.score);
       if (!result.moved) return;
+
+      if (!runStartedRef.current) {
+        runStartedRef.current = true;
+        trackGameRunStart(gameSlug);
+      }
 
       if (result.mergeCount > 0) {
         neon2048Audio.merge(result.highestMerged);
@@ -265,14 +273,17 @@ export function use2048Game(options: Use2048Options) {
         setHasWon(true);
         neon2048Audio.win();
         triggerHaptic('success');
+        trackGameRunEnd(gameSlug, { score: result.score, moves: nextMoves, won: 1 });
         return;
       }
 
       if (nextGameOver) {
+        runStartedRef.current = false;
         setIsGameOver(true);
         incrementGamePlayCount(gameSlug);
         neon2048Audio.gameOver();
         triggerHaptic('warning');
+        trackGameRunEnd(gameSlug, { score: result.score, moves: nextMoves, won: 0 });
       }
     },
     [gameSlug, maxHistory, syncPersist, triggerNotification, triggerScorePop, winDiamonds]
@@ -318,6 +329,7 @@ export function use2048Game(options: Use2048Options) {
   const performRestart = useCallback(() => {
     const initialTiles = createNewBoard();
     clearSaved2048State(storageKey);
+    runStartedRef.current = false;
 
     stateRef.current = {
       ...stateRef.current,

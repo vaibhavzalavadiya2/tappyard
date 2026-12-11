@@ -139,14 +139,18 @@ export default async function GameDetailPage({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 overflow-x-hidden">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(videoGameJsonLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
-      />
+      {!contentData && (
+        <>
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(videoGameJsonLd) }}
+          />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+          />
+        </>
+      )}
       <ClientGameViewer game={game} />
       {contentData ? <GameContentBelowFold data={contentData} /> : <Footer />}
     </div>

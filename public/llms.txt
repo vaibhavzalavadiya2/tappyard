@@ -53,6 +53,53 @@
   - Key Mechanics: Flap/thrust upward to navigate through pulsing laser gates, near-miss edge graze multipliers for bonus diamonds, sub-bass graze audio, diamond revive shields, high-score challenge sharing.
   - Target URL: https://tappyard.com/games/quick-tap
 
+- [Cupcake 2048](https://tappyard.com/games/cupcake-2048): Dessert-themed 2048 sliding puzzle where players join matching cupcakes to reach the 2048 Diamond Crown Cupcake.
+  - Genre: Puzzle, Merge Game
+  - Controls: Touch swipe or Arrow keys / WASD
+  - Target URL: https://tappyard.com/games/cupcake-2048
+
+- [BENDROOM](https://tappyard.com/games/bendroom): Elastic-wall physics marble puzzle across 50 handcrafted levels plus Daily Challenge seeds.
+  - Genre: Puzzle, Physics Arcade
+  - Controls: Drag chamber walls outward and release, or Arrow keys + Spacebar
+  - Target URL: https://tappyard.com/games/bendroom
+
+- [Jam Out](https://tappyard.com/games/jam-out): Snappy arrow block slide puzzle featuring Quick Play and seeded 9x12 Daily Puzzles with 1.3s combo chains.
+  - Genre: Puzzle, Slide Puzzle
+  - Controls: Tap or click unobstructed arrow pieces; H for Hint, R Restart
+  - Target URL: https://tappyard.com/games/jam-out
+
+- [TENSION](https://tappyard.com/games/tension): Slingshot ribbon catch-and-bounce precision arcade game with 60-second rounds and moving target rings.
+  - Genre: Arcade, Physics Precision
+  - Controls: Catch falling balls on the elastic ribbon, stretch backward to aim arcs, release to snap
+  - Target URL: https://tappyard.com/games/tension
+
+- [Patang](https://tappyard.com/games/patang): Authentic Indian rooftop kite-fighting duel over Gujarat skies with green-zone KHEENCH pull timing.
+  - Genre: Arcade, Kite Fighting
+  - Controls: Drag across the sky or use WASD/Arrow keys, then tap KHEENCH or Spacebar when the duel meter hits green
+  - Target URL: https://tappyard.com/games/patang
+
+- [GYROGLIDE](https://tappyard.com/games/gyroglide): Reaction-wheel rotation spacecraft tunnel arcade across 50 levels, Daily Challenges, and Endless runs.
+  - Genre: Arcade, Reaction-Wheel Physics
+  - Controls: Drag the internal reaction rotor CW/CCW or use Arrow Left/Right keys
+  - Target URL: https://tappyard.com/games/gyroglide
+
+- [Project Mender](https://tappyard.com/games/project-mender): Stylized 3D golden-thread rope swinging adventure across floating islands, ancient bridges, and forest shrines.
+  - Genre: Arcade, 3D Adventure Platformer
+  - Controls: WASD / Left Thumbstick move, Space Jump, E Thread cast, F Pull, Q Tie
+  - Target URL: https://tappyard.com/games/project-mender
+
+- [Slip Shatter](https://tappyard.com/games/slip-shatter): Precision 3D WebGL2 chain-reaction arcade game where you thread tight cyan seams between moving red-orange spheres to shatter hazards.
+  - Genre: Arcade, Precision Survival
+  - Controls: Smooth mouse follow, WASD/Arrow keys, or relative 1:1 Trackpad Delta touch drag
+  - Key Mechanics: Dynamic seam detection (`Normal`, `Close`, `Perfect` snaps), simultaneous double snaps, deterministic flying shard chain reactions, zero-dependency WebGL2 renderer with automatic 2.5D Canvas fallback
+  - Target URL: https://tappyard.com/games/slip-shatter
+
+## Strategy Guides & Genre Collections
+- [2048 Strategy Guide](https://tappyard.com/guides/2048-strategy) | [Cupcake 2048 Strategy](https://tappyard.com/guides/cupcake-2048-strategy)
+- [Conveyor Sort Tips](https://tappyard.com/guides/conveyor-sort-tips) | [Brick Breaker Tips](https://tappyard.com/guides/brick-breaker-tips)
+- [Jam Out Tips](https://tappyard.com/guides/jam-out-tips) | [Patang Kite Fighting Tips](https://tappyard.com/guides/patang-kite-fighting-tips) | [Uttarayan Kite Festival Guide](https://tappyard.com/guides/uttarayan-kite-festival-guide)
+- [Games Like Slope](https://tappyard.com/games-like/slope) | [Games Like Hole.io](https://tappyard.com/games-like/hole-io) | [Games Like Block Blast](https://tappyard.com/games-like/block-blast) | [Games Like 2048](https://tappyard.com/games-like/2048) | [Games Like Tetris](https://tappyard.com/games-like/tetris) | [Games Like Flappy Bird](https://tappyard.com/games-like/flappy-bird) | [Games Like Brick Breaker](https://tappyard.com/games-like/brick-breaker) | [Games Like Conveyor Sort](https://tappyard.com/games-like/conveyor-sort) | [3D Runner Games](https://tappyard.com/games-like/3d-runner-games)
+
 ## Technology & Engineering Architecture
 - **Framework**: Next.js 16 (Turbopack, App Router, React 19, Tailwind CSS v4)
 - **Rendering Engines**: Phaser WebGL & HTML5 2D Canvas

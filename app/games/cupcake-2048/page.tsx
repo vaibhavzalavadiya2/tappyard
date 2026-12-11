@@ -5,16 +5,16 @@ import { SITE_URL } from '@/data/homeFaqs';
 
 const GAME_URL = `${SITE_URL}/games/cupcake-2048`;
 const PAGE_DESC =
-  'Play Cupcake 2048 free online in your browser. Merge delicious cupcake tiles to reach the 2048 Diamond Cupcake with undo support and no downloads needed.';
+  'Join cupcake tiles in Cupcake 2048 unblocked! Merge delicious treats to unlock the 2048 Diamond Cupcake online with free undos & zero downloads.';
 
 export const metadata: Metadata = {
-  title: 'Cupcake 2048 - Play 2048 Cupcakes Online Free',
+  title: 'Cupcake 2048 - Join Cupcakes & Play Free Online',
   description: PAGE_DESC,
   alternates: {
     canonical: GAME_URL,
   },
   openGraph: {
-    title: 'Cupcake 2048 - Play 2048 Cupcakes Online Free | TAPPYARD',
+    title: 'Cupcake 2048 - Join Cupcakes & Play Free Online | TAPPYARD',
     description: PAGE_DESC,
     url: GAME_URL,
     type: 'website',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cupcake 2048 - Play 2048 Cupcakes Online Free',
+    title: 'Cupcake 2048 - Join Cupcakes & Play Free Online',
     description: PAGE_DESC,
     images: ['/og/cupcake-2048-og.png'],
   },

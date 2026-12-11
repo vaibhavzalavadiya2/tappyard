@@ -171,12 +171,12 @@ export default function HomeClient() {
                   )}
                 </div>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mt-1">
-                  <h2 className="typo-section-heading text-xl sm:text-2xl text-white flex items-center gap-2">
+                  <h1 className="typo-section-heading text-xl sm:text-2xl text-white flex items-center gap-2">
                     <Gamepad2 className="w-5 h-5 sm:w-6 sm:h-6 text-pink-500 shrink-0" />
-                    <span>Top Games Today</span>
-                  </h2>
+                    <span>Free Online Browser Games</span>
+                  </h1>
                   <p className="typo-body text-xs sm:text-sm text-slate-400">
-                    Instant arcade, daily challenge, and puzzle games built to run cleanly on every screen.
+                    Instant arcade, daily challenge, and puzzle games built to run cleanly with zero downloads.
                   </p>
                 </div>
               </div>
@@ -300,9 +300,9 @@ export default function HomeClient() {
               </div>
               <div className="p-4 sm:p-6 rounded-xl bg-slate-900/30 border border-slate-800/70 flex flex-col gap-6">
                 <div className="flex flex-col gap-3">
-                  <h1 className="typo-h1 text-xl sm:text-2xl lg:text-3xl text-white font-bold tracking-tight">
-                    Free Online Browser Games: Play Instantly, No Download
-                  </h1>
+                  <h2 className="typo-h1 text-xl sm:text-2xl lg:text-3xl text-white font-bold tracking-tight">
+                    Play Instant HTML5 Games on Desktop &amp; Mobile
+                  </h2>
                   <p className="typo-body text-xs sm:text-sm text-slate-300 leading-relaxed">
                     Welcome to TAPPYARD, the destination for free browser games you can enjoy instantly on any device.
                     If you are looking for fun games to play online without downloading software or installing apps, our
@@ -415,7 +415,7 @@ export default function HomeClient() {
                   <h3 className="typo-section-heading text-sm sm:text-base text-white">
                     Game Strategy Guides &amp; Similar Games
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
                     <Link
                       href="/guides/2048-strategy"
                       className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-amber-500/40 text-slate-300 hover:text-white transition-colors"
@@ -443,6 +443,34 @@ export default function HomeClient() {
                     >
                       <span className="font-semibold text-cyan-300 block mb-0.5">Brick Breaker &amp; Ballz Tips</span>
                       <span className="text-[11px] text-slate-400">Master shallow bank angles &amp; bombs →</span>
+                    </Link>
+                    <Link
+                      href="/guides/jam-out-tips"
+                      className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-amber-400/40 text-slate-300 hover:text-white transition-colors"
+                    >
+                      <span className="font-semibold text-amber-300 block mb-0.5">Jam Out Slide Tips</span>
+                      <span className="text-[11px] text-slate-400">Perimeter scanning &amp; zero-bump 9x12 Daily clears →</span>
+                    </Link>
+                    <Link
+                      href="/guides/patang-kite-fighting-tips"
+                      className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-orange-400/40 text-slate-300 hover:text-white transition-colors"
+                    >
+                      <span className="font-semibold text-orange-300 block mb-0.5">Patang Kite Fighting Tips</span>
+                      <span className="text-[11px] text-slate-400">Green-zone KHEENCH timing &amp; Kai Po Che duels →</span>
+                    </Link>
+                    <Link
+                      href="/guides/uttarayan-kite-festival-guide"
+                      className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-amber-400/40 text-slate-300 hover:text-white transition-colors"
+                    >
+                      <span className="font-semibold text-amber-300 block mb-0.5">Uttarayan Festival Guide</span>
+                      <span className="text-[11px] text-slate-400">Gujarat rooftop kite culture, strings &amp; traditions →</span>
+                    </Link>
+                    <Link
+                      href="/games-like/3d-runner-games"
+                      className="p-3 rounded-xl bg-slate-950/40 border border-slate-800/80 hover:border-cyan-400/40 text-slate-300 hover:text-white transition-colors"
+                    >
+                      <span className="font-semibold text-cyan-300 block mb-0.5">3D Runner Games Online</span>
+                      <span className="text-[11px] text-slate-400">Games like Run 3, Slope &amp; Subway Surfers →</span>
                     </Link>
                     <Link
                       href="/games-like/2048"

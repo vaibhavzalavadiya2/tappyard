@@ -62,20 +62,9 @@ import { triggerHaptic } from '@/lib/haptics';
 import { addRecentGameId, incrementGamePlayCount, setGameBestScore } from '@/lib/highScores';
 import { notifyLocalDataChanged, PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { addWalletDiamonds } from '@/lib/wallet';
+import { trackGameEvent } from '@/lib/analytics';
 import '../BeltSort/BeltSort.css';
 import './Bendroom.css';
-
-function trackGameEvent(eventName: 'run_start' | 'run_end', params: Record<string, string | number>) {
-  if (typeof window === 'undefined') return;
-  const g = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof g === 'function') {
-    try {
-      g('event', eventName, params);
-    } catch {
-      // ignore analytics error
-    }
-  }
-}
 
 interface CompletionResult {
   levelId: number;

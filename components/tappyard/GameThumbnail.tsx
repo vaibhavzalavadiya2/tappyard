@@ -237,15 +237,36 @@ export default function GameThumbnail({
 
     if (id === 'project-mender') {
       return (
-        <div className={`relative overflow-hidden flex items-center justify-center bg-[#152e32] ${className}`}>
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#1b3648] ${className}`}>
           <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
-            <rect width="64" height="64" fill="#264b54" />
-            <circle cx="48" cy="14" r="5" fill="#ffe4a4" />
-            <path d="M4 52 H24 V44 H4 Z M42 52 H62 V44 H42 Z" fill="#93aa58" />
-            <circle cx="32" cy="16" r="4.5" fill="none" stroke="#ffc447" strokeWidth="2.5" />
-            <path d="M32 20 Q28 31 24 38" fill="none" stroke="#ffc447" strokeWidth="2.2" strokeLinecap="round" />
-            <circle cx="23" cy="39" r="5" fill="#cd682e" />
-            <circle cx="33" cy="35" r="2.5" fill="#8ef3ff" />
+            <defs>
+              <linearGradient id={`pmAvSky-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2c4e7c" />
+                <stop offset="60%" stopColor="#6c96c2" />
+                <stop offset="100%" stopColor="#efc79f" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" fill={`url(#pmAvSky-${uid})`} />
+            <circle cx="15" cy="14" r="10" fill="rgba(255,244,199,0.4)" />
+            <circle cx="15" cy="14" r="4.5" fill="#fff7dc" />
+            <polygon points="2,46 22,46 18,62 6,60" fill="#465264" />
+            <polygon points="12,46 22,46 18,62 12,59" fill="#637387" />
+            <rect x="2" y="42" width="21" height="6" rx="2.5" fill="#9ab558" />
+            <polygon points="40,44 63,44 59,62 45,60" fill="#465264" />
+            <polygon points="51,44 63,44 59,62 51,59" fill="#637387" />
+            <rect x="39" y="40" width="24" height="6" rx="2.5" fill="#9ab558" />
+            <rect x="46" y="14" width="6" height="27" rx="1.5" fill="#d3c4a5" />
+            <rect x="31" y="13" width="22" height="5" rx="2" fill="#805c43" />
+            <circle cx="34" cy="22" r="5" fill="none" stroke="#ffc447" strokeWidth="2.8" />
+            <path d="M34 26 Q30 35 23 40" fill="none" stroke="#fff3b8" strokeWidth="2.2" strokeLinecap="round" />
+            <g transform="translate(22,41) rotate(-14)">
+              <ellipse cx="-1" cy="-6" rx="1.7" ry="4.5" fill="#ffdfaa" />
+              <ellipse cx="2" cy="-5.5" rx="1.7" ry="4.5" fill="#ffdfaa" />
+              <circle cx="0" cy="0" r="4.6" fill="#d96b2f" />
+              <polygon points="-4,2 4,2 6,9 -6,9" fill="#b4462a" />
+            </g>
+            <circle cx="33" cy="36" r="2.8" fill="#8ef3ff" />
+            <ellipse cx="33" cy="36" rx="5" ry="1.8" fill="none" stroke="#ffe49c" strokeWidth="1.1" />
           </svg>
         </div>
       );
@@ -1912,7 +1933,7 @@ export default function GameThumbnail({
 
   if (id === 'project-mender') {
     return (
-      <div className={`relative overflow-hidden flex items-center justify-center bg-[#1a3742] ${className}`}>
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#1b3648] ${className}`}>
         <svg
           viewBox="0 0 320 200"
           preserveAspectRatio="xMidYMid slice"
@@ -1921,48 +1942,186 @@ export default function GameThumbnail({
         >
           <defs>
             <linearGradient id={`pmSky-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#5e87b5" />
-              <stop offset="55%" stopColor="#b2c8dc" />
-              <stop offset="100%" stopColor="#f6d6ba" />
+              <stop offset="0%" stopColor="#264772" />
+              <stop offset="46%" stopColor="#5d89ba" />
+              <stop offset="82%" stopColor="#f0c8a4" />
+              <stop offset="100%" stopColor="#9f96b6" />
             </linearGradient>
+            <radialGradient id={`pmSun-${uid}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fff9e2" stopOpacity="1" />
+              <stop offset="32%" stopColor="#ffe5a3" stopOpacity="0.68" />
+              <stop offset="100%" stopColor="#ffe2ab" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id={`pmMist-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#dce2ec" stopOpacity="0" />
+              <stop offset="55%" stopColor="#e5dce8" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#cbbcd4" stopOpacity="0.88" />
+            </linearGradient>
+            <linearGradient id={`pmMoss-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#b7cf69" />
+              <stop offset="60%" stopColor="#8ba94f" />
+              <stop offset="100%" stopColor="#5c7c41" />
+            </linearGradient>
+            <linearGradient id={`pmCliffL-${uid}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#6c7b8e" />
+              <stop offset="100%" stopColor="#3b4555" />
+            </linearGradient>
+            <linearGradient id={`pmStone-${uid}`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#e3d6b8" />
+              <stop offset="68%" stopColor="#c7b899" />
+              <stop offset="100%" stopColor="#92836a" />
+            </linearGradient>
+            <radialGradient id={`pmPip-${uid}`} cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="55%" stopColor="#8ef3ff" />
+              <stop offset="100%" stopColor="#28b8d6" />
+            </radialGradient>
+            <radialGradient id={`pmGoldGlow-${uid}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#fff6c7" stopOpacity="0.85" />
+              <stop offset="45%" stopColor="#ffc447" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#ffc447" stopOpacity="0" />
+            </radialGradient>
           </defs>
+
+          {/* Twilight dawn sky */}
           <rect width="320" height="200" fill={`url(#pmSky-${uid})`} />
 
-          {/* Atmospheric dawn glow & soft mist */}
-          <circle cx="58" cy="48" r="24" fill="rgba(255,244,199,0.55)" />
-          <circle cx="58" cy="48" r="10" fill="#fff8df" />
-          <ellipse cx="160" cy="182" rx="185" ry="26" fill="rgba(217,212,225,0.65)" />
+          {/* Sun corona & warm rays */}
+          <circle cx="72" cy="46" r="64" fill={`url(#pmSun-${uid})`} />
+          <circle cx="72" cy="46" r="12" fill="#fffbe8" />
 
-          {/* Distant stone arch silhouette */}
-          <path d="M232 135 V96 A16 16 0 0 1 264 96 V135 H254 V98 A6 6 0 0 0 242 98 V135 Z" fill="#c5b798" />
+          {/* Drifting cloud banks */}
+          <g fill="#eff4fa" opacity="0.45">
+            <ellipse cx="144" cy="48" rx="34" ry="8" />
+            <ellipse cx="164" cy="44" rx="22" ry="7" />
+            <ellipse cx="268" cy="34" rx="28" ry="6.5" />
+          </g>
 
-          {/* Left and right floating mossy islands */}
+          {/* Background sanctuary island with ancient windmill */}
+          <g transform="translate(106, 86)" opacity="0.86">
+            <polygon points="8,44 64,44 50,74 18,70" fill="#4f6078" />
+            <rect x="6" y="40" width="60" height="7" rx="3" fill="#6f8c5c" />
+            {/* Tiny amber grove */}
+            <circle cx="20" cy="34" r="7" fill="#d99443" />
+            <circle cx="26" cy="31" r="6" fill="#f0b657" />
+            {/* Windmill silhouette */}
+            <polygon points="40,40 48,40 46,24 42,24" fill="#e5cfa4" />
+            <polygon points="40,24 48,24 44,17" fill="#9c5e56" />
+            <circle cx="44" cy="33" r="1.8" fill="#ffe18c" />
+            <g stroke="#d7ae7a" strokeWidth="1.6" strokeLinecap="round">
+              <line x1="36" y1="19" x2="52" y2="33" />
+              <line x1="52" y1="19" x2="36" y2="33" />
+            </g>
+          </g>
+
+          {/* Valley sea mist */}
+          <rect x="0" y="138" width="320" height="62" fill={`url(#pmMist-${uid})`} />
+
+          {/* Left Hero Island: faceted cliff, waterfalls, ivy, lantern shrine */}
           <g>
-            <polygon points="10,140 105,140 88,188 22,182" fill="#626b79" />
-            <rect x="6" y="132" width="102" height="14" rx="5" fill="#93aa58" />
+            {/* Waterfalls plunging into valley */}
+            <rect x="86" y="142" width="5" height="58" rx="2.5" fill="#82cedc" opacity="0.72" />
+            <rect x="93" y="146" width="3" height="54" rx="1.5" fill="#c2f4fc" opacity="0.78" />
+            {/* Faceted 3D basalt cliff underside */}
+            <polygon points="6,136 106,136 92,196 18,192" fill={`url(#pmCliffL-${uid})`} />
+            <polygon points="64,136 106,136 92,196 60,188" fill="#77869a" opacity="0.55" />
+            <polygon points="22,150 48,150 38,186" fill="#323b4a" />
+            {/* Mossy terraced cap + rim highlight */}
+            <rect x="2" y="128" width="108" height="14" rx="5" fill={`url(#pmMoss-${uid})`} />
+            <path d="M5 130 H107" stroke="#d5e585" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
+            {/* Hanging vines */}
+            <path d="M26 141 Q24 154 27 166 M44 141 Q47 152 45 162 M76 141 Q74 150 76 158" stroke="#477348" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+            {/* Glowing Lantern Shrine */}
+            <rect x="44" y="114" width="22" height="14" rx="2" fill="#9c8f77" />
+            <rect x="48" y="102" width="14" height="13" rx="2" fill="#d8cbb0" />
+            <polygon points="44,102 66,102 55,92" fill="#7c6c58" />
+            <circle cx="55" cy="108" r="10" fill={`url(#pmGoldGlow-${uid})`} />
+            <circle cx="55" cy="108" r="4" fill="#8ef3ff" />
+            <circle cx="55" cy="108" r="2" fill="#ffffff" />
           </g>
+
+          {/* Right Sanctuary Island: 3D cliff, amber grove, limestone arch, swing tower */}
           <g>
-            <polygon points="210,136 312,136 296,190 222,184" fill="#626b79" />
-            <rect x="206" y="128" width="110" height="14" rx="5" fill="#93aa58" />
+            {/* Cliff waterfall */}
+            <rect x="218" y="142" width="4.5" height="58" rx="2" fill="#82cedc" opacity="0.7" />
+            {/* Faceted 3D basalt rock */}
+            <polygon points="204,132 316,132 302,198 214,194" fill={`url(#pmCliffL-${uid})`} />
+            <polygon points="204,132 252,132 246,195 214,194" fill="#77869a" opacity="0.52" />
+            <polygon points="266,144 300,144 286,192" fill="#323b4a" />
+            {/* Sunlit moss top & vines */}
+            <rect x="200" y="124" width="118" height="14" rx="5" fill={`url(#pmMoss-${uid})`} />
+            <path d="M204 126 H314" stroke="#d5e585" strokeWidth="2.2" strokeLinecap="round" opacity="0.78" />
+            <path d="M234 137 Q232 150 235 162 M288 137 Q291 148 289 158" stroke="#477348" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+
+            {/* Warm amber tree canopy behind ruin arch */}
+            <rect x="281" y="92" width="6" height="33" fill="#6b5136" />
+            <circle cx="274" cy="88" r="13" fill="#d9823f" />
+            <circle cx="290" cy="88" r="13" fill="#e89d42" />
+            <circle cx="282" cy="76" r="15" fill="#f7c459" />
+            <circle cx="278" cy="72" r="9" fill="#ffe18c" opacity="0.85" />
+
+            {/* Ancient Ruin Archway with carved rune */}
+            <path d="M236 125 V92 A17 17 0 0 1 270 92 V125 H260 V93 A7 7 0 0 0 246 93 V125 Z" fill={`url(#pmStone-${uid})`} />
+            <rect x="242" y="75" width="22" height="5" rx="2" fill="#93aa58" />
+
+            {/* Hero 3D Swing Pillar & Timber Beam */}
+            <rect x="206" y="34" width="16" height="92" rx="3" fill={`url(#pmStone-${uid})`} />
+            {/* Carved stone courses + glowing amethyst/gold rune */}
+            <path d="M206 54 H222 M206 74 H222 M206 94 H222" stroke="#8f816a" strokeWidth="1" opacity="0.65" />
+            <rect x="210" y="79" width="7" height="13" rx="1.5" fill="#8c597a" />
+            <polygon points="213.5,82 216,85.5 213.5,89 211,85.5" fill="#ffd166" />
+            {/* Timber crossbeam with brass bands */}
+            <rect x="155" y="31" width="70" height="10" rx="3.5" fill="#805c43" />
+            <rect x="155" y="31" width="70" height="3.5" rx="1.5" fill="#a27757" />
+            <rect x="172" y="30.5" width="4" height="11" rx="1" fill="#d1a65c" />
+            <rect x="202" y="30.5" width="4" height="11" rx="1" fill="#d1a65c" />
           </g>
 
-          {/* Overhead stone pillar, beam & glowing golden anchor ring */}
-          <rect x="196" y="34" width="14" height="96" rx="3" fill="#c5b798" />
-          <rect x="150" y="34" width="60" height="10" rx="3" fill="#805c43" />
-          <circle cx="160" cy="54" r="10" fill="none" stroke="#ffc447" strokeWidth="4.5" />
+          {/* Hero Focal Zone (centered cleanly in 1:1 & 16:10 crops): Anchor Ring + Elastic Thread + Milo + Pip */}
+          <g>
+            {/* Glowing Golden Anchor Ring */}
+            <circle cx="166" cy="52" r="24" fill={`url(#pmGoldGlow-${uid})`} />
+            <circle cx="166" cy="52" r="10.5" fill="none" stroke="#b56f10" strokeWidth="5.5" />
+            <circle cx="166" cy="52" r="10.5" fill="none" stroke="#ffd25a" strokeWidth="4.2" />
+            <path d="M158 46 A10.5 10.5 0 0 1 174 46" fill="none" stroke="#fff7cf" strokeWidth="1.8" strokeLinecap="round" />
 
-          {/* Golden elastic swinging thread */}
-          <path d="M160 62 Q145 92 126 112" fill="none" stroke="#ffdf7a" strokeWidth="3.5" strokeLinecap="round" />
+            {/* Hero Curved Golden Elastic Thread + Bloom */}
+            <path d="M166 62 Q150 96 128 112" fill="none" stroke="#ffc447" strokeWidth="8.5" strokeLinecap="round" opacity="0.32" />
+            <path d="M166 62 Q150 96 128 112" fill="none" stroke="#ffd55c" strokeWidth="4.2" strokeLinecap="round" />
+            <path d="M166 62 Q150 96 128 112" fill="none" stroke="#fffbe0" strokeWidth="1.6" strokeLinecap="round" />
 
-          {/* Milo swinging in warm amber hood + Pip cyan companion */}
-          <g transform="translate(124, 114) rotate(-12)">
-            <ellipse cx="0" cy="-11" rx="3" ry="9" fill="#ffdfaa" />
-            <ellipse cx="5" cy="-10" rx="3" ry="9" fill="#ffdfaa" />
-            <circle cx="0" cy="0" r="8.5" fill="#cd682e" />
-            <polygon points="-7,4 8,4 11,16 -10,16" fill="#be5035" />
+            {/* Golden motion sparks along swing arc */}
+            <circle cx="148" cy="92" r="2" fill="#fff5b8" opacity="0.9" />
+            <circle cx="138" cy="104" r="1.5" fill="#ffe28a" opacity="0.85" />
+            <circle cx="114" cy="118" r="1.8" fill="#ffd25a" opacity="0.65" />
+            <circle cx="106" cy="112" r="1.3" fill="#fff5b8" opacity="0.55" />
+
+            {/* Milo in dynamic terracotta cloak & ears mid-swing */}
+            <g transform="translate(124, 114) rotate(-18)">
+              {/* Streaming golden scarf tail */}
+              <path d="M-4 3 Q-14 7 -20 3 Q-13 10 -3 8 Z" fill="#f7b538" />
+              {/* Tall rabbit-like traveler ears */}
+              <ellipse cx="-1" cy="-12" rx="3.2" ry="9.5" fill="#f7d7a3" />
+              <ellipse cx="4.5" cy="-11" rx="3.2" ry="9.5" fill="#fff0ce" />
+              <ellipse cx="4.5" cy="-11" rx="1.3" ry="6.2" fill="#e6a77e" opacity="0.55" />
+              {/* Terracotta cloak & sunlit shoulder bevel */}
+              <polygon points="-8,4 8,4 12,18 -11,17" fill="#a83b22" />
+              <polygon points="-6,4 8,4 11,18 -4,17" fill="#d45834" />
+              <circle cx="0" cy="0" r="8.8" fill="#b44b23" />
+              <circle cx="1" cy="-0.5" r="8.2" fill="#df7234" />
+              {/* Outstretched arm gripping thread */}
+              <line x1="4" y1="3" x2="10" y2="-2" stroke="#ffd79e" strokeWidth="3.2" strokeLinecap="round" />
+            </g>
+
+            {/* Pip spirit orb + wing wisps + golden halo ring */}
+            <g transform="translate(154, 98)">
+              <circle cx="0" cy="0" r="12" fill="#8ef3ff" opacity="0.28" />
+              <ellipse cx="-5.5" cy="-2" rx="3.4" ry="1.8" transform="rotate(-24 -5.5 -2)" fill="#c7fbff" opacity="0.85" />
+              <ellipse cx="5.5" cy="-2" rx="3.4" ry="1.8" transform="rotate(24 5.5 -2)" fill="#c7fbff" opacity="0.85" />
+              <circle cx="0" cy="0" r="5.5" fill={`url(#pmPip-${uid})`} />
+              <ellipse cx="0" cy="0" rx="10" ry="3.6" transform="rotate(-14)" fill="none" stroke="#ffe49c" strokeWidth="1.6" />
+            </g>
           </g>
-          <circle cx="146" cy="100" r="5" fill="#8ef3ff" />
-          <ellipse cx="146" cy="100" rx="9" ry="3.5" fill="none" stroke="#ffe49c" strokeWidth="1.5" />
         </svg>
       </div>
     );

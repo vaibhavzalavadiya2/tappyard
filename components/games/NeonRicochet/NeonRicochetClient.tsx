@@ -64,19 +64,9 @@ interface NeonRicochetClientProps {
   fontClassName?: string;
 }
 
-type PlayPhase = 'playing' | 'paused' | 'gameover';
+import { trackGameEvent as trackRicochetEvent } from '@/lib/analytics';
 
-function trackRicochetEvent(eventName: 'run_start' | 'run_end', params: Record<string, string | number>) {
-  if (typeof window === 'undefined') return;
-  const g = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof g === 'function') {
-    try {
-      g('event', eventName, params);
-    } catch {
-      // ignore analytics block
-    }
-  }
-}
+type PlayPhase = 'playing' | 'paused' | 'gameover';
 
 export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetClientProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

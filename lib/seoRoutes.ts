@@ -13,8 +13,8 @@ export interface StaticSeoRouteDef {
 }
 
 export const STATIC_SEO_ROUTES: StaticSeoRouteDef[] = [
-  { path: '/', updatedAt: '2026-11-26T18:38:00+05:30' },
-  { path: '/guides/2048-strategy', updatedAt: '2026-11-21T10:13:18+05:30' },
+  { path: '/', updatedAt: '2026-12-11T18:55:00+05:30' },
+  { path: '/guides/2048-strategy', updatedAt: '2026-12-11T18:55:00+05:30' },
   { path: '/guides/cupcake-2048-strategy', updatedAt: '2026-11-26T18:50:00+05:30' },
   { path: '/guides/conveyor-sort-tips', updatedAt: '2026-11-26T18:51:00+05:30' },
   { path: '/guides/brick-breaker-tips', updatedAt: '2026-11-29T13:45:00+05:30' },

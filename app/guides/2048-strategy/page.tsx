@@ -12,14 +12,14 @@ const PAGE_URL = `${SITE_URL}/guides/2048-strategy`;
 export const metadata: Metadata = {
   title: '2048 Strategy: How to Win 2048 - Tips and Tricks',
   description:
-    'Master 2048 with the corner strategy, chain building, and tile management. Practical tips and tricks to reach the 2048 tile and higher scores.',
+    'Learn the 2048 corner strategy, snake chains & winning 2048 game tricks! Test every move instantly in our free browser 2048 game with diamond undos.',
   alternates: {
     canonical: PAGE_URL,
   },
   openGraph: {
     title: '2048 Strategy: How to Win 2048 - Tips and Tricks | TAPPYARD',
     description:
-      'Master 2048 with the corner strategy, chain building, and tile management. Practical tips and tricks to reach the 2048 tile and higher scores.',
+      'Learn the 2048 corner strategy, snake chains & winning 2048 game tricks! Test every move instantly in our free browser 2048 game with diamond undos.',
     url: PAGE_URL,
     type: 'article',
     images: ['/og/2048-puzzle-og.png'],
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: '2048 Strategy: How to Win 2048 - Tips and Tricks',
     description:
-      'Master 2048 with the corner strategy, chain building, and tile management. Practical tips and tricks to reach the 2048 tile and higher scores.',
+      'Learn the 2048 corner strategy, snake chains & winning 2048 game tricks! Test every move instantly in our free browser 2048 game with diamond undos.',
     images: ['/og/2048-puzzle-og.png'],
   },
 };
@@ -125,8 +125,8 @@ export default function Strategy2048Page() {
               <span className="text-amber-300 font-medium">2048 Strategy Guide</span>
             </nav>
 
-            {/* Page Header with Single H1 */}
-            <div className="flex flex-col gap-3 pb-6 border-b border-slate-800">
+            {/* Page Header with Single H1 + Immediate Play CTA */}
+            <div className="flex flex-col gap-3 pb-5 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <span className="typo-label inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
                   <BookOpen className="w-3.5 h-3.5" />
@@ -136,35 +136,36 @@ export default function Strategy2048Page() {
               <h1 className="typo-h1 text-2xl sm:text-3xl lg:text-4xl text-white font-bold">
                 2048 Strategy: How to Win 2048 (Tips and Tricks)
               </h1>
+
+              {/* Play Now Hero Callout Banner above intro paragraph */}
+              <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-amber-950/60 via-slate-900 to-amber-950/40 border border-amber-500/30 p-3.5 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl my-1">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden shrink-0 border border-white/15 shadow-lg">
+                    <GameThumbnail id="2048-puzzle" title="2048 Neon Fusion" />
+                  </div>
+                  <div>
+                    <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
+                      Practice These Strategies on 2048 Neon Fusion
+                    </h2>
+                    <p className="typo-body text-xs text-slate-300 mt-0.5">
+                      Free browser edition featuring neon visual feedback, musical merge chimes, and 5 diamond undos.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/games/2048-puzzle"
+                  className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-amber-950 bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 shadow-md shadow-amber-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Play 2048 Free Now</span>
+                </Link>
+              </div>
+
               <p className="typo-body text-sm sm:text-base text-slate-300 leading-relaxed">
                 Reaching the 2048 tile is not a matter of luck. By understanding the core mathematical rules and
                 executing the proven 2048 corner strategy, any player can consistently win 2048 and push for 4096
                 and beyond. This guide breaks down the essential tactics, tile placement rules, and recovery techniques.
               </p>
-            </div>
-
-            {/* Play Now Hero Callout Banner */}
-            <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-amber-950/60 via-slate-900 to-amber-950/40 border border-amber-500/30 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-400 flex items-center justify-center text-amber-950 font-black text-lg shadow-lg shrink-0">
-                  2048
-                </div>
-                <div>
-                  <h2 className="typo-section-heading text-base sm:text-lg text-white font-semibold">
-                    Practice These Strategies on 2048 Neon Fusion
-                  </h2>
-                  <p className="typo-body text-xs text-slate-300 mt-0.5">
-                    Free browser edition featuring neon visual feedback, musical merge chimes, and 5 diamond undos.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/games/2048-puzzle"
-                className="typo-button inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-amber-950 bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 shadow-md shadow-amber-500/20 active:scale-95 transition-all shrink-0 w-full sm:w-auto cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Play 2048 Free Now</span>
-              </Link>
             </div>
 
             {/* Section 1: The Basic Rules & Mechanics */}
