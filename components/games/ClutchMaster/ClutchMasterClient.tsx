@@ -274,7 +274,7 @@ export default function ClutchMasterClient() {
             </div>
           )}
 
-          {/* INTERACTIVE LESSON 1 TUTORIAL BANNER */}
+          {/* INTERACTIVE LESSON 1 TUTORIAL BANNER & CONTEXTUAL STOPPED HINT */}
           {hud?.screen === 'playing' && hud.tutorial.active && (
             <div className="cm-tutorial-banner">
               <div className="min-w-0">
@@ -294,13 +294,73 @@ export default function ClutchMasterClient() {
               </button>
             </div>
           )}
+
+          {hud?.screen === 'playing' &&
+            !hud.tutorial.active &&
+            Math.abs(hud.vehicle.speedKmh) < 1.8 &&
+            (!hud.engine.running ||
+              hud.vehicle.parkingBrake ||
+              hud.transmission.gear === 'N' ||
+              hud.elapsedS < 12) && (
+              <div className="cm-tutorial-banner">
+                <div className="min-w-0">
+                  <p className="cm-font-display text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                    {!hud.engine.running
+                      ? hud.engine.stalled
+                        ? 'Engine Stalled'
+                        : 'Engine Off'
+                      : hud.vehicle.parkingBrake
+                      ? 'Parking Brake On'
+                      : hud.transmission.gear === 'N'
+                      ? 'Transmission in Neutral'
+                      : 'Ready to Drive'}
+                  </p>
+                  <p className="text-xs text-slate-200 leading-snug mt-0.5">
+                    {!hud.engine.running
+                      ? 'Press E or tap Start Ignition (Bottom Left) to fire up.'
+                      : hud.vehicle.parkingBrake
+                      ? 'Press Space or tap P-Brake to release.'
+                      : hud.transmission.gear === 'N'
+                      ? 'Press 1 or slide Shifter into 1st Gear.'
+                      : hud.assistLevel === 'assisted'
+                      ? 'Hold GAS (W / Up Arrow) to roll smoothly.'
+                      : 'Apply light GAS (W), then ease CLUTCH through the BITE zone.'}
+                  </p>
+                </div>
+                {!hud.engine.running ? (
+                  <button
+                    type="button"
+                    onClick={() => runtimeRef.current?.triggerIgnition()}
+                    className="shrink-0 min-h-[28px] rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1 text-xs font-extrabold uppercase text-[#0b0f14] cursor-pointer"
+                  >
+                    Start
+                  </button>
+                ) : hud.vehicle.parkingBrake ? (
+                  <button
+                    type="button"
+                    onClick={() => runtimeRef.current?.toggleParkingBrake()}
+                    className="shrink-0 min-h-[28px] rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1 text-xs font-extrabold uppercase text-[#0b0f14] cursor-pointer"
+                  >
+                    Release
+                  </button>
+                ) : hud.transmission.gear === 'N' ? (
+                  <button
+                    type="button"
+                    onClick={() => runtimeRef.current?.requestGear(1)}
+                    className="shrink-0 min-h-[28px] rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-1 text-xs font-extrabold uppercase text-[#0b0f14] cursor-pointer"
+                  >
+                    Gear 1
+                  </button>
+                ) : null}
+              </div>
+            )}
         </div>
 
         {/* TOP GAMEPLAY HUD BAR */}
         {hud && hud.screen === 'playing' && (
           <div className="cm-hud-top">
-            {/* Top-Left Camera / Pause / Mode Controls */}
-            <div className="flex items-center gap-2">
+            {/* Top-Left Camera / Pause / Assist Controls */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 className="cm-pill-btn"
@@ -319,6 +379,28 @@ export default function ClutchMasterClient() {
               >
                 <Pause className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Pause</span>
+              </button>
+              <button
+                type="button"
+                className="cm-pill-btn"
+                onClick={() =>
+                  runtimeRef.current?.updateSettings({
+                    assistLevel: hud.assistLevel === 'assisted' ? 'manual' : 'assisted',
+                  })
+                }
+                title="Toggle Assisted Auto-Clutch vs Full Manual Clutch"
+              >
+                <SlidersHorizontal
+                  className={`w-3.5 h-3.5 ${
+                    hud.assistLevel === 'assisted' ? 'text-amber-400' : 'text-sky-400'
+                  }`}
+                />
+                <span className="sm:hidden">
+                  {hud.assistLevel === 'assisted' ? 'Assist' : 'Manual'}
+                </span>
+                <span className="hidden sm:inline">
+                  {hud.assistLevel === 'assisted' ? 'Assisted' : 'Manual'}
+                </span>
               </button>
               <button
                 type="button"
@@ -975,6 +1057,17 @@ export default function ClutchMasterClient() {
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
+
+              {hud.challengeId !== 'free-drive-1' && (
+                <button
+                  type="button"
+                  onClick={() => runtimeRef.current?.continueFreeDrive()}
+                  className="cm-font-display w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 py-2.5 px-4 text-base font-extrabold uppercase text-emerald-200 cursor-pointer"
+                >
+                  <Mountain className="w-4 h-4 text-emerald-300" />
+                  KEEP DRIVING (FREE ROAM)
+                </button>
+              )}
 
               <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
                 <button
