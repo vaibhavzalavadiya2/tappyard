@@ -44,6 +44,7 @@ import { CHALLENGES, getChallengeById } from './challenges';
 
 export interface SimSoundEvent {
   type: 'ignition' | 'stall' | 'shift-ok' | 'shift-crunch' | 'handbrake' | 'checkpoint' | 'complete';
+  streak?: number;
 }
 
 export class ClutchMasterSimulation {
@@ -87,6 +88,7 @@ export class ClutchMasterSimulation {
   private tutorialBiteHoldS = 0;
   private lastResults: HudSnapshot['results'] = null;
   public pendingSoundEvents: SimSoundEvent[] = [];
+  public exhaustFlashPending = false;
 
   constructor(initialSettings?: Partial<GameSettings>, initialProgress?: Partial<PersistentProgress>) {
     if (initialSettings) {
@@ -359,8 +361,11 @@ export class ClutchMasterSimulation {
         this.scoring.recordGearCrunch(shiftRes.reason);
         this.pendingSoundEvents.push({ type: 'shift-crunch' });
       } else if (shiftRes.outcome === 'initiated') {
-        this.pendingSoundEvents.push({ type: 'shift-ok' });
+        this.pendingSoundEvents.push({ type: 'shift-ok', streak: this.scoring.streak });
         this.speedAtShift = this.vehicle.speedKmh;
+        if (this.engine.rpm >= 2600 && typeof nextG === 'number') {
+          this.exhaustFlashPending = true;
+        }
       }
     }
 
@@ -488,7 +493,12 @@ export class ClutchMasterSimulation {
             this.tx.gear < 5 &&
             coupled.slipRpm < 380 &&
             expectedRpm > 1700;
-          this.scoring.recordCleanShift(isRevMatchedDownshift);
+          const isSweetBand =
+            !isRevMatchedDownshift &&
+            typeof this.tx.gear === 'number' &&
+            this.tx.gear >= 2 &&
+            coupled.slipRpm < 520;
+          this.scoring.recordCleanShift(isRevMatchedDownshift, isSweetBand);
         }
       }
       this.launchSlipPeak = 0;
@@ -560,14 +570,16 @@ export class ClutchMasterSimulation {
 
   private updateCheckpoints(dt: number): void {
     const cps = this.challenge.checkpoints;
+    if (this.challenge.mode === 'free-drive' && this.vehicle.distanceM >= this.challenge.targetDistanceM) {
+      this.vehicle.distanceM -= this.challenge.targetDistanceM;
+      this.peakForwardMRef.value = this.vehicle.distanceM;
+      this.checkpointIndex = 0;
+      this.scoring.recordCheckpoint('LAP COMPLETE');
+      this.pendingSoundEvents.push({ type: 'checkpoint', streak: this.scoring.streak });
+      return;
+    }
+
     if (cps.length === 0) {
-      // Free Drive continuous loop tracking
-      if (this.vehicle.distanceM >= this.challenge.targetDistanceM) {
-        this.vehicle.distanceM -= this.challenge.targetDistanceM;
-        this.peakForwardMRef.value = this.vehicle.distanceM;
-        this.scoring.recordCheckpoint('LAP COMPLETE');
-        this.pendingSoundEvents.push({ type: 'checkpoint' });
-      }
       return;
     }
 
@@ -619,10 +631,10 @@ export class ClutchMasterSimulation {
     this.checkpointIndex += 1;
     // Reset forward tracker on mid-hill stop checkpoints so second hill start measures its own rollback!
     this.peakForwardMRef.value = this.vehicle.distanceM;
-    this.pendingSoundEvents.push({ type: 'checkpoint' });
-    this.scoring.recordCheckpoint(`${label} CLEARED`);
+    this.scoring.recordCheckpoint(label);
+    this.pendingSoundEvents.push({ type: 'checkpoint', streak: this.scoring.streak });
 
-    if (this.checkpointIndex >= this.challenge.checkpoints.length) {
+    if (this.challenge.mode !== 'free-drive' && this.checkpointIndex >= this.challenge.checkpoints.length) {
       const rollbackOk =
         this.challenge.maxAllowedRollbackM === undefined ||
         this.vehicle.maxRollbackM <= this.challenge.maxAllowedRollbackM;
@@ -720,6 +732,8 @@ export class ClutchMasterSimulation {
       laneAssist: this.settings.laneAssist,
       selectedVehicleId: this.spec.id,
       feedbackToast: this.scoring.getCurrentToast(),
+      livePoints: this.scoring.livePoints,
+      streak: this.scoring.streak,
       tutorial: this.buildTutorialSnapshot(),
       fuelBudgetL: this.challenge.fuelBudgetL,
       currentSpeedZone:

@@ -263,6 +263,8 @@ export interface HudSnapshot {
   laneAssist: boolean;
   selectedVehicleId: string;
   feedbackToast: FeedbackEvent | null;
+  livePoints: number;
+  streak: number;
   tutorial: TutorialStepState;
   fuelBudgetL?: number;
   currentSpeedZone?: { minKmh: number; maxKmh: number; label: string };

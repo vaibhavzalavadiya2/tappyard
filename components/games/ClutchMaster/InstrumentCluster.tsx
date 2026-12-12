@@ -129,6 +129,11 @@ export default function InstrumentCluster({ hud, spec }: InstrumentClusterProps)
             <span className={vehicle.slopeGradePct > 0 ? 'text-amber-300' : 'text-sky-300'}>
               {vehicle.slopeGradePct > 0 ? '↗' : '↘'} {Math.abs(Math.round(vehicle.slopeGradePct))}% GRADE
             </span>
+          ) : hud.livePoints > 0 ? (
+            <span className="text-amber-300">
+              {hud.livePoints.toLocaleString()} PTS
+              {hud.streak > 1 ? ` ×${hud.streak}` : ''}
+            </span>
           ) : (
             <span className="text-emerald-400">READY</span>
           )}

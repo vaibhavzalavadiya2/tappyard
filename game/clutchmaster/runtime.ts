@@ -251,8 +251,10 @@ export class ClutchMasterRuntime {
         clutchVibration: this.sim.clutch.vibration,
         engineStalled: this.sim.engine.stalled,
         engineRunning: this.sim.engine.running,
+        exhaustFlash: this.sim.exhaustFlashPending,
         dt,
       });
+      this.sim.exhaustFlashPending = false;
 
       this.hudThrottle += dt;
       if (this.hudThrottle >= 1 / 30) {
@@ -289,6 +291,31 @@ export class ClutchMasterRuntime {
       this.shiftThrottleCutTimer = Math.max(0, this.shiftThrottleCutTimer - dt);
     }
 
+    // Assisted zero-frustration smart start: pressing GAS/W while off, parked in Neutral, or with P-Brake up
+    // smoothly auto-cranks, releases P-brake (when off Brake), and engages 1st gear automatically!
+    if (isAssisted && targetGas > 0.28) {
+      if (!this.sim.engine.running && !this.sim.engine.cranking) {
+        this.triggerIgnition();
+      } else if (this.sim.engine.running) {
+        if (this.sim.inputs.parkingBrake && targetBrake < 0.05) {
+          this.sim.setInputs({ parkingBrake: false });
+        }
+        if (
+          this.sim.tx.gear === 'N' &&
+          !this.sim.tx.shifting &&
+          this.assistedShiftTimer <= 0 &&
+          speedKmh < 8
+        ) {
+          this.requestGear(1);
+        }
+      }
+    }
+
+    // Hold clutch smoothly down while cranking in gear in Assisted Mode
+    if (isAssisted && this.sim.engine.cranking && this.sim.tx.gear !== 'N') {
+      this.keyClutch = Math.max(this.keyClutch, 0.92);
+    }
+
     // Handle automated clutch dip & synchromesh shift dispatch in Assisted Mode
     if (this.assistedShiftTimer > 0) {
       this.assistedShiftTimer = Math.max(0, this.assistedShiftTimer - dt);
@@ -308,8 +335,11 @@ export class ClutchMasterRuntime {
       targetGas < 0.04 &&
       (targetBrake > 0.05 || (this.sim.challenge.mode !== 'hill-start' && !this.sim.inputs.parkingBrake))
     ) {
-      // Assisted anti-stall standstill hold: automatically keep clutch depressed when stopped in gear off gas
-      this.analogClutch = null;
+      // Assisted anti-stall standstill hold: preserve existing clutch depression before smoothly holding
+      if (this.analogClutch !== null) {
+        this.keyClutch = Math.max(this.keyClutch, this.analogClutch);
+        this.analogClutch = null;
+      }
       this.keyClutch = approach(this.keyClutch, 0.92, 6.5 * dt);
     } else if (this.analogClutch === null || (isAssisted && !this.manualClutchDragging)) {
       if (isAssisted && this.analogClutch !== null && !this.manualClutchDragging) {
@@ -358,9 +388,9 @@ export class ClutchMasterRuntime {
     this.audio.unlock();
     this.clearVolatileInputs();
     this.sim.startChallenge(challengeId);
-    // In Assisted Mode, release sticky initial floor hold into Neutral-ready state cleanly
-    this.analogClutch = this.sim.tx.gear === 'N' ? null : this.sim.clutch.pedal;
-    this.keyClutch = 0;
+    // Preserve clutch depression cleanly so starting in 1st gear never stalls at standstill
+    this.analogClutch = this.sim.settings.assistLevel === 'assisted' || this.sim.tx.gear === 'N' ? null : this.sim.clutch.pedal;
+    this.keyClutch = this.sim.tx.gear === 'N' ? 0 : this.sim.clutch.pedal;
     this.assistedShiftTimer = 0;
     this.assistedPendingGear = null;
     this.renderer.updateVehicleSpecAppearance(this.sim.spec);
@@ -374,8 +404,8 @@ export class ClutchMasterRuntime {
     this.audio.unlock();
     this.clearVolatileInputs();
     this.sim.restartChallenge();
-    this.analogClutch = this.sim.clutch.pedal;
-    this.keyClutch = 0;
+    this.analogClutch = this.sim.settings.assistLevel === 'assisted' || this.sim.tx.gear === 'N' ? null : this.sim.clutch.pedal;
+    this.keyClutch = this.sim.tx.gear === 'N' ? 0 : this.sim.clutch.pedal;
     this.renderer.snapCamera(this.sim.vehicle, this.sim.settings.cameraMode);
     this.platform.gameplayStart();
     this.emitHudNow();
@@ -488,8 +518,25 @@ export class ClutchMasterRuntime {
 
   public triggerIgnition(): void {
     this.audio.unlock();
-    this.sim.setInputs({ ignitionPulse: true });
+    if (this.sim.settings.assistLevel === 'assisted' && !this.sim.engine.running) {
+      this.analogClutch = null;
+      this.keyClutch = 1;
+      this.sim.setInputs({ clutch: 1, ignitionPulse: true });
+    } else {
+      this.sim.setInputs({ ignitionPulse: true });
+    }
     this.emitHudNow();
+  }
+
+  public stepSequentialShift(dir: 1 | -1): void {
+    const order: Gear[] = ['R', 'N', 1, 2, 3, 4, 5];
+    const current = this.sim.tx.targetGear;
+    const idx = order.indexOf(current);
+    const nextIdx = clamp((idx < 0 ? 1 : idx) + dir, 0, order.length - 1);
+    const nextGear = order[nextIdx];
+    if (nextGear !== current) {
+      this.requestGear(nextGear);
+    }
   }
 
   public cycleCamera(): CameraMode {

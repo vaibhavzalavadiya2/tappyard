@@ -327,12 +327,27 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
           data-highlight={tutorialTarget === 'gear1' ? 'true' : 'false'}
         >
           <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">
-              SHIFT
-            </span>
+            <button
+              type="button"
+              onClick={() => getRuntime()?.stepSequentialShift(-1)}
+              className="min-w-[28px] min-h-[26px] inline-flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 border border-slate-600/80 text-[10px] font-black text-slate-200 leading-none cursor-pointer"
+              aria-label="Shift down"
+              title="Shift Down"
+            >
+              ▼
+            </button>
             <span className="cm-font-telemetry text-[10px] font-bold text-amber-300 whitespace-nowrap">
               {activeGear === 'N' ? 'NEUT' : activeGear === 'R' ? 'REV' : `GEAR ${activeGear}`}
             </span>
+            <button
+              type="button"
+              onClick={() => getRuntime()?.stepSequentialShift(1)}
+              className="min-w-[28px] min-h-[26px] inline-flex items-center justify-center rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-[10px] font-black text-amber-300 leading-none cursor-pointer"
+              aria-label="Shift up"
+              title="Shift Up"
+            >
+              ▲
+            </button>
           </div>
 
           <div
@@ -383,8 +398,13 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
                   ) : (
                     <span
                       className={`cm-font-telemetry text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#0b0f14]/85 ${
-                        slot.gear === 1 && tutorialTarget === 'gear1'
-                          ? 'text-amber-300 ring-1 ring-amber-400'
+                        (slot.gear === 1 && tutorialTarget === 'gear1') ||
+                        (hud.assistLevel === 'assisted' &&
+                          hud.engine.running &&
+                          slot.gear === hud.transmission.recommendedGear &&
+                          slot.gear !== 'N' &&
+                          !(slot.gear === 'R' && Math.abs(hud.vehicle.speedKmh) < 2))
+                          ? 'text-emerald-300 ring-1 ring-emerald-400/90'
                           : slot.gear === 'R'
                           ? 'text-sky-300'
                           : 'text-slate-300'

@@ -116,6 +116,9 @@ export class ClutchMasterRenderer {
   private bodyPaintMat: THREE.MeshStandardMaterial | null = null;
   private brakeLightMat: THREE.MeshStandardMaterial | null = null;
   private reverseLightMat: THREE.MeshStandardMaterial | null = null;
+  private exhaustFlashMat: THREE.MeshBasicMaterial | null = null;
+  private exhaustFlashes: THREE.Mesh[] = [];
+  private exhaustFlashTimer = 0;
   private shadowQuad: THREE.Mesh | null = null;
 
   private asphaltTex: THREE.CanvasTexture;
@@ -405,12 +408,27 @@ export class ClutchMasterRenderer {
     plate.position.set(0, 0.44, 2.02);
     this.chassisGroup.add(plate);
 
-    // Dual chrome exhaust tips protruding from rear diffuser
+    // Dual chrome exhaust tips protruding from rear diffuser + subtle upshift exhaust pop flashes
+    this.exhaustFlashes.length = 0;
+    this.exhaustFlashMat = new THREE.MeshBasicMaterial({
+      color: '#ffb547',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    const flashGeo = new THREE.ConeGeometry(0.055, 0.24, 8);
+    flashGeo.rotateX(Math.PI / 2);
     [-0.48, 0.48].forEach((ex) => {
       const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.14, 12), rimMat);
       pipe.rotation.x = Math.PI / 2;
       pipe.position.set(ex, 0.22, 2.04);
       this.chassisGroup.add(pipe);
+
+      const flash = new THREE.Mesh(flashGeo, this.exhaustFlashMat!);
+      flash.position.set(ex, 0.22, 2.18);
+      flash.visible = false;
+      this.chassisGroup.add(flash);
+      this.exhaustFlashes.push(flash);
     });
 
     // Iconic Halo LED Twin Tail Lamps per side
@@ -844,10 +862,24 @@ export class ClutchMasterRenderer {
     clutchVibration: number;
     engineStalled: boolean;
     engineRunning: boolean;
+    exhaustFlash?: boolean;
     dt: number;
   }): void {
     if (this.disposed || !this.activeRoad) return;
     this.timeAccum += opts.dt;
+
+    if (opts.exhaustFlash && !this.reducedMotion) {
+      this.exhaustFlashTimer = 0.09;
+    } else if (this.exhaustFlashTimer > 0) {
+      this.exhaustFlashTimer = Math.max(0, this.exhaustFlashTimer - opts.dt);
+    }
+    if (this.exhaustFlashMat) {
+      const active = this.exhaustFlashTimer > 0;
+      this.exhaustFlashMat.opacity = active ? clamp(this.exhaustFlashTimer / 0.09, 0, 1) * 0.88 : 0;
+      for (const f of this.exhaustFlashes) {
+        f.visible = active;
+      }
+    }
 
     const sample = this.activeRoad.sampleAt(opts.vehicle.distanceM);
     const rx = Math.cos(sample.yawRad);

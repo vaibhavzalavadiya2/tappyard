@@ -263,7 +263,7 @@ export class ClutchMasterAudio {
       }
 
       case 'shift-ok': {
-        // Mechanical H-gate detent click + crisp low gearbox notch thump
+        // Mechanical H-gate detent click + crisp low gearbox notch thump + sporty exhaust lift chirp
         [0, 0.052].forEach((offset, idx) => {
           const o = ctx.createOscillator();
           const g = ctx.createGain();
@@ -277,6 +277,19 @@ export class ClutchMasterAudio {
           o.start(now + offset);
           o.stop(now + offset + 0.065);
         });
+        if (event.streak && event.streak >= 2) {
+          const chime = ctx.createOscillator();
+          const cg = ctx.createGain();
+          const baseHz = 523.25 * Math.pow(1.12246, Math.min(event.streak, 5) - 1);
+          chime.type = 'sine';
+          chime.frequency.setValueAtTime(baseHz, now + 0.04);
+          cg.gain.setValueAtTime(0.065, now + 0.04);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          chime.connect(cg);
+          cg.connect(this.uiGain!);
+          chime.start(now + 0.04);
+          chime.stop(now + 0.24);
+        }
         break;
       }
 
@@ -337,17 +350,18 @@ export class ClutchMasterAudio {
       }
 
       case 'checkpoint': {
-        [523.25, 659.25].forEach((freq, idx) => {
+        const pitchScale = Math.pow(1.12246, Math.max(0, Math.min((event.streak ?? 1) - 1, 4)));
+        [523.25 * pitchScale, 659.25 * pitchScale].forEach((freq, idx) => {
           const o = ctx.createOscillator();
           const g = ctx.createGain();
           o.type = 'sine';
-          o.frequency.setValueAtTime(freq, now + idx * 0.07);
-          g.gain.setValueAtTime(0.09, now + idx * 0.07);
-          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+          o.frequency.setValueAtTime(freq, now + idx * 0.065);
+          g.gain.setValueAtTime(0.10, now + idx * 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.24);
           o.connect(g);
           g.connect(this.uiGain!);
-          o.start(now + idx * 0.07);
-          o.stop(now + idx * 0.07 + 0.24);
+          o.start(now + idx * 0.065);
+          o.stop(now + idx * 0.065 + 0.26);
         });
         break;
       }

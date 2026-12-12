@@ -250,8 +250,8 @@
 /* Interactive H-Pattern Transmission Gate */
 .cm-shifter-panel {
   position: relative;
-  width: 164px;
-  height: 132px;
+  width: 168px;
+  height: 144px;
   border-radius: 14px;
   background: rgba(15, 22, 30, 0.94);
   border: 1px solid rgba(148, 163, 184, 0.24);
@@ -395,8 +395,8 @@
   }
 
   .cm-shifter-panel {
-    width: 134px;
-    height: 146px;
+    width: 138px;
+    height: 152px;
   }
 
   .cm-toast-wrap {
@@ -422,8 +422,8 @@
   }
 
   .cm-shifter-panel {
-    width: 118px;
-    height: 136px;
+    width: 124px;
+    height: 142px;
   }
 }
 
@@ -450,8 +450,8 @@
   }
 
   .cm-shifter-panel {
-    width: 128px;
-    height: 88px;
+    width: 132px;
+    height: 98px;
     padding: 4px 8px 6px;
   }
 

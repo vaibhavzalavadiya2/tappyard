@@ -274,6 +274,22 @@ export default function ClutchMasterClient() {
             </div>
           )}
 
+          {/* UNMISTAKABLE CENTER PUSH-TO-START CTA WHEN ENGINE IS OFF OR STALLED */}
+          {hud?.screen === 'playing' && !hud.engine.running && !hud.engine.cranking && (
+            <div className="absolute bottom-14 sm:bottom-24 left-1/2 -translate-x-1/2 z-[15] pointer-events-auto">
+              <button
+                type="button"
+                onClick={() => runtimeRef.current?.triggerIgnition()}
+                className="cm-font-display inline-flex items-center gap-2 rounded-full border-2 border-amber-300 bg-[#0b0f14]/92 hover:bg-amber-400 hover:text-[#0b0f14] px-5 py-2 text-sm font-extrabold uppercase tracking-wider text-amber-300 shadow-xl shadow-amber-500/20 transition cursor-pointer"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>
+                  {hud.engine.stalled ? 'Engine Stalled — Tap to Restart (E)' : 'Push to Start Engine (E)'}
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* INTERACTIVE LESSON 1 TUTORIAL BANNER & CONTEXTUAL STOPPED HINT */}
           {hud?.screen === 'playing' && hud.tutorial.active && (
             <div className="cm-tutorial-banner">

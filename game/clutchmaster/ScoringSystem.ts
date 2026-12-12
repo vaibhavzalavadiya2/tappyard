@@ -18,6 +18,8 @@ export class ScoringTracker {
   public speedViolations = 0;
   public checkpointsHit = 0;
   public jerkAccum = 0;
+  public livePoints = 0;
+  public streak = 1;
   private prevAccel = 0;
   private eventSeq = 1;
   private lastToast: FeedbackEvent | null = null;
@@ -38,6 +40,8 @@ export class ScoringTracker {
     this.speedViolations = 0;
     this.checkpointsHit = 0;
     this.jerkAccum = 0;
+    this.livePoints = 0;
+    this.streak = 1;
     this.prevAccel = 0;
     this.lastToast = null;
   }
@@ -73,25 +77,40 @@ export class ScoringTracker {
 
   public recordSmoothLaunch(slopePct: number): void {
     this.smoothLaunches += 1;
+    this.streak = Math.min(5, this.streak + 1);
+    const pts = (slopePct > 5 ? 200 : 150) * this.streak;
+    this.livePoints += pts;
     this.clutchScore = clamp(this.clutchScore + 3.5, 0, 100);
     const label = slopePct > 5 ? 'CLEAN HILL LAUNCH' : 'SMOOTH LAUNCH';
-    this.emit('positive', label, slopePct > 5 ? 150 : 100);
+    this.emit('positive', this.streak > 1 ? `${label} x${this.streak}` : label, pts);
   }
 
-  public recordCleanShift(revMatch = false): void {
+  public recordCleanShift(revMatch = false, sweetBand = false): void {
+    this.streak = Math.min(5, this.streak + 1);
     if (revMatch) {
       this.revMatches += 1;
+      const pts = 180 * this.streak;
+      this.livePoints += pts;
       this.shiftScore = clamp(this.shiftScore + 4, 0, 100);
-      this.emit('positive', 'REV-MATCHED SHIFT', 150);
+      this.emit('positive', `REV-MATCHED SHIFT x${this.streak}`, pts);
+    } else if (sweetBand) {
+      this.cleanShifts += 1;
+      const pts = 150 * this.streak;
+      this.livePoints += pts;
+      this.shiftScore = clamp(this.shiftScore + 3, 0, 100);
+      this.emit('positive', `PERFECT SHIFT x${this.streak}`, pts);
     } else {
       this.cleanShifts += 1;
+      const pts = 100 * this.streak;
+      this.livePoints += pts;
       this.shiftScore = clamp(this.shiftScore + 2, 0, 100);
-      this.emit('positive', 'SMOOTH SHIFT', 100);
+      this.emit('positive', this.streak > 1 ? `SMOOTH SHIFT x${this.streak}` : 'SMOOTH SHIFT', pts);
     }
   }
 
   public recordRoughShift(): void {
     this.roughShifts += 1;
+    this.streak = 1;
     this.shiftScore = clamp(this.shiftScore - 7, 25, 100);
     this.smoothScore = clamp(this.smoothScore - 5, 25, 100);
     this.emit('warning', 'ROUGH CLUTCH RELEASE', 0);
@@ -99,12 +118,14 @@ export class ScoringTracker {
 
   public recordGearCrunch(reason = 'GEAR CRUNCH — USE CLUTCH'): void {
     this.crunches += 1;
+    this.streak = 1;
     this.shiftScore = clamp(this.shiftScore - 9, 20, 100);
     this.emit('danger', reason, 0);
   }
 
   public recordOverRev(): void {
     this.overRevs += 1;
+    this.streak = 1;
     this.efficiencyScore = clamp(this.efficiencyScore - 8, 20, 100);
     this.shiftScore = clamp(this.shiftScore - 5, 20, 100);
     this.emit('warning', 'HIGH RPM DOWNSHIFT', 0);
@@ -112,6 +133,7 @@ export class ScoringTracker {
 
   public recordStall(): void {
     this.stalls += 1;
+    this.streak = 1;
     this.clutchScore = clamp(this.clutchScore - 16, 15, 100);
     this.smoothScore = clamp(this.smoothScore - 10, 15, 100);
     this.emit('danger', 'ENGINE STALLED — RESTART', 0);
@@ -125,7 +147,10 @@ export class ScoringTracker {
 
   public recordCheckpoint(bonusLabel = 'CHECKPOINT CLEARED'): void {
     this.checkpointsHit += 1;
-    this.emit('positive', bonusLabel, 100);
+    this.streak = Math.min(5, this.streak + 1);
+    const pts = 200 * this.streak;
+    this.livePoints += pts;
+    this.emit('positive', this.streak > 1 ? `${bonusLabel} · x${this.streak}` : bonusLabel, pts);
   }
 
   public recordSpeedPenalty(label: string): void {
