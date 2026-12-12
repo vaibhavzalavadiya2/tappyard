@@ -172,43 +172,44 @@ export function stepCoupledPowertrainAndVehicle(
     vehicle.maxRollbackM = currentRollback;
   }
 
-  // Lateral steering + road lane following
-  const targetSteerAngle = clamp(opts.steerInput, -1, 1) * 0.42;
-  vehicle.steerAngleRad += (targetSteerAngle - vehicle.steerAngleRad) * clamp(dt * 12, 0, 1);
+  // Lateral steering + road curvature drift response
+  const targetSteerAngle = clamp(opts.steerInput, -1, 1) * 0.44;
+  vehicle.steerAngleRad += (targetSteerAngle - vehicle.steerAngleRad) * clamp(dt * 14, 0, 1);
 
   const absV = Math.abs(vehicle.speedMs);
   if (absV > 0.05) {
     const reverseSign = vehicle.speedMs >= 0 ? 1 : -1;
-    // Manual lateral steering offset rate + optional subtle lane assist
-    const lateralVel = reverseSign * vehicle.steerAngleRad * Math.min(absV, 18) * 0.52;
-    vehicle.lateralOffsetM += lateralVel * dt;
+    // Responsive manual lane steering plus subtle cornering feel when Free Steer is active
+    const lateralVel = reverseSign * vehicle.steerAngleRad * Math.min(absV, 22) * 0.68;
+    const cornerDrift = opts.laneAssist ? 0 : -roadSample.curvature * vehicle.speedMs * absV * 0.18;
+    vehicle.lateralOffsetM += (lateralVel + cornerDrift) * dt;
 
-    if (opts.laneAssist && Math.abs(opts.steerInput) < 0.08) {
-      vehicle.lateralOffsetM += -vehicle.lateralOffsetM * clamp(dt * 1.4, 0, 1);
+    if (opts.laneAssist && Math.abs(opts.steerInput) < 0.06) {
+      vehicle.lateralOffsetM += -vehicle.lateralOffsetM * clamp(dt * 0.72, 0, 1);
     }
 
-    // Soft guardrail barrier keep (-2.85m .. +2.85m lane corridor)
-    if (Math.abs(vehicle.lateralOffsetM) > 2.85) {
-      vehicle.lateralOffsetM = Math.sign(vehicle.lateralOffsetM) * 2.85;
-      vehicle.speedMs *= 0.985;
+    // Smooth guardrail edge buffer (-2.55m .. +2.55m corridor matching scenic two-lane highway)
+    if (Math.abs(vehicle.lateralOffsetM) > 2.55) {
+      vehicle.lateralOffsetM = Math.sign(vehicle.lateralOffsetM) * 2.55;
+      vehicle.speedMs *= 0.99;
     }
   }
 
   vehicle.headingRad = clamp(
-    -vehicle.steerAngleRad * 0.24 * clamp(absV / 8, 0, 1) - vehicle.lateralOffsetM * 0.035,
-    -0.38,
-    0.38
+    -vehicle.steerAngleRad * 0.28 * clamp(absV / 6, 0, 1) - vehicle.lateralOffsetM * 0.025,
+    -0.42,
+    0.42
   );
 
   // Spin wheels physically proportionally to speed
   vehicle.wheelRotationRad += (vehicle.speedMs / spec.wheelRadiusM) * dt;
 
-  // Weight-transfer body pitch (squat on launch, dive on braking) & roll
-  const targetPitch = clamp(-vehicle.accelMs2 * 0.0085, -0.055, 0.055);
-  vehicle.pitchRad += (targetPitch - vehicle.pitchRad) * clamp(dt * 10, 0, 1);
-  const lateralAccelApprox = (vehicle.speedMs * Math.min(absV, 18) * (vehicle.steerAngleRad + roadSample.curvature * 12)) * 0.15;
-  const targetRoll = clamp(lateralAccelApprox * 0.006, -0.045, 0.045);
-  vehicle.rollRad += (targetRoll - vehicle.rollRad) * clamp(dt * 10, 0, 1);
+  // Weight-transfer body pitch (squat on launch, dive on braking) & cornering body roll
+  const targetPitch = clamp(-vehicle.accelMs2 * 0.0115, -0.065, 0.065);
+  vehicle.pitchRad += (targetPitch - vehicle.pitchRad) * clamp(dt * 11, 0, 1);
+  const lateralAccelApprox = (vehicle.speedMs * Math.min(absV, 22) * (vehicle.steerAngleRad + roadSample.curvature * 14)) * 0.17;
+  const targetRoll = clamp(lateralAccelApprox * 0.0075, -0.055, 0.055);
+  vehicle.rollRad += (targetRoll - vehicle.rollRad) * clamp(dt * 11, 0, 1);
 
   vehicle.brakeLightsOn = opts.brakeInput > 0.05 || opts.parkingBrake;
   vehicle.parkingBrake = opts.parkingBrake;

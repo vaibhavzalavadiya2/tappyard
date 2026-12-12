@@ -33,6 +33,10 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
   const shifterPointerId = useRef<number | null>(null);
   const steerLeftPtr = useRef<number | null>(null);
   const steerRightPtr = useRef<number | null>(null);
+  const brakeDownY = useRef<number>(0);
+  const gasDownY = useRef<number>(0);
+  const brakeDragged = useRef<boolean>(false);
+  const gasDragged = useRef<boolean>(false);
 
   const tutorialTarget = hud.tutorial.active ? hud.tutorial.highlightControl : 'none';
 
@@ -74,16 +78,24 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
   };
 
   // ---- SPRING-RETURN PEDALS (BRAKE & GAS) ----
+  // Clicking or holding anywhere on the pedal delivers instant 82% punchy actuation;
+  // sliding up/down past 6px unlocks full continuous 15%–100% analog feathering!
   const onBrakeDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     brakePointerId.current = e.pointerId;
+    brakeDownY.current = e.clientY;
+    brakeDragged.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
-    getRuntime()?.setAnalogBrake(Math.max(0.25, ratioFromVerticalTrack(brakeTrackRef.current, e.clientY)));
+    const r = ratioFromVerticalTrack(brakeTrackRef.current, e.clientY);
+    getRuntime()?.setAnalogBrake(Math.max(0.82, r));
   };
 
   const onBrakeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (brakePointerId.current !== e.pointerId) return;
-    getRuntime()?.setAnalogBrake(Math.max(0.15, ratioFromVerticalTrack(brakeTrackRef.current, e.clientY)));
+    const dy = e.clientY - brakeDownY.current;
+    if (!brakeDragged.current && Math.abs(dy) < 7) return;
+    brakeDragged.current = true;
+    getRuntime()?.setAnalogBrake(Math.min(1, Math.max(0.15, 0.82 + dy / 70)));
   };
 
   const onBrakeUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -98,13 +110,19 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
   const onGasDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     gasPointerId.current = e.pointerId;
+    gasDownY.current = e.clientY;
+    gasDragged.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
-    getRuntime()?.setAnalogThrottle(Math.max(0.22, ratioFromVerticalTrack(gasTrackRef.current, e.clientY)));
+    const r = ratioFromVerticalTrack(gasTrackRef.current, e.clientY);
+    getRuntime()?.setAnalogThrottle(Math.max(0.82, r));
   };
 
   const onGasMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (gasPointerId.current !== e.pointerId) return;
-    getRuntime()?.setAnalogThrottle(Math.max(0.12, ratioFromVerticalTrack(gasTrackRef.current, e.clientY)));
+    const dy = e.clientY - gasDownY.current;
+    if (!gasDragged.current && Math.abs(dy) < 7) return;
+    gasDragged.current = true;
+    getRuntime()?.setAnalogThrottle(Math.min(1, Math.max(0.15, 0.82 + dy / 70)));
   };
 
   const onGasUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -192,7 +210,12 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
           <div ref={clutchTrackRef} className="cm-pedal-groove">
             <div
               className="cm-bite-band"
-              style={{ top: `${biteTopPct}%`, height: `${biteHeightPct}%` }}
+              style={{
+                top: `${biteTopPct}%`,
+                height: `${biteHeightPct}%`,
+                background: hud.clutch.inBiteZone ? 'rgba(245, 158, 11, 0.55)' : undefined,
+                boxShadow: hud.clutch.inBiteZone ? '0 0 12px rgba(255, 181, 71, 0.65)' : undefined,
+              }}
               title="Bite Zone"
             >
               <span className="block text-center text-[7px] font-black tracking-tighter text-amber-200/90 mt-2">
@@ -202,10 +225,10 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
             <div
               className="cm-pedal-fill"
               style={{
-                height: `${Math.round(hud.clutch.engagement * 100)}%`,
+                height: `${clutchPct}%`,
                 background: hud.clutch.inBiteZone
-                  ? 'linear-gradient(0deg, rgba(245,158,11,0.92), rgba(255,181,71,0.62))'
-                  : 'rgba(255,181,71,0.45)',
+                  ? 'linear-gradient(0deg, rgba(245,158,11,0.92), rgba(255,181,71,0.52))'
+                  : 'linear-gradient(0deg, rgba(56,189,248,0.58), rgba(56,189,248,0.2))',
               }}
             />
             <div className="cm-pedal-plate" style={{ top: `${Math.max(12, Math.min(88, 12 + clutchPct * 0.76))}%` }}>
@@ -214,7 +237,7 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
             </div>
           </div>
           <span className="cm-font-telemetry mt-1 text-[10px] font-bold text-amber-200">
-            {hud.clutch.inBiteZone ? 'BITE' : clutchPct >= 65 ? 'OPEN' : 'LOCK'}
+            {hud.clutch.inBiteZone ? 'BITE!' : clutchPct >= 65 ? 'PRESSED' : 'LOCKED'}
           </span>
         </div>
 

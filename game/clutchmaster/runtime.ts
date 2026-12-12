@@ -50,6 +50,7 @@ export class ClutchMasterRuntime {
   private manualClutchDragging = false;
   private assistedShiftTimer = 0;
   private assistedPendingGear: Gear | null = null;
+  private shiftThrottleCutTimer = 0;
 
   constructor(opts: ClutchMasterRuntimeOptions) {
     this.onHudUpdate = opts.onHudUpdate;
@@ -132,6 +133,7 @@ export class ClutchMasterRuntime {
     this.analogThrottle = 0;
     this.analogBrake = 0;
     this.analogSteer = 0;
+    this.shiftThrottleCutTimer = 0;
     this.sim.setInputs({ throttle: 0, brake: 0, steer: 0 });
   }
 
@@ -279,34 +281,52 @@ export class ClutchMasterRuntime {
     // Keyboard clutch ramps smoothly and lingers progressively through the Bite Zone [0.72..0.30]
     const wantClutch = this.keys.has('KeyC') ? 1 : 0;
     const isAssisted = this.sim.settings.assistLevel === 'assisted';
+    const targetGas = Math.max(this.keyThrottle, this.analogThrottle);
+    const targetBrake = Math.max(this.keyBrake, this.analogBrake);
+    const speedKmh = Math.abs(this.sim.vehicle.speedKmh);
 
-    // Handle automated clutch dip & shift dispatch when Assisted Mode handles gear changes
+    if (this.shiftThrottleCutTimer > 0) {
+      this.shiftThrottleCutTimer = Math.max(0, this.shiftThrottleCutTimer - dt);
+    }
+
+    // Handle automated clutch dip & synchromesh shift dispatch in Assisted Mode
     if (this.assistedShiftTimer > 0) {
       this.assistedShiftTimer = Math.max(0, this.assistedShiftTimer - dt);
-      this.keyClutch = approach(this.keyClutch, 1, 9.0 * dt);
-      if (this.assistedPendingGear !== null && this.keyClutch >= 0.72) {
+      this.keyClutch = approach(this.keyClutch, 1, 14.0 * dt);
+      if (this.assistedPendingGear !== null && this.keyClutch >= 0.65) {
         const g = this.assistedPendingGear;
         this.assistedPendingGear = null;
         this.sim.setInputs({ requestedGear: g });
       }
     } else if (wantClutch > 0) {
-      this.keyClutch = approach(this.keyClutch, 1, 4.0 * pSens * dt);
+      this.keyClutch = approach(this.keyClutch, 1, 4.2 * pSens * dt);
+    } else if (
+      isAssisted &&
+      !this.manualClutchDragging &&
+      this.sim.tx.gear !== 'N' &&
+      speedKmh < 2.2 &&
+      targetGas < 0.04 &&
+      (targetBrake > 0.05 || (this.sim.challenge.mode !== 'hill-start' && !this.sim.inputs.parkingBrake))
+    ) {
+      // Assisted anti-stall standstill hold: automatically keep clutch depressed when stopped in gear off gas
+      this.analogClutch = null;
+      this.keyClutch = approach(this.keyClutch, 0.92, 6.5 * dt);
     } else if (this.analogClutch === null || (isAssisted && !this.manualClutchDragging)) {
-      const targetGas = Math.max(this.keyThrottle, this.analogThrottle);
-      const speedKmh = Math.abs(this.sim.vehicle.speedKmh);
-
       if (isAssisted && this.analogClutch !== null && !this.manualClutchDragging) {
-        // In Assisted mode, if player shifted via H-gate or left clutch held on gas apply,
-        // feather smoothly down through the bite point automatically on gas without stalling!
-        if (this.sim.tx.gear !== 'N' && targetGas > 0.08 && !this.sim.inputs.parkingBrake) {
+        // In Assisted mode, if clutch started held for launch, glide crisply through bite on throttle
+        if (this.sim.tx.gear !== 'N' && targetGas > 0.05 && !this.sim.inputs.parkingBrake) {
           const inBite = this.analogClutch <= 0.72 && this.analogClutch >= 0.28;
-          const rate = speedKmh < 12 && inBite ? 0.55 : 2.1;
+          const rate = inBite && speedKmh < 12 ? 0.85 + targetGas * 0.45 : 3.2;
           this.analogClutch = approach(this.analogClutch, 0, rate * dt);
           if (this.analogClutch <= 0.01) this.analogClutch = null;
         }
       } else if (this.analogClutch === null) {
         const inBiteTravel = this.keyClutch <= 0.74 && this.keyClutch >= 0.28;
-        const releaseRate = inBiteTravel ? (isAssisted && speedKmh < 12 ? 0.52 : 0.72) : 2.6;
+        const releaseRate = inBiteTravel
+          ? isAssisted && speedKmh < 12
+            ? 0.82 + targetGas * 0.48
+            : 1.45
+          : 3.6;
         this.keyClutch = approach(this.keyClutch, 0, releaseRate * dt);
       }
     }
@@ -314,9 +334,14 @@ export class ClutchMasterRuntime {
     const effectiveClutch =
       this.analogClutch !== null ? clamp(Math.max(this.analogClutch, this.keyClutch), 0, 1) : this.keyClutch;
 
+    // Smooth electronic throttle lift during Assisted gear shifts prevents rev-limiter bounce!
+    const rawThrottle = targetGas;
+    const isAutoLiftingForShift = isAssisted && (this.shiftThrottleCutTimer > 0 || this.sim.tx.shifting);
+    const effectiveThrottle = isAutoLiftingForShift ? Math.min(rawThrottle, 0.06) : rawThrottle;
+
     this.sim.setInputs({
-      throttle: Math.max(this.keyThrottle, this.analogThrottle),
-      brake: Math.max(this.keyBrake, this.analogBrake),
+      throttle: effectiveThrottle,
+      brake: targetBrake,
       clutch: effectiveClutch,
       steer: Math.abs(this.analogSteer) > 0.04 ? this.analogSteer : this.keySteer,
     });
@@ -445,9 +470,10 @@ export class ClutchMasterRuntime {
       !this.manualClutchDragging &&
       !this.keys.has('KeyC')
     ) {
-      // Smooth beginner clutch assist: depress clutch, shift cleanly, then release through bite zone
+      // Smooth beginner clutch assist + brief throttle lift: dip clutch, shift cleanly, feather smoothly out
       this.analogClutch = null;
-      this.assistedShiftTimer = 0.24;
+      this.assistedShiftTimer = 0.12;
+      this.shiftThrottleCutTimer = 0.21;
       this.assistedPendingGear = gear;
       return;
     }

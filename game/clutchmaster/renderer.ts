@@ -122,8 +122,9 @@ export class ClutchMasterRenderer {
   private grassTex: THREE.CanvasTexture;
   private skyTex: THREE.CanvasTexture;
 
-  private camPos = new THREE.Vector3(0, 2.2, 6);
-  private camLook = new THREE.Vector3(0, 0.8, -12);
+  private camPos = new THREE.Vector3(0, 1.85, 5.2);
+  private camLook = new THREE.Vector3(0, 0.85, -14);
+  private smoothedAccelLag = 0;
   private timeAccum = 0;
   private quality: GraphicsQuality = 'high';
   private reducedMotion = false;
@@ -289,100 +290,150 @@ export class ClutchMasterRenderer {
     this.shadowQuad.position.y = 0.025;
     this.carRoot.add(this.shadowQuad);
 
-    // Lower chassis & sculpted compact hatchback silhouette (car faces -Z)
-    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.56, 3.92), this.bodyPaintMat);
-    lowerBody.position.set(0, 0.52, 0);
-    lowerBody.castShadow = true;
-    lowerBody.receiveShadow = true;
-    this.chassisGroup.add(lowerBody);
+    // Sculpted Two-Zone European Hot-Hatch Body: Lower muscular shoulder hull + tapered glasshouse cabin
+    const lowerProfile = new THREE.Shape();
+    lowerProfile.moveTo(-1.90, 0.25);
+    lowerProfile.lineTo(-1.95, 0.78);
+    lowerProfile.lineTo(-1.42, 0.84);
+    lowerProfile.lineTo(0.92, 0.84);
+    lowerProfile.lineTo(1.86, 0.70);
+    lowerProfile.lineTo(1.96, 0.36);
+    lowerProfile.lineTo(1.86, 0.25);
+    lowerProfile.closePath();
 
-    // Tapered front hood wedge
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 1.18), this.bodyPaintMat);
-    hood.position.set(0, 0.78, -1.28);
-    hood.rotation.x = 0.09;
-    hood.castShadow = true;
-    this.chassisGroup.add(hood);
+    const lowerGeo = new THREE.ExtrudeGeometry(lowerProfile, {
+      depth: 1.56,
+      bevelEnabled: true,
+      bevelThickness: 0.08,
+      bevelSize: 0.05,
+      bevelSegments: 2,
+      curveSegments: 4,
+    });
+    lowerGeo.translate(0, 0, -0.78);
+    lowerGeo.rotateY(Math.PI / 2);
+    const lowerMesh = new THREE.Mesh(lowerGeo, this.bodyPaintMat);
+    lowerMesh.castShadow = true;
+    lowerMesh.receiveShadow = true;
+    this.chassisGroup.add(lowerMesh);
 
-    // Greenhouse cabin with sculpted body-colored C-pillars & slanted rear hatch glass
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.46, 1.72), glassMat);
-    cabin.position.set(0, 1.0, 0.14);
-    cabin.castShadow = true;
-    this.chassisGroup.add(cabin);
+    // Tinted panoramic cabin greenhouse resting clearly on beltline with raked front & rear hatch glass
+    const cabinProfile = new THREE.Shape();
+    cabinProfile.moveTo(-1.82, 0.81);
+    cabinProfile.lineTo(-1.26, 1.24);
+    cabinProfile.lineTo(0.28, 1.24);
+    cabinProfile.lineTo(0.88, 0.81);
+    cabinProfile.closePath();
 
-    // Angled rear hatchback glass & C-pillars framing tail
-    const hatchGlass = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.48, 0.12), glassMat);
-    hatchGlass.position.set(0, 1.0, 1.08);
-    hatchGlass.rotation.x = 0.56;
-    this.chassisGroup.add(hatchGlass);
+    const glassGeo = new THREE.ExtrudeGeometry(cabinProfile, {
+      depth: 1.44,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.02,
+      bevelSegments: 1,
+    });
+    glassGeo.translate(0, 0, -0.72);
+    glassGeo.rotateY(Math.PI / 2);
+    const cabinGlass = new THREE.Mesh(glassGeo, glassMat);
+    cabinGlass.castShadow = true;
+    this.chassisGroup.add(cabinGlass);
 
-    [-0.68, 0.68].forEach((px) => {
-      const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.22), this.bodyPaintMat!);
-      cPillar.position.set(px, 1.01, 1.05);
-      cPillar.rotation.x = 0.52;
+    // Body-painted Roof Cap & Sculpted Side C-Pillars / A-Pillars framing the glasshouse
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.08, 1.58), this.bodyPaintMat);
+    roofCap.position.set(0, 1.27, 0.49);
+    roofCap.castShadow = true;
+    this.chassisGroup.add(roofCap);
+
+    [-0.70, 0.70].forEach((px) => {
+      const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.22), this.bodyPaintMat!);
+      cPillar.position.set(px, 1.02, 1.54);
+      cPillar.rotation.x = -0.88;
       cPillar.castShadow = true;
       this.chassisGroup.add(cPillar);
+
+      const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.54, 0.14), this.bodyPaintMat!);
+      aPillar.position.set(px, 1.02, -0.58);
+      aPillar.rotation.x = 0.88;
+      this.chassisGroup.add(aPillar);
     });
 
-    // Roof cap & rear hatch spoiler
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 1.56), this.bodyPaintMat);
-    roof.position.set(0, 1.27, 0.24);
-    roof.castShadow = true;
-    this.chassisGroup.add(roof);
-
-    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.07, 0.24), trimMat);
-    spoiler.position.set(0, 1.28, 1.16);
+    // Gloss black rear hatch spoiler lip & roof shark-fin antenna
+    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.07, 0.24), trimMat);
+    spoiler.position.set(0, 1.32, 1.34);
+    spoiler.rotation.x = -0.14;
     this.chassisGroup.add(spoiler);
 
-    // Side mirrors
-    [-0.95, 0.95].forEach((mx) => {
+    const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 0.18), trimMat);
+    sharkFin.position.set(0, 1.37, 0.86);
+    sharkFin.rotation.x = 0.28;
+    this.chassisGroup.add(sharkFin);
+
+    // Side wing mirrors
+    [-0.96, 0.96].forEach((mx) => {
       const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.10, 0.16), this.bodyPaintMat!);
-      mirror.position.set(mx, 0.88, -0.58);
+      mirror.position.set(mx, 0.86, -0.58);
       this.chassisGroup.add(mirror);
     });
 
-    // Lower dark splitter, side skirts & rear diffuser
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.14, 3.98), trimMat);
-    skirt.position.set(0, 0.26, 0);
+    // Lower dark aero splitter, side skirts, wheel-arch flares & rear diffuser
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.11, 3.88), trimMat);
+    skirt.position.set(0, 0.23, -0.02);
     this.chassisGroup.add(skirt);
 
-    // Rear license plate
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.15, 0.12), trimMat);
+    diffuser.position.set(0, 0.28, 1.98);
+    this.chassisGroup.add(diffuser);
+
+    // Sculpted wheel arch flare trims framing each wheel well
+    const archGeo = new THREE.TorusGeometry(0.36, 0.045, 6, 14, Math.PI);
+    archGeo.rotateY(Math.PI / 2);
+    [
+      [-0.86, 0.34, -1.24],
+      [0.86, 0.34, -1.24],
+      [-0.86, 0.34, 1.24],
+      [0.86, 0.34, 1.24],
+    ].forEach(([ax, ay, az]) => {
+      const arch = new THREE.Mesh(archGeo, trimMat);
+      arch.position.set(ax, ay, az);
+      this.chassisGroup.add(arch);
+    });
+
+    // Recessed rear license plate
     const plate = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.11, 0.03),
-      new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.4 })
+      new THREE.BoxGeometry(0.44, 0.10, 0.025),
+      new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.45 })
     );
-    plate.position.set(0, 0.44, 1.97);
+    plate.position.set(0, 0.44, 2.02);
     this.chassisGroup.add(plate);
 
-    // Dual exhaust tips
+    // Dual chrome exhaust tips protruding from rear diffuser
     [-0.48, 0.48].forEach((ex) => {
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 10), rimMat);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.14, 12), rimMat);
       pipe.rotation.x = Math.PI / 2;
-      pipe.position.set(ex, 0.23, 2.0);
+      pipe.position.set(ex, 0.22, 2.04);
       this.chassisGroup.add(pipe);
     });
 
-    // Iconic Twin Round Tail Lights per side (inspired by reference image!)
+    // Iconic Halo LED Twin Tail Lamps per side
     [-0.68, -0.49, 0.49, 0.68].forEach((tx) => {
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.04, 16), this.brakeLightMat!);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(tx, 0.64, 1.96);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.018, 8, 18), this.brakeLightMat!);
+      ring.position.set(tx, 0.64, 2.02);
       this.chassisGroup.add(ring);
     });
 
     // Reverse White Indicators
     [-0.28, 0.28].forEach((rx) => {
-      const rev = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.03), this.reverseLightMat!);
-      rev.position.set(rx, 0.56, 1.97);
+      const rev = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.025), this.reverseLightMat!);
+      rev.position.set(rx, 0.56, 2.02);
       this.chassisGroup.add(rev);
     });
 
-    // Front Headlights & Grille
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.18, 0.04), trimMat);
-    grille.position.set(0, 0.46, -1.97);
+    // Front Headlights & Honeycomb Grille
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.16, 0.04), trimMat);
+    grille.position.set(0, 0.44, -2.02);
     this.chassisGroup.add(grille);
     [-0.64, 0.64].forEach((hx) => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.05), headlightMat);
-      hl.position.set(hx, 0.60, -1.96);
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.10, 0.04), headlightMat);
+      hl.position.set(hx, 0.56, -2.01);
       this.chassisGroup.add(hl);
     });
 
@@ -455,7 +506,7 @@ export class ClutchMasterRenderer {
     const samples = road.samples;
     if (samples.length < 2) return;
 
-    const roadHalfW = 4.5;
+    const roadHalfW = 3.7;
     const terrainSpan = 56;
 
     // 1. Extruded Asphalt Highway Ribbon & Green Roadside Hillside Skirts
@@ -484,7 +535,7 @@ export class ClutchMasterRenderer {
         s.worldX + rx * roadHalfW, s.elevationM + 0.01, s.worldZ + rz * roadHalfW
       );
       roadNormals.push(0, 1, 0, 0, 1, 0);
-      roadUvs.push(0, totalLen * 0.095, 1, totalLen * 0.095);
+      roadUvs.push(0, totalLen * 0.175, 1, totalLen * 0.175);
 
       // Undulating green hills flanking road smoothly
       const ridgeL = 3.2 + Math.sin(s.distanceM * 0.025) * 2.4 + Math.cos(s.distanceM * 0.009) * 2.0;
@@ -541,7 +592,7 @@ export class ClutchMasterRenderer {
     hillMesh.receiveShadow = true;
     this.trackGroup.add(hillMesh);
 
-    // 2. Instanced Highway Guardrail Posts & Continuous Metal Beam Rails
+    // 2. Instanced Highway Guardrail Posts, Continuous Metal Beams & High-Contrast Speed Delineator Bollards
     const railStep = 3; // every 6m
     const railCount = Math.floor(samples.length / railStep) * 2;
     const postGeo = new THREE.BoxGeometry(0.14, 0.72, 0.14);
@@ -560,7 +611,7 @@ export class ClutchMasterRenderer {
       const rz = Math.sin(s.yawRad);
       for (const side of [-1, 1]) {
         if (idx >= railCount) break;
-        const offset = (roadHalfW + 0.45) * side;
+        const offset = (roadHalfW + 0.38) * side;
         dummy.position.set(s.worldX + rx * offset, s.elevationM + 0.36, s.worldZ + rz * offset);
         dummy.rotation.set(s.slopeRad, -s.yawRad, 0, 'YXZ');
         dummy.updateMatrix();
@@ -578,15 +629,55 @@ export class ClutchMasterRenderer {
     beams.instanceMatrix.needsUpdate = true;
     this.trackGroup.add(posts, beams);
 
-    // 3. Instanced Scenic Pine/Countryside Trees + Background Alpine Mountain Peaks
-    const treeSamples = Math.min(90, Math.floor(samples.length / 4));
+    // Roadside speed-sense reflective chevron bollards every 18m
+    const bollardStep = 9;
+    const bollardCount = Math.floor(samples.length / bollardStep) * 2;
+    const bollardBody = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.10, 0.92, 0.10),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 }),
+      bollardCount
+    );
+    const bollardCap = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.12, 0.16, 0.12),
+      new THREE.MeshBasicMaterial({ color: '#f59e0b' }),
+      bollardCount
+    );
+    let bIdx = 0;
+    for (let i = 3; i < samples.length && bIdx + 2 <= bollardCount; i += bollardStep) {
+      const s = samples[i];
+      const rx = Math.cos(s.yawRad);
+      const rz = Math.sin(s.yawRad);
+      for (const side of [-1, 1]) {
+        const off = (roadHalfW + 0.72) * side;
+        dummy.position.set(s.worldX + rx * off, s.elevationM + 0.46, s.worldZ + rz * off);
+        dummy.rotation.set(0, -s.yawRad, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        bollardBody.setMatrixAt(bIdx, dummy.matrix);
+        dummy.position.set(s.worldX + rx * off, s.elevationM + 0.82, s.worldZ + rz * off);
+        dummy.updateMatrix();
+        bollardCap.setMatrixAt(bIdx, dummy.matrix);
+        bIdx++;
+      }
+    }
+    bollardBody.count = bIdx;
+    bollardCap.count = bIdx;
+    bollardBody.instanceMatrix.needsUpdate = true;
+    bollardCap.instanceMatrix.needsUpdate = true;
+    this.trackGroup.add(bollardBody, bollardCap);
+
+    // 3. Multi-Tier Layered Alpine Pine Trees + Snow-Dusted Mountains + Horizon Clouds
+    const treeSamples = Math.min(95, Math.floor(samples.length / 4));
     const treeCount = treeSamples * 2;
-    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1.8, 7);
+    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 1.8, 7);
     const trunkMat = new THREE.MeshStandardMaterial({ color: '#5c4033', roughness: 0.9 });
-    const crownGeo = new THREE.ConeGeometry(1.65, 4.6, 8);
-    const crownMat = new THREE.MeshStandardMaterial({ color: '#2e6134', roughness: 0.85 });
+    const crownLowGeo = new THREE.ConeGeometry(1.85, 3.3, 8);
+    const crownLowMat = new THREE.MeshStandardMaterial({ color: '#245831', roughness: 0.88 });
+    const crownHighGeo = new THREE.ConeGeometry(1.32, 3.2, 8);
+    const crownHighMat = new THREE.MeshStandardMaterial({ color: '#31723d', roughness: 0.84 });
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
-    const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treeCount);
+    const crownsLow = new THREE.InstancedMesh(crownLowGeo, crownLowMat, treeCount);
+    const crownsHigh = new THREE.InstancedMesh(crownHighGeo, crownHighMat, treeCount);
 
     let tIdx = 0;
     for (let i = 2; i < samples.length && tIdx + 2 <= treeCount; i += 4) {
@@ -594,47 +685,72 @@ export class ClutchMasterRenderer {
       const rx = Math.cos(s.yawRad);
       const rz = Math.sin(s.yawRad);
       for (const side of [-1, 1]) {
-        const dist = 10 + ((i * 7 + (side > 0 ? 5 : 2)) % 14);
-        const hVar = 0.8 + ((i * 3) % 5) * 0.14;
+        const dist = 8.8 + ((i * 7 + (side > 0 ? 5 : 2)) % 14);
+        const hVar = 0.85 + ((i * 3) % 5) * 0.14;
         const bx = s.worldX + rx * (dist * side);
         const bz = s.worldZ + rz * (dist * side);
-        const by = s.elevationM + 0.4 + dist * 0.08;
+        const by = s.elevationM + 0.35 + dist * 0.08;
         dummy.position.set(bx, by + 0.9 * hVar, bz);
         dummy.rotation.set(0, (i * 1.3) % Math.PI, 0);
         dummy.scale.set(hVar, hVar, hVar);
         dummy.updateMatrix();
         trunks.setMatrixAt(tIdx, dummy.matrix);
 
-        dummy.position.set(bx, by + 3.4 * hVar, bz);
+        dummy.position.set(bx, by + 2.6 * hVar, bz);
         dummy.updateMatrix();
-        crowns.setMatrixAt(tIdx, dummy.matrix);
+        crownsLow.setMatrixAt(tIdx, dummy.matrix);
+
+        dummy.position.set(bx, by + 4.3 * hVar, bz);
+        dummy.updateMatrix();
+        crownsHigh.setMatrixAt(tIdx, dummy.matrix);
         tIdx++;
       }
     }
     trunks.count = tIdx;
-    crowns.count = tIdx;
+    crownsLow.count = tIdx;
+    crownsHigh.count = tIdx;
     trunks.instanceMatrix.needsUpdate = true;
-    crowns.instanceMatrix.needsUpdate = true;
-    this.trackGroup.add(trunks, crowns);
+    crownsLow.instanceMatrix.needsUpdate = true;
+    crownsHigh.instanceMatrix.needsUpdate = true;
+    this.trackGroup.add(trunks, crownsLow, crownsHigh);
 
-    // Distant jagged alpine mountains along horizon
-    const peakMat = new THREE.MeshStandardMaterial({ color: '#57728c', roughness: 0.95, metalness: 0.04 });
+    // Distant jagged alpine mountains with snow-dusted peaks & high altitude clouds
+    const peakMat = new THREE.MeshStandardMaterial({ color: '#4d6882', roughness: 0.94, metalness: 0.05 });
+    const snowMat = new THREE.MeshStandardMaterial({ color: '#edf5fc', roughness: 0.72, metalness: 0.02 });
+    const cloudMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.76 });
     for (let m = 0; m < 10; m++) {
       const frac = m / 9;
       const sample = road.sampleAt(-20 + frac * (spec.targetDistanceM + 160));
       const side = m % 2 === 0 ? -1 : 1;
       const rx = Math.cos(sample.yawRad);
       const rz = Math.sin(sample.yawRad);
-      const mh = 68 + (m % 3) * 32;
-      const mr = 54 + (m % 2) * 24;
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 6), peakMat);
-      peak.position.set(
-        sample.worldX + rx * (120 * side),
-        sample.elevationM + mh * 0.32 - 14,
-        sample.worldZ + rz * (120 * side)
-      );
+      const mh = 72 + (m % 3) * 34;
+      const mr = 56 + (m % 2) * 24;
+      const px = sample.worldX + rx * (126 * side);
+      const py = sample.elevationM + mh * 0.32 - 14;
+      const pz = sample.worldZ + rz * (126 * side);
+
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 7), peakMat);
+      peak.position.set(px, py, pz);
       peak.rotation.y = m * 0.7;
       this.trackGroup.add(peak);
+
+      const capH = mh * 0.34;
+      const snowCap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.345, capH, 7), snowMat);
+      snowCap.position.set(px, py + mh * 0.5 - capH * 0.49, pz);
+      snowCap.rotation.y = m * 0.7;
+      this.trackGroup.add(snowCap);
+
+      if (m % 2 === 0) {
+        const cloud = new THREE.Mesh(new THREE.DodecahedronGeometry(14 + (m % 3) * 4, 1), cloudMat);
+        cloud.scale.set(2.4, 0.55, 1.3);
+        cloud.position.set(
+          sample.worldX + rx * (-45 * side),
+          sample.elevationM + 86 + (m % 4) * 10,
+          sample.worldZ + rz * (-45 * side)
+        );
+        this.trackGroup.add(cloud);
+      }
     }
 
     // 4. Checkpoint Portals, Speed Gates & Painted Asphalt Target Bays
@@ -702,12 +818,19 @@ export class ClutchMasterRenderer {
     const worldForward = new THREE.Vector3(0, 0, -1).applyEuler(this.carRoot.rotation);
     const worldUp = new THREE.Vector3(0, 1, 0).applyEuler(this.carRoot.rotation);
     if (mode === 'chase') {
+      this.smoothedAccelLag = 0;
       this.camPos
         .copy(this.carRoot.position)
-        .addScaledVector(worldForward, -5.6)
-        .addScaledVector(worldUp, 2.08);
-      const ahead = this.activeRoad.sampleAt(vehicle.distanceM + 14);
-      this.camLook.set(ahead.worldX, ahead.elevationM + 0.95, ahead.worldZ);
+        .addScaledVector(worldForward, -4.75)
+        .addScaledVector(worldUp, 1.72);
+      const ahead = this.activeRoad.sampleAt(vehicle.distanceM + 16);
+      const arx = Math.cos(ahead.yawRad);
+      const arz = Math.sin(ahead.yawRad);
+      this.camLook.set(
+        ahead.worldX + arx * vehicle.lateralOffsetM * 0.55,
+        ahead.elevationM + 0.88,
+        ahead.worldZ + arz * vehicle.lateralOffsetM * 0.55
+      );
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(this.camLook);
     }
@@ -808,24 +931,38 @@ export class ClutchMasterRenderer {
     }
 
     if (opts.cameraMode === 'chase') {
+      const targetAccelLag = this.reducedMotion ? 0 : clamp(opts.vehicle.accelMs2 * 0.055, -0.22, 0.36);
+      this.smoothedAccelLag += (targetAccelLag - this.smoothedAccelLag) * clamp(opts.dt * 7, 0, 1);
+
+      const speedHum =
+        !this.reducedMotion && Math.abs(opts.speedKmh) > 16
+          ? Math.sin(this.timeAccum * 26) * clamp((Math.abs(opts.speedKmh) - 16) / 100, 0, 1) * 0.014
+          : 0;
+
       const targetPos = this.carRoot.position
         .clone()
-        .addScaledVector(worldForward, -5.6)
-        .addScaledVector(worldUp, 2.08);
-      // Sample ahead along actual road gradient so hill crests keep look-ahead clear
-      const ahead = this.activeRoad.sampleAt(opts.vehicle.distanceM + 14);
-      const targetLook = new THREE.Vector3(ahead.worldX, ahead.elevationM + 0.95, ahead.worldZ);
+        .addScaledVector(worldForward, -(4.75 + this.smoothedAccelLag))
+        .addScaledVector(worldUp, 1.72 + speedHum);
+      // Track lateral lane sweep smoothly into corners and hills
+      const ahead = this.activeRoad.sampleAt(opts.vehicle.distanceM + 16);
+      const arx = Math.cos(ahead.yawRad);
+      const arz = Math.sin(ahead.yawRad);
+      const targetLook = new THREE.Vector3(
+        ahead.worldX + arx * opts.vehicle.lateralOffsetM * 0.55,
+        ahead.elevationM + 0.88,
+        ahead.worldZ + arz * opts.vehicle.lateralOffsetM * 0.55
+      );
 
-      const alpha = clamp(opts.dt * 11, 0, 1);
+      const alpha = clamp(opts.dt * 12, 0, 1);
       this.camPos.lerp(targetPos, alpha);
       this.camLook.lerp(targetLook, alpha);
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(this.camLook);
 
-      const speedFovBoost = this.reducedMotion ? 0 : clamp(Math.abs(opts.speedKmh) / 140, 0, 1) * 7.5;
-      const targetFov = 53 + speedFovBoost;
+      const speedFovBoost = this.reducedMotion ? 0 : clamp(Math.abs(opts.speedKmh) / 115, 0, 1) * 11.5;
+      const targetFov = 56 + speedFovBoost + (this.reducedMotion ? 0 : Math.max(0, this.smoothedAccelLag) * 4.5);
       if (Math.abs(this.camera.fov - targetFov) > 0.05) {
-        this.camera.fov += (targetFov - this.camera.fov) * clamp(opts.dt * 6, 0, 1);
+        this.camera.fov += (targetFov - this.camera.fov) * clamp(opts.dt * 7, 0, 1);
         this.camera.updateProjectionMatrix();
       }
     } else if (opts.cameraMode === 'hood') {

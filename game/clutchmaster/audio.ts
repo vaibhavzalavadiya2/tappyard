@@ -13,6 +13,7 @@ export class ClutchMasterAudio {
   private oscMain: OscillatorNode | null = null;
   private oscHarm: OscillatorNode | null = null;
   private oscOver: OscillatorNode | null = null;
+  private engineShaper: WaveShaperNode | null = null;
   private engineFilter: BiquadFilterNode | null = null;
   private engineDriveGain: GainNode | null = null;
 
@@ -80,22 +81,32 @@ export class ClutchMasterAudio {
     this.envGain.connect(this.masterGain);
     this.uiGain.connect(this.masterGain);
 
-    // 4-cylinder firing-order engine synthesizer with load-reactive formant filter
+    // 4-cylinder firing-order engine synthesizer with asymmetric exhaust saturation & load-reactive formant filter
+    this.engineShaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i / 127.5) - 1;
+      curve[i] = Math.tanh(x * 2.1 + 0.14 * x * x);
+    }
+    this.engineShaper.curve = curve;
+    this.engineShaper.oversample = '2x';
+
     this.engineFilter = ctx.createBiquadFilter();
     this.engineFilter.type = 'lowpass';
-    this.engineFilter.frequency.value = 320;
-    this.engineFilter.Q.value = 2.6;
+    this.engineFilter.frequency.value = 340;
+    this.engineFilter.Q.value = 1.9;
 
     this.engineDriveGain = ctx.createGain();
     this.engineDriveGain.gain.value = 0;
+    this.engineShaper.connect(this.engineFilter);
     this.engineFilter.connect(this.engineDriveGain);
     this.engineDriveGain.connect(this.engineGain);
 
     const oscs: { type: OscillatorType; gain: number; assign: (o: OscillatorNode) => void }[] = [
-      { type: 'triangle', gain: 0.34, assign: (o) => (this.oscSub = o) },
+      { type: 'triangle', gain: 0.40, assign: (o) => (this.oscSub = o) },
       { type: 'sawtooth', gain: 0.28, assign: (o) => (this.oscMain = o) },
-      { type: 'sawtooth', gain: 0.16, assign: (o) => (this.oscHarm = o) },
-      { type: 'triangle', gain: 0.09, assign: (o) => (this.oscOver = o) },
+      { type: 'triangle', gain: 0.18, assign: (o) => (this.oscHarm = o) },
+      { type: 'sawtooth', gain: 0.08, assign: (o) => (this.oscOver = o) },
     ];
     for (const def of oscs) {
       const osc = ctx.createOscillator();
@@ -104,7 +115,7 @@ export class ClutchMasterAudio {
       osc.frequency.value = 40;
       g.gain.value = def.gain;
       osc.connect(g);
-      g.connect(this.engineFilter);
+      g.connect(this.engineShaper);
       osc.start();
       def.assign(osc);
     }
@@ -189,27 +200,29 @@ export class ClutchMasterAudio {
     } else {
       const rpm = Math.max(180, opts.rpm);
       const firingHz = (rpm / 60) * 2; // 4-cylinder 4-stroke firing frequency
-      this.oscSub?.frequency.setTargetAtTime(Math.max(18, firingHz * 0.5), now, 0.02);
-      this.oscMain?.frequency.setTargetAtTime(Math.max(24, firingHz), now, 0.02);
+      this.oscSub?.frequency.setTargetAtTime(Math.max(20, firingHz * 0.5), now, 0.02);
+      this.oscMain?.frequency.setTargetAtTime(Math.max(26, firingHz), now, 0.02);
       this.oscHarm?.frequency.setTargetAtTime(firingHz * 1.5, now, 0.02);
-      this.oscOver?.frequency.setTargetAtTime(firingHz * 2.5, now, 0.02);
+      this.oscOver?.frequency.setTargetAtTime(firingHz * 2.02, now, 0.02);
 
       const rpmNorm = clamp(rpm / opts.redlineRpm, 0, 1.1);
-      const cutoff = 230 + rpmNorm * 1450 + opts.throttle * 900 + opts.loadFactor * 420;
-      this.engineFilter?.frequency.setTargetAtTime(clamp(cutoff, 200, 3200), now, 0.03);
+      const cutoff = 210 + rpmNorm * 1650 + opts.throttle * 1100 + opts.loadFactor * 480;
+      this.engineFilter?.frequency.setTargetAtTime(clamp(cutoff, 190, 3600), now, 0.025);
 
-      let engVol = opts.cranking ? 0.14 : 0.11 + rpmNorm * 0.15 + opts.throttle * 0.10;
+      // Subtle low-RPM camshaft idle burble pulse (smooths cleanly above 1400 RPM)
+      const idleBurble = rpm < 1450 ? 1 + Math.sin(now * 36) * 0.08 * (1 - clamp((rpm - 750) / 700, 0, 1)) : 1;
+      let engVol = (opts.cranking ? 0.15 : 0.12 + rpmNorm * 0.16 + opts.throttle * 0.11) * idleBurble;
       if (opts.redlineActive) {
         // Rapid rev-limiter spark/fuel cut pulse (~18 Hz)
         const pulse = Math.sin(now * 115) > 0 ? 1.0 : 0.25;
         engVol *= pulse;
       }
-      this.engineDriveGain?.gain.setTargetAtTime(clamp(engVol, 0, 0.36), now, 0.025);
+      this.engineDriveGain?.gain.setTargetAtTime(clamp(engVol, 0, 0.40), now, 0.02);
 
       const biteIntensity = opts.clutchInBiteZone
-        ? clamp(0.03 + (opts.slipRpm / 2400) * 0.09, 0, 0.12)
+        ? clamp(0.035 + (opts.slipRpm / 2200) * 0.10, 0, 0.13)
         : 0;
-      this.slipFilter?.frequency.setTargetAtTime(360 + opts.slipRpm * 0.16, now, 0.04);
+      this.slipFilter?.frequency.setTargetAtTime(340 + opts.slipRpm * 0.18, now, 0.04);
       this.slipGain?.gain.setTargetAtTime(biteIntensity, now, 0.04);
     }
 
@@ -250,19 +263,19 @@ export class ClutchMasterAudio {
       }
 
       case 'shift-ok': {
-        // Tactile double-detent H-gate mechanical snick
-        [0, 0.055].forEach((offset, idx) => {
+        // Mechanical H-gate detent click + crisp low gearbox notch thump
+        [0, 0.052].forEach((offset, idx) => {
           const o = ctx.createOscillator();
           const g = ctx.createGain();
-          o.type = 'triangle';
-          o.frequency.setValueAtTime(idx === 0 ? 320 : 510, now + offset);
-          o.frequency.exponentialRampToValueAtTime(110, now + offset + 0.04);
-          g.gain.setValueAtTime(0.11, now + offset);
-          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.045);
+          o.type = idx === 0 ? 'triangle' : 'sine';
+          o.frequency.setValueAtTime(idx === 0 ? 290 : 175, now + offset);
+          o.frequency.exponentialRampToValueAtTime(idx === 0 ? 110 : 72, now + offset + 0.055);
+          g.gain.setValueAtTime(idx === 0 ? 0.10 : 0.14, now + offset);
+          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.06);
           o.connect(g);
           g.connect(this.uiGain!);
           o.start(now + offset);
-          o.stop(now + offset + 0.05);
+          o.stop(now + offset + 0.065);
         });
         break;
       }

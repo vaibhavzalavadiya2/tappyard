@@ -76,8 +76,8 @@ export function requestGearShift(
 
   tx.targetGear = nextGear;
   tx.shifting = true;
-  // Engaging Neutral happens swiftly; H-gate dog/synchro swap takes ~0.16s
-  tx.shiftTimer = nextGear === 'N' ? 0.08 : 0.16;
+  // Crisp sporty synchromesh actuation (~0.07s Neutral, ~0.12s forward/reverse gate)
+  tx.shiftTimer = nextGear === 'N' ? 0.07 : 0.12;
   return { outcome: 'initiated' };
 }
 

@@ -419,7 +419,7 @@ export const CHALLENGES: ChallengeSpec[] = [
     parTimeS: 180,
     startDistanceM: 0,
     targetDistanceM: 3200,
-    startInGear: 'N',
+    startInGear: 1,
     startEngineRunning: true,
     checkpoints: [],
     elevationControlPoints: [

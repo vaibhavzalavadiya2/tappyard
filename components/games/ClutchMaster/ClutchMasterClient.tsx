@@ -505,7 +505,7 @@ export default function ClutchMasterClient() {
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => launchChallenge(nextRecommendedAcademyId)}
+                    onClick={() => launchChallenge('free-drive-1')}
                     className="cm-font-display inline-flex items-center gap-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 px-7 py-3.5 text-xl font-extrabold uppercase tracking-wide text-[#0b0f14] shadow-lg shadow-amber-500/20 transition cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-current" />
@@ -513,11 +513,11 @@ export default function ClutchMasterClient() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => launchChallenge('free-drive-1')}
+                    onClick={() => launchChallenge(nextRecommendedAcademyId)}
                     className="cm-font-display inline-flex items-center gap-2 rounded-xl border border-slate-600/80 bg-[#151c24]/90 hover:bg-[#202a35] px-5 py-3.5 text-lg font-bold uppercase tracking-wide text-white transition cursor-pointer"
                   >
-                    <Compass className="w-4 h-4 text-sky-400" />
-                    Free Drive
+                    <GraduationCap className="w-4 h-4 text-sky-400" />
+                    Academy Lesson {nextRecommendedAcademyId.replace('academy-', '')}
                   </button>
                 </div>
 

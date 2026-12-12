@@ -32,8 +32,8 @@ export function evaluateClutchCurve(pedal: number, spec: VehicleSpec): {
 
   // Free travel clearance below biteZoneHigh mapped progressively across friction + clamp ramp
   const norm = clamp((spec.biteZoneHigh - p) / spec.biteZoneHigh, 0, 1);
-  // Progressive S-curve weighting lower bite region (gentle initial kiss -> controllable bite -> firm lock)
-  const smoothBite = Math.pow(norm, 1.85);
+  // Smooth progressive bite curve: controllable initial kiss in Bite Zone rising firmly to lockup
+  const smoothBite = 0.08 * norm + 0.92 * Math.pow(norm, 1.8);
 
   const inBiteZone = p <= spec.biteZoneHigh && p >= spec.biteZoneLow;
   const biteCenterDist = Math.abs(p - spec.bitePointCenter) / Math.max(0.05, (spec.biteZoneHigh - spec.biteZoneLow) * 0.55);
