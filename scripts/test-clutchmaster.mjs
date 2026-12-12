@@ -232,9 +232,19 @@ function stepFor(sim, seconds, inputsFn) {
   assert.equal(tut.getHudSnapshot().tutorial.highlightControl, 'drive');
   tut.setInputs({ clutch: 0.32, throttle: 0.48 });
   stepFor(tut, 0.6);
-  tut.setInputs({ clutch: 0, throttle: 0.52 });
-  stepFor(tut, 5.5);
-  assert.equal(tut.screen, 'results', 'Completing Launch Gate in Academy 1 should transition cleanly to Telemetry Results');
+  tut.setInputs({ clutch: 0, throttle: 0.82 });
+  stepFor(tut, 6.5);
+  // Step 6/6 tutorial banner clears smoothly once past Launch Gate start (25m), then continue driving to 420m finish!
+  assert.equal(tut.getHudSnapshot().tutorial.active, false, 'Interactive tutorial should clear seamlessly past 25m so driver keeps cruising');
+  tut.setInputs({ clutch: 1, requestedGear: 2 });
+  stepFor(tut, 0.25);
+  tut.setInputs({ clutch: 0, throttle: 0.88 });
+  stepFor(tut, 16.0);
+  tut.setInputs({ clutch: 1, requestedGear: 3 });
+  stepFor(tut, 0.25);
+  tut.setInputs({ clutch: 0, throttle: 0.88 });
+  stepFor(tut, 12.0);
+  assert.equal(tut.screen, 'results', 'Completing Lesson 1 Valley Finish Arch (420m) should transition cleanly to Telemetry Results');
   const results = tut.getHudSnapshot().results;
   assert.ok(results && results.breakdown.finalScore >= 70 && results.breakdown.passed);
   console.log(`6. Gear-engaged brake stall & Academy Lesson 1 interactive flow passed (Score=${results.breakdown.finalScore}, Grade=${results.breakdown.grade}).`);

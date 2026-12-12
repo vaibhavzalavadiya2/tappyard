@@ -194,11 +194,15 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
               className="cm-bite-band"
               style={{ top: `${biteTopPct}%`, height: `${biteHeightPct}%` }}
               title="Bite Zone"
-            />
+            >
+              <span className="block text-center text-[7px] font-black tracking-tighter text-amber-200/90 mt-2">
+                BITE
+              </span>
+            </div>
             <div
               className="cm-pedal-fill"
               style={{
-                height: `${engagePct}%`,
+                height: `${Math.round(hud.clutch.engagement * 100)}%`,
                 background: hud.clutch.inBiteZone
                   ? 'linear-gradient(0deg, rgba(245,158,11,0.92), rgba(255,181,71,0.62))'
                   : 'rgba(255,181,71,0.45)',

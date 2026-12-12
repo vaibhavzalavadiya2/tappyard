@@ -358,8 +358,16 @@
   }
 
   .cm-challenge-box {
-    max-width: 60%;
-    padding: 6px 10px;
+    flex: 1 1 auto;
+    min-width: 120px;
+    max-width: 54%;
+    padding: 6px 9px;
+  }
+
+  .cm-pill-btn {
+    padding: 6px 9px;
+    font-size: 11px;
+    gap: 5px;
   }
 
   .cm-controls-layer {
@@ -451,6 +459,11 @@
     min-width: 58px;
     padding: 6px 8px;
     font-size: 10px;
+  }
+
+  .cm-tutorial-banner {
+    top: 68px;
+    padding: 6px 12px;
   }
 }
 
