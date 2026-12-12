@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  'clutch-master': {
+    id: 'clutch-master',
+    tagline: 'Feel the engine. Find the bite.',
+    heroTag: 'NEW 3D DRIVING SIM',
+    controlsShort: 'C Clutch · 1-5/N/R Gears · W/S',
+    controlsLines: [
+      'Hold C or slide CLUTCH down to disconnect the gearbox, shift cleanly into 1-5 / N / R, then ease smoothly through the amber Bite Zone',
+      'Feather W / ArrowUp throttle (or drag GAS) around 1,500-2,000 RPM on launches and steep hill starts without stalling',
+      'Press Space for Parking Brake, E for Engine Ignition, V to switch Chase / Hood / Cockpit cameras, and Escape to pause',
+    ],
+    sessionInfo: 'Academy, Hill Starts, Eco & Free Drive · 3D',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: 'slip-shatter',
+  },
   'slip-shatter': {
     id: 'slip-shatter',
     tagline: 'Slip the Seam. Shatter Both.',

@@ -16,6 +16,7 @@ export type GameStatId =
   | 'gyroglide'
   | 'project-mender'
   | 'slip-shatter'
+  | 'clutch-master'
   | '2048-puzzle'
   | 'cupcake-2048'
   | 'color-zen'
@@ -40,6 +41,7 @@ export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
   { id: 'gyroglide', title: 'GYROGLIDE', unit: 'stars' },
   { id: 'project-mender', title: 'Project Mender', unit: 'stars' },
   { id: 'slip-shatter', title: 'Slip Shatter', unit: 'pts', storageKey: 'tappyard-slipshatter-best' },
+  { id: 'clutch-master', title: 'Clutch Master', unit: 'pts', storageKey: 'tappyard-clutchmaster-best' },
   { id: '2048-puzzle', title: '2048 Neon Fusion', unit: 'pts', storageKey: 'tappyard-2048-best' },
   { id: 'cupcake-2048', title: 'Cupcake 2048', unit: 'pts', storageKey: 'tappyard-cupcake-2048-best' },
   { id: 'color-zen', title: 'Block Grid Zen', unit: 'pts', storageKey: 'tappyard-blockzen-best' },

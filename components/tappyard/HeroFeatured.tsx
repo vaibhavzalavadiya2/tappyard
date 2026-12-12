@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 
 const HERO_ORDER = [
+  'clutch-master',
   'slip-shatter',
   'jelly-bounce',
   'void-feast',
@@ -174,6 +175,15 @@ export default function HeroFeatured() {
 
   const getTheme = (id: string) => {
     switch (id) {
+      case 'clutch-master':
+        return {
+          bg: 'from-[#0b0f14] via-[#151c24] to-[#1f2935]',
+          border: 'border-amber-400/60',
+          glow1: 'bg-amber-500/20',
+          glow2: 'bg-sky-500/20',
+          btn: 'bg-gradient-to-r from-amber-500 via-amber-400 to-sky-500 shadow-amber-500/35 hover:shadow-amber-400/55',
+          badge: 'bg-amber-400/15 text-amber-200 border-amber-400/45',
+        };
       case 'slip-shatter':
         return {
           bg: 'from-[#070b14] via-[#0d192e] to-[#08101e]',

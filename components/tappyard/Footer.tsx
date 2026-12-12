@@ -37,6 +37,8 @@ export default function Footer() {
         return 'hover:text-cyan-400';
       case 'project-mender':
         return 'hover:text-amber-300';
+      case 'clutch-master':
+        return 'hover:text-amber-400';
       case 'slip-shatter':
         return 'hover:text-emerald-400';
       default:

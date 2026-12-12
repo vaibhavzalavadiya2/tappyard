@@ -62,6 +62,7 @@ const ALL_GAMES = [
   'gyroglide',
   'project-mender',
   'slip-shatter',
+  'clutch-master',
 ];
 
 const PLAYABLE_TABLET_SIZES = [
@@ -629,6 +630,23 @@ async function exerciseGame(gameId, vp) {
         return { x: r.left + r.width / 2, y: r.top + r.height * 0.72 };
       })()`);
       if (c) await swipeTouch(c.x, c.y, c.x + 28, c.y - 52);
+      playReport = await inspectGameViewport(gameId, vp, 'playing');
+    } else if (gameId === 'clutch-master') {
+      const startBtn = await clickButtonByText(['start driving']);
+      assert.ok(startBtn, 'Clutch Master START DRIVING button missing on ' + vp.name);
+      await tapAt(startBtn.x, startBtn.y);
+      await until("document.querySelector('[aria-label=\"Digital instrument cluster\"]') !== null", 6000);
+      await wait(260);
+      const controlsOk = await evaluate(`(() => {
+        const cl = document.querySelector('[aria-label="Clutch pedal"]');
+        const gas = document.querySelector('[aria-label="Gas throttle pedal"]');
+        const sh = document.querySelector('[aria-label="H-pattern manual gear shifter"]');
+        if (!cl || !gas || !sh) return false;
+        const cr = cl.getBoundingClientRect();
+        const gr = gas.getBoundingClientRect();
+        return cr.width >= 48 && gr.width >= 48 && gr.bottom <= window.innerHeight + 2;
+      })()`);
+      assert.ok(controlsOk, 'Clutch Master pedals & shifter must fit cleanly on tablet ' + vp.name);
       playReport = await inspectGameViewport(gameId, vp, 'playing');
     }
   } catch (err) {

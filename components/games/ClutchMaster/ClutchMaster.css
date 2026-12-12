@@ -1,0 +1,474 @@
+.cm-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100dvh - 52px);
+  min-height: 300px;
+  max-height: 920px;
+  background: #0b0f14;
+  color: #f1f5f9;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.cm-stage:fullscreen,
+.cm-stage:-webkit-full-screen {
+  height: 100dvh;
+  max-height: none;
+}
+
+.cm-font-display {
+  font-family: var(--font-barlow-condensed), system-ui, sans-serif;
+}
+
+.cm-font-telemetry {
+  font-family: var(--font-rajdhani), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 210px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.cm-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* HUD Top Bar (floats cleanly over 3D world in landscape, anchors cleanly in portrait) */
+.cm-hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) clamp(10px, 2vw, 22px) 4px;
+  pointer-events: none;
+}
+
+.cm-hud-top > * {
+  pointer-events: auto;
+}
+
+.cm-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: rgba(16, 23, 31, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.cm-pill-btn:hover {
+  background: #202a35;
+  border-color: rgba(255, 181, 71, 0.45);
+}
+
+.cm-pill-btn:active {
+  transform: scale(0.97);
+}
+
+/* Digital Motorsport Instrument Cluster */
+.cm-cluster {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.8vw, 20px);
+  padding: 8px clamp(12px, 2vw, 22px);
+  border-radius: 14px;
+  background: rgba(15, 22, 30, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.cm-gear-box {
+  width: 50px;
+  height: 54px;
+  border-radius: 10px;
+  background: #0b0f14;
+  border: 1.5px solid rgba(255, 181, 71, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.cm-gear-box[data-stalled='true'] {
+  border-color: #ef4444;
+}
+
+.cm-challenge-box {
+  min-width: 175px;
+  max-width: 265px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: rgba(15, 22, 30, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+}
+
+/* Driving Controls Layer */
+.cm-controls-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 clamp(10px, 2vw, 22px) max(12px, env(safe-area-inset-bottom));
+}
+
+.cm-wing-left,
+.cm-wing-right {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.cm-wing-right {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.cm-pedals-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* Vertical Analog Pedal Tracks (Clutch, Brake, Gas) */
+.cm-pedal-panel {
+  position: relative;
+  width: 78px;
+  height: 174px;
+  border-radius: 14px;
+  background: rgba(15, 22, 30, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  padding: 8px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.cm-pedal-panel[data-highlight='true'] {
+  border-color: #ffb547;
+  box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.45), 0 10px 24px rgba(0, 0, 0, 0.45);
+  animation: cmPulseHighlight 1.25s ease-in-out infinite;
+}
+
+.cm-pedal-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.cm-pedal-groove {
+  position: relative;
+  flex: 1 1 auto;
+  width: 30px;
+  border-radius: 9px;
+  background: #0b0f14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.cm-bite-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(255, 181, 71, 0.28);
+  border-top: 1px dashed rgba(255, 181, 71, 0.78);
+  border-bottom: 1px dashed rgba(255, 181, 71, 0.78);
+  pointer-events: none;
+}
+
+.cm-pedal-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.cm-pedal-plate {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+  border: 1px solid #f1f5f9;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.cm-pedal-plate span {
+  display: block;
+  width: 60%;
+  height: 2px;
+  background: #334155;
+  border-radius: 1px;
+}
+
+/* Interactive H-Pattern Transmission Gate */
+.cm-shifter-panel {
+  position: relative;
+  width: 164px;
+  height: 132px;
+  border-radius: 14px;
+  background: rgba(15, 22, 30, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+  touch-action: none;
+}
+
+.cm-shifter-panel[data-highlight='true'] {
+  border-color: #ffb547;
+  box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.45);
+  animation: cmPulseHighlight 1.25s ease-in-out infinite;
+}
+
+.cm-utility-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cm-action-tile {
+  min-width: 72px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(15, 22, 30, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cm-action-tile[data-active='true'] {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.72);
+  color: #fecaca;
+}
+
+.cm-action-tile[data-running='true'] {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.6);
+  color: #a7f3d0;
+}
+
+.cm-action-tile[data-highlight='true'] {
+  border-color: #ffb547;
+  box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.5);
+  animation: cmPulseHighlight 1.25s ease-in-out infinite;
+}
+
+/* Feedback Toast & Tutorial Prompt */
+.cm-toast-wrap {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  pointer-events: none;
+}
+
+.cm-tutorial-banner {
+  position: absolute;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 13;
+  max-width: min(490px, calc(100% - 24px));
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(15, 22, 30, 0.95);
+  border: 1.5px solid rgba(255, 181, 71, 0.75);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Portrait Dedicated Console Layout (Zero overlay over road on portrait phones/tablets) */
+@media (max-aspect-ratio: 1/1) and (max-width: 900px) {
+  .cm-hud-top {
+    position: relative;
+    background: #0b0f14;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    padding: 8px 10px;
+    flex-wrap: wrap;
+  }
+
+  .cm-cluster {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    padding: 6px 12px;
+  }
+
+  .cm-challenge-box {
+    max-width: 60%;
+    padding: 6px 10px;
+  }
+
+  .cm-controls-layer {
+    position: relative;
+    background: #0f151d;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    padding: 10px 10px max(12px, env(safe-area-inset-bottom));
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .cm-wing-left {
+    gap: 6px;
+  }
+
+  .cm-wing-right {
+    flex-direction: row-reverse;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .cm-pedal-panel {
+    width: 62px;
+    height: 146px;
+  }
+
+  .cm-shifter-panel {
+    width: 134px;
+    height: 146px;
+  }
+
+  .cm-toast-wrap {
+    bottom: 10px;
+    top: auto;
+  }
+
+  .cm-tutorial-banner {
+    top: 8px;
+  }
+}
+
+@media (max-width: 440px) {
+  .cm-pedal-panel {
+    width: 52px;
+    height: 136px;
+  }
+
+  .cm-action-tile {
+    min-width: 58px;
+    padding: 7px 6px;
+    font-size: 10px;
+  }
+
+  .cm-shifter-panel {
+    width: 118px;
+    height: 136px;
+  }
+}
+
+/* Compact Landscape Mobile Phones (short viewport height e.g. 844x390) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cm-hud-top {
+    padding: 5px 10px;
+  }
+
+  .cm-cluster {
+    padding: 4px 10px;
+    gap: 8px;
+  }
+
+  .cm-gear-box {
+    width: 36px;
+    height: 40px;
+  }
+
+  .cm-pedal-panel {
+    width: 58px;
+    height: 106px;
+    padding: 5px 6px 6px;
+  }
+
+  .cm-shifter-panel {
+    width: 128px;
+    height: 88px;
+    padding: 4px 8px 6px;
+  }
+
+  .cm-action-tile {
+    min-width: 58px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+}
+
+@keyframes cmPulseHighlight {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.45), 0 8px 20px rgba(0, 0, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 181, 71, 0.8), 0 8px 24px rgba(255, 181, 71, 0.28);
+  }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .cm-pedal-panel,
+  .cm-shifter-panel,
+  .cm-action-tile {
+    animation: none !important;
+    transition: none !important;
+  }
+}

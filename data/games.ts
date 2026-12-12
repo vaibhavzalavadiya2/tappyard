@@ -294,6 +294,28 @@ export const GAMES_CATALOGUE: GameItem[] = [
     accentColor: '#5bff38',
     updatedAt: '2026-12-08T19:30:00+05:30',
   },
+  {
+    id: 'clutch-master',
+    title: 'Clutch Master',
+    description:
+      'Play Clutch Master free online! Master realistic manual clutch bite points, H-pattern shifting, rev matching & steep hill starts in 3D.',
+    category: 'Arcade',
+    secondaryCategories: ['Casual'],
+    thumbnail: 'clutch-master',
+    route: '/games/clutch-master',
+    sourceType: 'owned',
+    featured: true,
+    tags: [
+      'Manual Car Driving Simulator',
+      'Clutch Control',
+      'Gear Shifting Game',
+      'Hill Start Simulator',
+      '3D Driving Sim',
+    ],
+    badge: 'NEW',
+    accentColor: '#ffb547',
+    updatedAt: '2026-12-12T08:30:00+05:30',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {

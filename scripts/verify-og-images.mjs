@@ -21,6 +21,7 @@ const routes = [
   { url: '/games/gyroglide', file: 'games/gyroglide.html' },
   { url: '/games/project-mender', file: 'games/project-mender.html' },
   { url: '/games/slip-shatter', file: 'games/slip-shatter.html' },
+  { url: '/games/clutch-master', file: 'games/clutch-master.html' },
   { url: '/guides/2048-strategy', file: 'guides/2048-strategy.html' },
   { url: '/guides/jam-out-tips', file: 'guides/jam-out-tips.html' },
   { url: '/guides/patang-kite-fighting-tips', file: 'guides/patang-kite-fighting-tips.html' },

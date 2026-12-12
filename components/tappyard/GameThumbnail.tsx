@@ -272,6 +272,36 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'clutch-master') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#0b0f14] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <defs>
+              <linearGradient id={`cmAvSky-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2c639e" />
+                <stop offset="60%" stopColor="#94c6e8" />
+                <stop offset="100%" stopColor="#dcebf6" />
+              </linearGradient>
+            </defs>
+            <rect width="64" height="36" fill={`url(#cmAvSky-${uid})`} />
+            <polygon points="0,36 22,16 44,36" fill="#516c85" />
+            <polygon points="28,36 48,18 64,34 64,36" fill="#466078" />
+            <rect y="34" width="64" height="30" fill="#4f7c39" />
+            <polygon points="18,34 46,34 60,64 4,64" fill="#323943" />
+            <line x1="32" y1="36" x2="32" y2="62" stroke="#f1f5f9" strokeWidth="2" strokeDasharray="5 4" />
+            <rect x="21" y="34" width="22" height="12" rx="4" fill="#c8232c" />
+            <polygon points="24,35 40,35 38,29 26,29" fill="#16212c" />
+            <circle cx="25" cy="39" r="2.2" fill="#ff5544" />
+            <circle cx="39" cy="39" r="2.2" fill="#ff5544" />
+            <rect x="23" y="45" width="4" height="4" rx="1" fill="#11161d" />
+            <rect x="37" y="45" width="4" height="4" rx="1" fill="#11161d" />
+            <circle cx="51" cy="14" r="8" fill="#151c24" stroke="#ffb547" strokeWidth="1.8" />
+            <line x1="51" y1="14" x2="55" y2="10" stroke="#ffb547" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </div>
+      );
+    }
+
     if (id === 'slip-shatter') {
       return (
         <div className={`relative overflow-hidden flex items-center justify-center bg-[#070b14] ${className}`}>
@@ -2121,6 +2151,107 @@ export default function GameThumbnail({
               <circle cx="0" cy="0" r="5.5" fill={`url(#pmPip-${uid})`} />
               <ellipse cx="0" cy="0" rx="10" ry="3.6" transform="rotate(-14)" fill="none" stroke="#ffe49c" strokeWidth="1.6" />
             </g>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'clutch-master') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#0b0f14] ${className}`}>
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`cmSky-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2a5f9d" />
+              <stop offset="52%" stopColor="#77b3e0" />
+              <stop offset="100%" stopColor="#d9ebf7" />
+            </linearGradient>
+            <linearGradient id={`cmRoad-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#404854" />
+              <stop offset="100%" stopColor="#262c34" />
+            </linearGradient>
+            <linearGradient id={`cmGrass-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#659247" />
+              <stop offset="100%" stopColor="#436c2e" />
+            </linearGradient>
+            <linearGradient id={`cmBody-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ea353c" />
+              <stop offset="55%" stopColor="#c42029" />
+              <stop offset="100%" stopColor="#851319" />
+            </linearGradient>
+          </defs>
+
+          <rect width="320" height="200" fill={`url(#cmSky-${uid})`} />
+          <circle cx="58" cy="36" r="24" fill="#fff6d6" opacity="0.55" />
+          <circle cx="58" cy="36" r="14" fill="#fffbeb" opacity="0.92" />
+          <g fill="#ffffff" opacity="0.86">
+            <ellipse cx="145" cy="32" rx="28" ry="9" />
+            <ellipse cx="163" cy="28" rx="18" ry="8" />
+            <ellipse cx="268" cy="40" rx="24" ry="8" />
+          </g>
+
+          <polygon points="-10,118 76,48 164,118" fill="#597691" />
+          <polygon points="76,48 118,84 164,118 82,118" fill="#466078" />
+          <polygon points="150,118 242,56 330,118" fill="#63809b" />
+          <polygon points="242,56 286,90 330,118 240,118" fill="#4d6882" />
+
+          <path d="M0,112 Q85,96 172,114 Q248,100 320,110 L320,200 L0,200 Z" fill={`url(#cmGrass-${uid})`} />
+
+          <path d="M138,112 L182,112 L292,200 L28,200 Z" fill={`url(#cmRoad-${uid})`} />
+          <line x1="138" y1="112" x2="32" y2="200" stroke="#e8b339" strokeWidth="3" />
+          <line x1="182" y1="112" x2="288" y2="200" stroke="#e8b339" strokeWidth="3" />
+          <line x1="143" y1="112" x2="48" y2="200" stroke="#edf2f7" strokeWidth="2.5" />
+          <line x1="177" y1="112" x2="272" y2="200" stroke="#edf2f7" strokeWidth="2.5" />
+          <line x1="160" y1="114" x2="160" y2="198" stroke="#f1f5f9" strokeWidth="3" strokeDasharray="10 9" />
+
+          <line x1="128" y1="110" x2="8" y2="188" stroke="#cbd5e1" strokeWidth="3" />
+          <line x1="192" y1="110" x2="312" y2="188" stroke="#cbd5e1" strokeWidth="3" />
+
+          <g fill="#2e6033">
+            <polygon points="48,130 58,98 68,130" />
+            <polygon points="24,154 36,114 48,154" />
+            <polygon points="258,128 268,98 278,128" />
+            <polygon points="282,154 294,116 306,154" />
+          </g>
+
+          <g transform="translate(160, 146)">
+            <ellipse cx="0" cy="18" rx="44" ry="10" fill="rgba(6,10,16,0.62)" />
+            <rect x="-36" y="4" width="12" height="16" rx="3" fill="#14181f" />
+            <rect x="24" y="4" width="12" height="16" rx="3" fill="#14181f" />
+            <rect x="-34" y="2" width="68" height="12" rx="4" fill="#1d2430" />
+            <rect x="-35" y="-14" width="70" height="22" rx="7" fill={`url(#cmBody-${uid})`} />
+            <polygon points="-27,-13 27,-13 22,-27 -22,-27" fill="#152230" stroke="#7f1d1d" strokeWidth="1.5" />
+            <rect x="-24" y="-29" width="48" height="4" rx="2" fill="#991b1b" />
+            <rect x="-40" y="-14" width="7" height="4.5" rx="1.5" fill="#dc2626" />
+            <rect x="33" y="-14" width="7" height="4.5" rx="1.5" fill="#dc2626" />
+            <circle cx="-25" cy="-4" r="4" fill="#ff5447" stroke="#7f1d1d" strokeWidth="1.2" />
+            <circle cx="-15" cy="-4" r="4" fill="#ff5447" stroke="#7f1d1d" strokeWidth="1.2" />
+            <circle cx="15" cy="-4" r="4" fill="#ff5447" stroke="#7f1d1d" strokeWidth="1.2" />
+            <circle cx="25" cy="-4" r="4" fill="#ff5447" stroke="#7f1d1d" strokeWidth="1.2" />
+            <rect x="-9" y="2" width="18" height="5" rx="1" fill="#facc15" />
+          </g>
+
+          <g transform="translate(88, 12)">
+            <rect x="0" y="0" width="144" height="32" rx="8" fill="rgba(11,15,20,0.88)" stroke="rgba(255,181,71,0.5)" strokeWidth="1.2" />
+            <path d="M16,23 A10,10 0 1 1 34,23" fill="none" stroke="#334155" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M16,23 A10,10 0 0 1 31,11" fill="none" stroke="#ffb547" strokeWidth="3.2" strokeLinecap="round" />
+            <line x1="25" y1="20" x2="31" y2="12" stroke="#ffb547" strokeWidth="2" strokeLinecap="round" />
+            <rect x="46" y="5" width="22" height="22" rx="5" fill="#0b0f14" stroke="#ffb547" strokeWidth="1.2" />
+            <text x="57" y="20" textAnchor="middle" fill="#ffb547" fontSize="13" fontWeight="900">2</text>
+            <g transform="translate(82, 7)" stroke="#64748b" strokeWidth="2" strokeLinecap="round">
+              <line x1="0" y1="2" x2="0" y2="16" />
+              <line x1="10" y1="2" x2="10" y2="16" />
+              <line x1="20" y1="2" x2="20" y2="16" />
+              <line x1="0" y1="9" x2="20" y2="9" />
+              <circle cx="0" cy="15" r="3" fill="#ffb547" stroke="none" />
+            </g>
+            <text x="128" y="21" textAnchor="middle" fill="#f1f5f9" fontSize="12" fontWeight="800">42</text>
           </g>
         </svg>
       </div>

@@ -1,6 +1,58 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  'clutch-master': {
+    gameId: 'clutch-master',
+    gameTitle: 'Clutch Master',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/clutch-master',
+    introHeading: 'Play Clutch Master — Free 3D Manual Car Driving Simulator Online',
+    introText:
+      'Clutch Master is a precision 3D manual car driving simulator built specifically for instant browser fun across desktop, tablet, and phone screens with zero downloads. Instead of simplified arcade auto-acceleration, every run places a believable powertrain beneath your fingers: starter cranking, closed-loop engine idle, continuous clutch friction bite points, an H-pattern 5-speed plus Reverse transmission, downhill deceleration fuel-cutoff, and real road gradients. Whether practicing your very first bite-point launch in the Driving Academy or conquering a +16% mountain pass without rolling back, mastering the machine itself is the reward.',
+    howToPlay:
+      'Begin by starting the ignition (E or START), pressing Clutch fully down to disengage the gearbox, and selecting 1st gear on the H-pattern shifter. Apply gentle throttle toward roughly 1,600 RPM, then release the clutch slowly through the highlighted amber Bite Zone—notice how the tachometer dips slightly and the chassis hums cleanly as torque transfers to the front wheels. Shift sequentially through 2nd, 3rd, 4th, and 5th gear as speed climbs, clutch in before braking to a halt so the engine never stalls, and use the Parking Brake plus bite-point balance to conquer steep uphill starts and Reverse bay parking challenges.',
+    controls: {
+      touch:
+        'Multi-touch cockpit built for landscape and portrait tablets or phones: drag or hold the vertical CLUTCH slider on the left to modulate the amber Bite Zone, flick-drag or tap the H-pattern Transmission gate on the right, and modulate analog BRAKE and GAS pedals with your right thumb. Toggle Lane Assist anytime for focused shifting or manual steering.',
+      keyboardMouse:
+        'Use W / Up Arrow for Gas, S / Down Arrow for Brake, A / D for Steering, C for progressive Clutch feathering, keys 1-5 / N / R for gears, Space for Parking Brake, E for Engine Ignition, V to cycle Chase, Hood, and Driver Cockpit cameras, and Escape to Pause. Mouse dragging works seamlessly across every cockpit slider and gate.',
+    },
+    tips: [
+      'Pause briefly right inside the amber Bite Zone (~35%-55% engagement) until you hear the engine load dip and feel steady forward creep before lifting off the clutch completely.',
+      'Before stopping on a steep +12% or +16% hill, engage the Parking Brake, find your bite point with ~1,900 RPM on the tach, and release the handbrake cleanly as forward pull takes over.',
+      'Avoid dumping the clutch instantaneously from standstill with zero throttle—high drivetrain inertia drags RPM below 430 and stalls the motor.',
+      'In Eco Drive mode, short-shift cleanly around 2,100-2,400 RPM and lift off throttle completely down hills so deceleration fuel-cutoff maximizes efficiency.',
+    ],
+    faqs: [
+      {
+        question: 'How does the clutch bite point work in Clutch Master?',
+        answer:
+          'Engine torque and wheel speed interact through continuous clutch torque capacity across a 120 Hz fixed-timestep drivetrain solver. Lifting through the amber friction zone gently synchronizes flywheel and wheel rotation while loading engine RPM realistically.',
+      },
+      {
+        question: 'What driving modes are included in Clutch Master?',
+        answer:
+          'Clutch Master includes an 8-lesson interactive Driving Academy, steep +12% and +16% Hill Start Challenges, Precision Drive speed corridors, an Eco Drive fuel-conservation route, a 2.2 km Scenic Free Drive loop, and the Master Circuit Gauntlet.',
+      },
+      {
+        question: 'Is Clutch Master intended as an official driving license training course?',
+        answer:
+          'No. Clutch Master is an original skill-based entertainment simulator designed around responsive mechanical feel for web browsers and is not a substitute for professional real-world driver instruction.',
+      },
+      {
+        question: 'Does Clutch Master support multi-touch mobile phones and landscape/portrait tablets?',
+        answer:
+          'Yes. Independent pointer capture lets mobile drivers hold or slide the clutch with their left thumb while feathering gas or brake with their right thumb in both landscape and dedicated portrait cockpit layouts.',
+      },
+    ],
+    about: {
+      genre: '3D Manual Car Driving & Precision Shift Simulator',
+      platform: 'Web browser (Mobile Portrait/Landscape & Desktop WebGL)',
+      price: 'Free (Zero Downloads or Mandatory Login)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   'slip-shatter': {
     gameId: 'slip-shatter',
     gameTitle: 'Slip Shatter',

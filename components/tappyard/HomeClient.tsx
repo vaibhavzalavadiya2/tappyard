@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
+  'clutch-master',
   'slip-shatter',
   'jelly-bounce',
   'void-feast',
