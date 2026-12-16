@@ -431,7 +431,7 @@ export default function ClutchMasterClient() {
             {/* Top-Center Instrument Cluster */}
             <InstrumentCluster hud={hud} spec={activeSpec} />
 
-            {/* Top-Right Challenge Objective & Telemetry Progress */}
+            {/* Top-Right Visual Mission & Checkpoint Guide */}
             <div className="cm-challenge-box">
               <div className="flex items-center justify-between gap-2">
                 <span className="cm-font-display text-xs font-extrabold uppercase tracking-wider text-amber-400 truncate">
@@ -441,26 +441,121 @@ export default function ClutchMasterClient() {
                   {Math.round(hud.remainingDistanceM)} m
                 </span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-sky-400 transition-all duration-150"
-                  style={{ width: `${Math.round(hud.progressRatio * 100)}%` }}
-                />
+
+              {/* Visual Step Pips + Progress Bar */}
+              <div className="mt-1.5 flex items-center gap-2">
+                <div className="h-1.5 flex-1 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-150"
+                    style={{ width: `${Math.round(hud.progressRatio * 100)}%` }}
+                  />
+                </div>
+                {hud.checkpointsTotal > 0 && (
+                  <div
+                    className="flex items-center gap-1 shrink-0"
+                    aria-label={`Checkpoint ${Math.min(hud.checkpointsTotal, hud.checkpointsCleared + 1)} of ${hud.checkpointsTotal}`}
+                  >
+                    {Array.from({ length: Math.min(5, hud.checkpointsTotal) }).map((_, i) => (
+                      <span
+                        key={i}
+                        className={`h-2 w-2 rounded-full ${
+                          i < hud.checkpointsCleared
+                            ? 'bg-emerald-400'
+                            : i === hud.checkpointsCleared
+                              ? 'bg-amber-400 ring-2 ring-amber-400/40'
+                              : 'bg-slate-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="mt-1 flex items-center justify-between gap-2 text-[10.5px] text-slate-300">
-                <span className="truncate">{hud.checkpointLabel}</span>
-                {hud.currentSpeedZone ? (
-                  <span className="cm-font-telemetry font-bold text-sky-300 shrink-0">
-                    {hud.currentSpeedZone.label}
-                  </span>
-                ) : hud.fuelBudgetL !== undefined ? (
-                  <span className="cm-font-telemetry flex items-center gap-1 font-bold text-emerald-300 shrink-0">
-                    <Fuel className="w-3 h-3" />
-                    {hud.engine.fuelUsedL.toFixed(3)}/{hud.fuelBudgetL.toFixed(3)}L
-                  </span>
+
+              {/* Plain-English Visual Action Pill */}
+              <div className="mt-1.5 flex items-center justify-between gap-1.5 text-[10.5px]">
+                {(() => {
+                  const cp = hud.activeCheckpoint;
+                  const spd = Math.abs(hud.vehicle.speedKmh);
+                  if (cp?.mustReverse) {
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold ${
+                          cp.insideZone
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                            : 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+                        }`}
+                      >
+                        {cp.insideZone ? '✓ Hold Still in Box!' : '↩ Shift R & Back Up'}
+                      </span>
+                    );
+                  }
+                  if (cp?.mustStop) {
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold ${
+                          cp.insideZone
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                            : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                        }`}
+                      >
+                        {cp.insideZone ? '✓ Hold Brake!' : '🛑 Brake & Stop Here'}
+                      </span>
+                    );
+                  }
+                  const minKmh = hud.currentSpeedZone?.minKmh ?? cp?.targetSpeedMinKmh;
+                  const maxKmh = hud.currentSpeedZone?.maxKmh ?? cp?.targetSpeedMaxKmh;
+                  if (minKmh !== undefined || maxKmh !== undefined) {
+                    const tooFast = maxKmh !== undefined && spd > maxKmh;
+                    const tooSlow = minKmh !== undefined && spd < minKmh;
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold ${
+                          tooFast
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                            : tooSlow
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                        }`}
+                      >
+                        {tooFast
+                          ? `▼ Slow! (<${maxKmh})`
+                          : tooSlow
+                            ? `▲ Speed Up (${minKmh}+)`
+                            : `✓ Good Speed!`}
+                      </span>
+                    );
+                  }
+                  return (
+                    <span className="text-slate-300 truncate font-medium">
+                      🏁 {hud.checkpointLabel}
+                    </span>
+                  );
+                })()}
+
+                {hud.fuelBudgetL !== undefined ? (
+                  (() => {
+                    const pctLeft = Math.max(
+                      0,
+                      Math.min(100, Math.round((1 - hud.engine.fuelUsedL / hud.fuelBudgetL) * 100)),
+                    );
+                    return (
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-300 shrink-0">
+                        <Fuel className="w-3 h-3" />
+                        <span className="w-10 h-1.5 rounded-full bg-slate-800 overflow-hidden inline-block">
+                          <span
+                            className={`block h-full ${
+                              pctLeft > 40 ? 'bg-emerald-400' : pctLeft > 18 ? 'bg-amber-400' : 'bg-rose-500'
+                            }`}
+                            style={{ width: `${pctLeft}%` }}
+                          />
+                        </span>
+                        <span className="cm-font-telemetry">{pctLeft}%</span>
+                      </span>
+                    );
+                  })()
                 ) : hud.vehicle.maxRollbackM > 0.05 ? (
-                  <span className="cm-font-telemetry text-amber-300 shrink-0">
-                    Rollback {hud.vehicle.maxRollbackM.toFixed(2)}m
+                  <span className="cm-font-telemetry text-amber-300 shrink-0 font-bold">
+                    ⬅ {hud.vehicle.maxRollbackM.toFixed(1)}m
                   </span>
                 ) : null}
               </div>
@@ -610,33 +705,60 @@ export default function ClutchMasterClient() {
                     Back
                   </button>
                 </div>
-                <div className="mt-4 grid sm:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
+                <div className="mt-4 grid sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1">
                   {getAcademyChallenges().map((ch) => {
                     const done = progress.completedChallengeIds.includes(ch.id);
                     const best = progress.bestScoresByChallenge[ch.id] || 0;
+                    const diffBadge =
+                      ch.difficulty === 'hard'
+                        ? { label: 'Pro', cls: 'bg-rose-500/15 text-rose-300 border-rose-400/35' }
+                        : ch.difficulty === 'medium'
+                          ? { label: 'Medium', cls: 'bg-amber-500/15 text-amber-300 border-amber-400/35' }
+                          : { label: 'Easy', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35' };
                     return (
                       <button
                         key={ch.id}
                         type="button"
                         onClick={() => launchChallenge(ch.id)}
-                        className="flex items-center justify-between rounded-xl border border-slate-700/80 bg-[#0b0f14]/85 hover:border-amber-400/70 p-3 text-left transition cursor-pointer"
+                        className="flex flex-col justify-between gap-2 rounded-xl border border-slate-700/80 bg-[#0b0f14]/88 hover:border-amber-400/70 p-3 text-left transition cursor-pointer"
                       >
-                        <div className="min-w-0 pr-2">
-                          <div className="flex items-center gap-1.5">
-                            {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
-                            <p className="text-xs font-bold text-white truncate">{ch.title}</p>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              {done && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                              <p className="text-xs font-bold text-white truncate">{ch.title}</p>
+                            </div>
+                            <p className="text-[11px] text-slate-300 mt-1 leading-snug">
+                              {ch.kidSummary || ch.subtitle}
+                            </p>
                           </div>
-                          <p className="text-[11px] text-slate-400 truncate mt-0.5">{ch.subtitle}</p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          {best > 0 ? (
-                            <span className="cm-font-telemetry text-xs font-bold text-amber-300">
-                              {best}/100
+                          <div className="shrink-0 flex flex-col items-end gap-1">
+                            <span className={`rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase ${diffBadge.cls}`}>
+                              {diffBadge.label}
                             </span>
-                          ) : (
-                            <span className="text-[11px] font-bold text-sky-400">Drive →</span>
-                          )}
+                            {best > 0 ? (
+                              <span className="cm-font-telemetry text-[11px] font-bold text-amber-300">
+                                {best}/100
+                              </span>
+                            ) : (
+                              <span className="text-[10.5px] font-bold text-sky-400">Drive →</span>
+                            )}
+                          </div>
                         </div>
+
+                        {ch.visualSteps && ch.visualSteps.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-slate-800/80">
+                            {ch.visualSteps.map((step, i) => (
+                              <span
+                                key={step}
+                                className="inline-flex items-center gap-1 rounded-md bg-[#151c24] border border-slate-700/70 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200"
+                              >
+                                <span className="text-amber-400 font-bold">{i + 1}.</span>
+                                {step}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -660,38 +782,69 @@ export default function ClutchMasterClient() {
                     Back
                   </button>
                 </div>
-                <div className="mt-4 grid sm:grid-cols-2 gap-3">
+                <div className="mt-4 grid sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
                   {challengeListNonAcademy.map((ch) => {
                     const best = progress.bestScoresByChallenge[ch.id] || 0;
                     const rb = progress.bestRollbackByChallenge[ch.id];
+                    const ModeIcon =
+                      ch.mode === 'hill-start'
+                        ? Mountain
+                        : ch.mode === 'precision'
+                          ? Gauge
+                          : ch.mode === 'eco'
+                            ? Fuel
+                            : Flag;
+                    const diffBadge =
+                      ch.difficulty === 'hard'
+                        ? { label: 'Pro', cls: 'bg-rose-500/15 text-rose-300 border-rose-400/35' }
+                        : { label: 'Medium', cls: 'bg-amber-500/15 text-amber-300 border-amber-400/35' };
                     return (
                       <button
                         key={ch.id}
                         type="button"
                         onClick={() => launchChallenge(ch.id)}
-                        className="rounded-xl border border-slate-700/80 bg-[#0b0f14]/85 hover:border-amber-400/75 p-4 text-left transition cursor-pointer flex flex-col justify-between"
+                        className="rounded-xl border border-slate-700/80 bg-[#0b0f14]/88 hover:border-amber-400/75 p-3.5 text-left transition cursor-pointer flex flex-col justify-between gap-2.5"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-400">
+                              <ModeIcon className="w-3.5 h-3.5" />
                               {ch.mode.replace('-', ' ')}
                             </span>
-                            {best > 0 && (
-                              <span className="cm-font-telemetry text-xs font-bold text-emerald-400">
-                                Best {best}/100
+                            <div className="flex items-center gap-1.5">
+                              <span className={`rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase ${diffBadge.cls}`}>
+                                {diffBadge.label}
                               </span>
-                            )}
+                              {best > 0 && (
+                                <span className="cm-font-telemetry text-xs font-bold text-emerald-400">
+                                  {best}/100
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          <p className="text-sm font-bold text-white mt-1">{ch.title}</p>
-                          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                            {ch.objectiveText}
+                          <p className="text-sm font-bold text-white mt-1.5">{ch.title}</p>
+                          <p className="text-xs text-slate-300 mt-1 leading-snug">
+                            {ch.kidSummary || ch.objectiveText}
                           </p>
+                          {ch.visualSteps && ch.visualSteps.length > 0 && (
+                            <div className="mt-2.5 flex flex-wrap items-center gap-1">
+                              {ch.visualSteps.map((step, i) => (
+                                <span
+                                  key={step}
+                                  className="inline-flex items-center gap-1 rounded-md bg-[#151c24] border border-slate-700/70 px-2 py-0.5 text-[10px] font-semibold text-slate-200"
+                                >
+                                  <span className="text-sky-400 font-bold">{i + 1}.</span>
+                                  {step}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        <div className="mt-3 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800 pt-2">
+                        <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800 pt-2">
                           <span>
                             {rb !== undefined ? `Best Rollback: ${rb}m` : ch.subtitle}
                           </span>
-                          <span className="font-bold text-sky-400">Launch →</span>
+                          <span className="font-bold text-sky-400">Drive →</span>
                         </div>
                       </button>
                     );

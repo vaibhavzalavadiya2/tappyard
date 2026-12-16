@@ -1,7 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { GAMES_CATALOGUE, type GameItem } from '@/data/games';
 import { getGameUiMeta, supportsProgressResume } from '@/data/gameMeta';
 import {
@@ -11,7 +18,7 @@ import {
   getRecentGameTimestamps,
   type GameStatId,
 } from '@/lib/highScores';
-import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
+import { DATA_CHANGED_EVENT, PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import GameThumbnail from './GameThumbnail';
 import {
   ArrowRight,
@@ -26,10 +33,69 @@ interface RecentlyPlayedProps {
   onSeeAll?: () => void;
 }
 
+interface RecentPayload {
+  ids: string[];
+  scores: Record<string, number>;
+  ts: Record<string, number>;
+}
+
+const EMPTY_SNAPSHOT = '{"ids":[],"scores":{},"ts":{}}';
+
+function readRecentSnapshot(): string {
+  if (typeof window === 'undefined') return EMPTY_SNAPSHOT;
+  try {
+    const ids = getRecentGameIds();
+    if (ids.length === 0) return EMPTY_SNAPSHOT;
+    const scores: Record<string, number> = {};
+    ids.forEach((id) => {
+      scores[id] = getGameBestScore(id as GameStatId);
+    });
+    const ts = getRecentGameTimestamps();
+    return JSON.stringify({ ids, scores, ts });
+  } catch {
+    return EMPTY_SNAPSHOT;
+  }
+}
+
+function subscribeRecent(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => cb();
+  window.addEventListener(PROFILE_SYNCED_EVENT, handler);
+  window.addEventListener(DATA_CHANGED_EVENT, handler);
+  window.addEventListener('storage', handler);
+  window.addEventListener('focus', handler);
+  window.addEventListener('pageshow', handler);
+  return () => {
+    window.removeEventListener(PROFILE_SYNCED_EVENT, handler);
+    window.removeEventListener(DATA_CHANGED_EVENT, handler);
+    window.removeEventListener('storage', handler);
+    window.removeEventListener('focus', handler);
+    window.removeEventListener('pageshow', handler);
+  };
+}
+
 export default function RecentlyPlayed({ onSeeAll }: RecentlyPlayedProps) {
-  const [recentGames, setRecentGames] = useState<GameItem[]>([]);
-  const [bestMap, setBestMap] = useState<Record<string, number>>({});
-  const [tsMap, setTsMap] = useState<Record<string, number>>({});
+  // Synchronous hydration commit via useSyncExternalStore (no frame delay / rAF bounce)
+  const snapshotStr = useSyncExternalStore(
+    subscribeRecent,
+    readRecentSnapshot,
+    () => EMPTY_SNAPSHOT
+  );
+
+  const payload: RecentPayload = useMemo(() => {
+    try {
+      return JSON.parse(snapshotStr) as RecentPayload;
+    } catch {
+      return { ids: [], scores: {}, ts: {} };
+    }
+  }, [snapshotStr]);
+
+  const recentGames = useMemo(() => {
+    return payload.ids
+      .map((id) => GAMES_CATALOGUE.find((g) => g.id === id))
+      .filter((g): g is GameItem => Boolean(g));
+  }, [payload.ids]);
+
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -47,41 +113,9 @@ export default function RecentlyPlayed({ onSeeAll }: RecentlyPlayedProps) {
   }, []);
 
   useEffect(() => {
-    const syncRecent = () => {
-      const ids = getRecentGameIds();
-      if (ids.length > 0) {
-        const found = ids
-          .map((id) => GAMES_CATALOGUE.find((g) => g.id === id))
-          .filter((g): g is GameItem => Boolean(g));
-        setRecentGames(found);
-
-        const scores: Record<string, number> = {};
-        found.forEach((game) => {
-          scores[game.id] = getGameBestScore(game.id as GameStatId);
-        });
-        setBestMap(scores);
-        setTsMap(getRecentGameTimestamps());
-      } else {
-        setRecentGames([]);
-        setBestMap({});
-        setTsMap({});
-      }
-      requestAnimationFrame(updateScrollState);
-    };
-
-    const raf = requestAnimationFrame(syncRecent);
-    window.addEventListener(PROFILE_SYNCED_EVENT, syncRecent);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener(PROFILE_SYNCED_EVENT, syncRecent);
-    };
-  }, [updateScrollState]);
-
-  useEffect(() => {
     const el = trackRef.current;
     if (!el || recentGames.length === 0) return;
 
-    const raf = requestAnimationFrame(updateScrollState);
     const onResize = () => updateScrollState();
     window.addEventListener('resize', onResize, { passive: true });
 
@@ -92,7 +126,6 @@ export default function RecentlyPlayed({ onSeeAll }: RecentlyPlayedProps) {
     }
 
     return () => {
-      cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       observer?.disconnect();
     };
@@ -174,14 +207,14 @@ export default function RecentlyPlayed({ onSeeAll }: RecentlyPlayedProps) {
         >
           {recentGames.map((game) => {
             const meta = getGameUiMeta(game.id);
-            const score = bestMap[game.id] || 0;
+            const score = payload.scores[game.id] || 0;
             const formattedBest =
               score > 0
                 ? `${score.toLocaleString()}${
                     meta?.scoreUnit === 'm' ? 'm' : meta?.scoreUnit === 'stars' ? ' ★' : ''
                   }`
                 : null;
-            const lastPlayed = formatLastPlayedLabel(tsMap[game.id]);
+            const lastPlayed = formatLastPlayedLabel(payload.ts[game.id]);
             const actionLabel = supportsProgressResume(game.id) ? 'Resume' : 'Play Again';
 
             return (
@@ -230,12 +263,6 @@ export default function RecentlyPlayed({ onSeeAll }: RecentlyPlayedProps) {
           })}
         </div>
 
-        {canScrollLeft && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-[#0B0F19] via-[#0B0F19]/75 to-transparent"
-          />
-        )}
         {canScrollRight && (
           <div
             aria-hidden="true"

@@ -1,5 +1,27 @@
 // Type definitions for Patang (TAPPYARD)
 
+export type ManjhaKitId = 'bareilly' | 'surti' | 'panda';
+export type KitePatternId = 'cheekh' | 'chand' | 'tiranga' | 'kaala';
+
+export interface ManjhaKitSpec {
+  id: ManjhaKitId;
+  name: string;
+  subtitle: string;
+  tag: string;
+  damageMult: number;
+  zoneMult: number;
+  speedMult: number;
+  dheelGainMult: number;
+  accent: string;
+}
+
+export interface KitePatternSpec {
+  id: KitePatternId;
+  name: string;
+  primary: string;
+  secondary: string;
+}
+
 export interface RivalSpec {
   ax: number;
   color: string;
@@ -49,10 +71,16 @@ export interface KiteEntity {
   jitter: number[];
 }
 
+export type RivalTactic = 'cruise' | 'windup' | 'pulling' | 'dheel' | 'exposed';
+
 export interface RivalState extends KiteEntity {
   index: number;
   spec: RivalSpec;
   alive: boolean;
+  tactic: RivalTactic;
+  tacticTimer: number;
+  catchable: boolean;
+  caught: boolean;
 }
 
 export interface ActiveDuel {
@@ -99,16 +127,29 @@ export interface PatangWordPop {
 export interface PatangSimulationState {
   levelIndex: number;
   level: PatangLevel;
+  kitId: ManjhaKitId;
+  kitePattern: KitePatternId;
   time: number;
   clock: number;
   player: KiteEntity;
   target: Point2D;
   rivals: RivalState[];
   duels: ActiveDuel[];
+  lastDuelRivals: ActiveDuel[];
+  pechaGraceTimer: number;
   gust: ThermalGust;
+  dheelActive: boolean;
+  slackCharge: number;
+  manjhaHeat: number;
+  dashTimer: number;
+  dashCooldown: number;
+  windX: number;
+  spoolAngle: number;
   combo: number;
   perfectPulls: number;
-  lastPullKind?: 'normal' | 'perfect' | 'multi' | 'miss';
+  dodgedPulls: number;
+  caughtKites: number;
+  lastPullKind?: 'normal' | 'perfect' | 'multi' | 'counter' | 'finisher' | 'swoop' | 'miss';
   score: number;
   zoneCenter: number;
   cooldown: number;
@@ -128,6 +169,9 @@ export type PatangScreen = 'menu' | 'intro' | 'playing' | 'paused' | 'result';
 export interface PatangStorageV1 {
   best: Record<number, number>;
   muted?: boolean;
+  kitId?: ManjhaKitId;
+  kitePattern?: KitePatternId;
+  totalCaught?: number;
 }
 
 export interface PatangAvailableAssets {

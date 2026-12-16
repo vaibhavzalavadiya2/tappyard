@@ -1,4 +1,69 @@
-// Centralized constants for Patang (from tested prototype; adjust tuning here only)
+// Centralized constants & tactical kit specs for Patang (TAPPYARD)
+
+import type { KitePatternSpec, ManjhaKitId, ManjhaKitSpec, KitePatternId } from './types';
+
+export const MANJHA_KITS: Record<ManjhaKitId, ManjhaKitSpec> = {
+  bareilly: {
+    id: 'bareilly',
+    name: 'Bareilly Glass',
+    subtitle: 'All-round razor cotton',
+    tag: 'Balanced',
+    damageMult: 1,
+    zoneMult: 1,
+    speedMult: 1,
+    dheelGainMult: 1,
+    accent: '#e4572e',
+  },
+  surti: {
+    id: 'surti',
+    name: 'Surti Silk',
+    subtitle: 'Wider zone + nimble Dheel',
+    tag: 'Control',
+    damageMult: 0.94,
+    zoneMult: 1.24,
+    speedMult: 0.9,
+    dheelGainMult: 1.35,
+    accent: '#0ea5e9',
+  },
+  panda: {
+    id: 'panda',
+    name: 'Panda Black',
+    subtitle: 'Lethal Kheench blade power',
+    tag: 'Heavy Cut',
+    damageMult: 1.26,
+    zoneMult: 0.88,
+    speedMult: 1.08,
+    dheelGainMult: 0.92,
+    accent: '#f2a900',
+  },
+};
+
+export const KITE_PATTERNS: Record<KitePatternId, KitePatternSpec> = {
+  cheekh: {
+    id: 'cheekh',
+    name: 'Crimson Cheekh',
+    primary: '#e4572e',
+    secondary: '#ffcf4d',
+  },
+  chand: {
+    id: 'chand',
+    name: 'Chand-Tara',
+    primary: '#1d4ed8',
+    secondary: '#ffe58f',
+  },
+  tiranga: {
+    id: 'tiranga',
+    name: 'Festival Gold',
+    primary: '#f97316',
+    secondary: '#3a9d5d',
+  },
+  kaala: {
+    id: 'kaala',
+    name: 'Kala Baaz',
+    primary: '#262322',
+    secondary: '#f2a900',
+  },
+};
 
 export const PATANG_CONFIG = {
   SLUG: 'patang',
@@ -17,9 +82,9 @@ export const PATANG_CONFIG = {
   // Kite Bounds & Start
   PLAYER_START_X: 96,
   PLAYER_START_Y: 168,
-  PLAYER_TARGET_CLAMP: { minX: 22, maxX: 338, minY: 54, maxY: 320 },
-  KITE_CLAMP: { minX: 16, maxX: 344, minY: 40, maxY: 340 },
-  PLAYER_FOLLOW_RATE: 5,
+  PLAYER_TARGET_CLAMP: { minX: 22, maxX: 338, minY: 50, maxY: 322 },
+  KITE_CLAMP: { minX: 16, maxX: 344, minY: 36, maxY: 342 },
+  PLAYER_FOLLOW_RATE: 5.4,
   RIVAL_FOLLOW_RATE: 2.6,
   RIVAL_PULL_FACTOR: 0.12,
 
@@ -34,13 +99,24 @@ export const PATANG_CONFIG = {
   PLAYER_PASSIVE_DPS: 6,
   KHEENCH_DAMAGE: 34,
   PERFECT_CORE_RATIO: 0.34,
-  PERFECT_CRIT_BONUS: 12,
-  PERFECT_HEAL_PCT: 5,
+  PERFECT_CRIT_BONUS: 14,
+  PERFECT_HEAL_PCT: 6,
+  SWOOP_SLASH_DMG: 20,
+  SWOOP_DASH_SEC: 0.28,
+  SWOOP_COOLDOWN_SEC: 0.42,
+  PECHA_GRACE_SEC: 0.62,
+  FINISHER_THRESHOLD: 34,
+  FINISHER_BONUS: 16,
+  VULNERABLE_DURATION: 2.6,
+  DHEEL_DODGE_HEAL: 6,
+  DHEEL_DODGE_SCORE: 125,
+  CATCH_KITE_HEAL: 15,
+  CATCH_KITE_SCORE: 250,
   GUST_HEAL_PCT: 12,
   GUST_SPAWN_SEC: 6.5,
   HIT_STOP_SEC: 0.055,
   DHEEL_PENALTY: 12,
-  KHEENCH_COOLDOWN_SEC: 0.38,
+  KHEENCH_COOLDOWN_SEC: 0.36,
   ZONE_CENTER_MIN: 0.2,
   ZONE_CENTER_MAX: 0.8,
   MAX_LEVELS: 20,

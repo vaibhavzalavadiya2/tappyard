@@ -4,14 +4,14 @@ import { useMemo } from 'react';
 import { GAMES_CATALOGUE, type GameItem } from '@/data/games';
 import GameCard from './GameCard';
 import DailyChallengeCard from './DailyChallengeCard';
-import { Crown } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
-// Max 3 distinct featured originals (separate from Daily Challenge rotation)
-const FEATURED_ORIGINAL_IDS = ['clutch-master', 'slip-shatter', 'jelly-bounce'];
+// Top 3 distinct spotlight games alongside Today's Daily Challenge
+const SPOTLIGHT_GAME_IDS = ['clutch-master', 'slip-shatter', 'jelly-bounce'];
 
 export default function FeaturedGames() {
   const featuredThree = useMemo(() => {
-    const picked = FEATURED_ORIGINAL_IDS.map((id) =>
+    const picked = SPOTLIGHT_GAME_IDS.map((id) =>
       GAMES_CATALOGUE.find((g) => g.id === id)
     ).filter((g): g is GameItem => Boolean(g));
     if (picked.length < 3) {
@@ -30,22 +30,22 @@ export default function FeaturedGames() {
   return (
     <section
       id="featured-showcase"
-      aria-label="Featured Originals and Daily Challenge"
+      aria-label="Featured Games and Daily Challenge"
       className="hidden md:block pt-4"
     >
       <div className="flex flex-wrap items-center gap-2.5 mb-3">
-        <Crown className="w-5 h-5 text-[#EC4899] shrink-0" />
+        <Sparkles className="w-5 h-5 text-[#EC4899] shrink-0" />
         <h2 className="typo-section-heading text-[20px] lg:text-[22px] font-bold text-[#F1F5F9]">
-          TAPPYARD Originals
+          Featured Games
         </h2>
         <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#101624] border border-[#263044] text-[#A1AEC2]">
-          Handpicked games from TAPPYARD
+          Top picks · Instant play
         </span>
       </div>
 
-      {/* Tablet: 2 Featured Cards + wider Daily Challenge | Desktop: 3 Featured Cards + Daily Challenge */}
+      {/* Tablet (md): exact 3 equal cols (2 Featured + Daily) | Desktop (lg+): exact 4 equal cols (3 Featured + Daily) */}
       <div className="grid grid-cols-12 gap-3.5 lg:gap-4 items-stretch">
-        <div className="col-span-7 lg:col-span-8 xl:col-span-9 grid grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4">
+        <div className="col-span-8 lg:col-span-9 grid grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4">
           {featuredThree.map((game, idx) => (
             <div key={game.id} className={idx === 2 ? 'hidden lg:block h-full' : 'h-full'}>
               <GameCard game={game} />
@@ -53,7 +53,7 @@ export default function FeaturedGames() {
           ))}
         </div>
 
-        <div className="col-span-5 lg:col-span-4 xl:col-span-3">
+        <div className="col-span-4 lg:col-span-3 h-full">
           <DailyChallengeCard />
         </div>
       </div>

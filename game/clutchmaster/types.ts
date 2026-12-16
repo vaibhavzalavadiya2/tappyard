@@ -147,8 +147,11 @@ export interface ChallengeSpec {
   id: string;
   mode: DrivingMode;
   lessonNumber?: number;
+  difficulty?: 'easy' | 'medium' | 'hard';
   title: string;
   subtitle: string;
+  kidSummary?: string;
+  visualSteps?: string[];
   objectiveText: string;
   hintText: string;
   parTimeS: number;
@@ -268,6 +271,13 @@ export interface HudSnapshot {
   tutorial: TutorialStepState;
   fuelBudgetL?: number;
   currentSpeedZone?: { minKmh: number; maxKmh: number; label: string };
+  activeCheckpoint?: {
+    mustStop: boolean;
+    mustReverse: boolean;
+    targetSpeedMinKmh?: number;
+    targetSpeedMaxKmh?: number;
+    insideZone: boolean;
+  };
   results: {
     breakdown: ScoreBreakdown;
     elapsedS: number;

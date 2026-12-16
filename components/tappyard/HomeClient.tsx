@@ -182,7 +182,7 @@ export default function HomeClient() {
             />
           </div>
 
-          {/* Section 1 & 2 (Desktop & Tablet): Featured Originals + Daily Challenge */}
+          {/* Section 1 & 2 (Desktop & Tablet): Featured Games + Daily Challenge */}
           {!searchQuery && selectedFilter === 'All' && <FeaturedGames />}
 
           {/* Section 3 (All Viewports): Continue Playing for returning users only */}

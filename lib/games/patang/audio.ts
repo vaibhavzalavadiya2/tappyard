@@ -232,18 +232,46 @@ class PatangAudioEngine {
   }
 
   /** KHEENCH hit: dhol thump + harmonic rise with combo & critical golden pull layer. */
-  public playKheenchHit(kind: 'normal' | 'perfect' | 'multi' = 'normal', combo = 1): void {
+  public playKheenchHit(
+    kind: 'normal' | 'perfect' | 'multi' | 'counter' | 'finisher' = 'normal',
+    combo = 1,
+  ): void {
     if (this.playDecoded('dhol', 0.72)) return;
     const pitchBoost = Math.min(1.4, 1 + Math.max(0, combo - 1) * 0.08);
     this.synthTone(98, 42, 0.21, 'sine', 0.28);
     this.synthTone(200 * pitchBoost, 96, 0.12, 'triangle', 0.13);
-    if (kind === 'perfect' || kind === 'multi') {
+    if (kind !== 'normal') {
       this.synthTone(440 * pitchBoost, 660 * pitchBoost, 0.14, 'triangle', 0.11, 0.02);
       this.synthTone(880 * pitchBoost, 1046.5, 0.12, 'sine', 0.08, 0.05);
     }
   }
 
-  /** KHEENCH miss: low sawtooth DHEEL! buzz. */
+  /** Open-sky whip slash whoosh when triggering KHEENCH before crossing. */
+  public playSwoop(): void {
+    this.synthTone(310, 680, 0.11, 'triangle', 0.085);
+    this.synthTone(165, 290, 0.09, 'sine', 0.075, 0.02);
+  }
+
+  /** High taut wire warning ping when rival winds up a RIVAL PULL. */
+  public playRivalWarn(): void {
+    this.synthTone(640, 880, 0.08, 'sawtooth', 0.05);
+    this.synthTone(740, 980, 0.08, 'triangle', 0.05, 0.09);
+  }
+
+  /** Clean wind-slip chime when dodging a rival lunge via DHEEL. */
+  public playDheelDodge(): void {
+    this.synthTone(392, 587.33, 0.1, 'sine', 0.1);
+    this.synthTone(587.33, 783.99, 0.14, 'triangle', 0.09, 0.055);
+  }
+
+  /** Joyful festival chime when catching a falling cut kite (LUTIYO!). */
+  public playKiteCatch(): void {
+    this.synthTone(587.33, 659.25, 0.09, 'triangle', 0.11, 0);
+    this.synthTone(783.99, 1046.5, 0.13, 'triangle', 0.11, 0.06);
+    this.synthTone(1174.66, 1318.51, 0.15, 'sine', 0.09, 0.12);
+  }
+
+  /** KHEENCH miss: low sawtooth slip buzz. */
   public playMiss(): void {
     this.synthTone(148, 84, 0.22, 'sawtooth', 0.11);
   }

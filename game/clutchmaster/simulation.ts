@@ -740,6 +740,15 @@ export class ClutchMasterSimulation {
         sample.targetSpeedMinKmh !== undefined && sample.targetSpeedMaxKmh !== undefined && sample.speedZoneLabel
           ? { minKmh: sample.targetSpeedMinKmh, maxKmh: sample.targetSpeedMaxKmh, label: sample.speedZoneLabel }
           : undefined,
+      activeCheckpoint: activeCp
+        ? {
+            mustStop: Boolean(activeCp.mustStop),
+            mustReverse: Boolean(activeCp.mustReverse),
+            targetSpeedMinKmh: activeCp.targetSpeedMinKmh,
+            targetSpeedMaxKmh: activeCp.targetSpeedMaxKmh,
+            insideZone: Math.abs(this.vehicle.distanceM - activeCp.distanceM) <= activeCp.toleranceM,
+          }
+        : undefined,
       results: this.lastResults,
     };
   }
