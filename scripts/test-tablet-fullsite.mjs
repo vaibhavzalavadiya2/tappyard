@@ -291,7 +291,7 @@ async function inspectSiteRoute(route, vp) {
     }
     const bottomNav = document.querySelector('nav[aria-label="Mobile quick navigation"]');
     const bVisible = bottomNav && getComputedStyle(bottomNav).display !== 'none';
-    const expectedBottom = vw < 768;
+    const expectedBottom = ${JSON.stringify(route)} === '/' ? vw < 1024 : vw < 768;
     const imgs = [...document.querySelectorAll('img')];
     const brokenImgs = imgs.filter(img => img.complete && img.naturalWidth === 0).map(i => i.src);
     return {

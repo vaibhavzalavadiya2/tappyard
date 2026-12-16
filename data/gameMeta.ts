@@ -258,3 +258,16 @@ export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
 export function getGameUiMeta(gameId: string): GameUiMeta | undefined {
   return GAME_UI_META[gameId as GameStatId];
 }
+
+// Games that persist level, chapter, or lesson progression and can genuinely resume where left off
+const RESUME_CAPABLE_GAME_IDS = new Set<string>([
+  'project-mender',
+  'bendroom',
+  'gyroglide',
+  'patang',
+  'clutch-master',
+]);
+
+export function supportsProgressResume(gameId: string): boolean {
+  return RESUME_CAPABLE_GAME_IDS.has(gameId);
+}

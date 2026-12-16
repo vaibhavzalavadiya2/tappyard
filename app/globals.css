@@ -1,8 +1,21 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 :root {
-  --background: #090d16;
-  --foreground: #f8fafc;
+  --background: #0b0f19;
+  --foreground: #f1f5f9;
+
+  /* Unified TAPPYARD Homepage Theme Tokens */
+  --ty-bg: #0b0f19;
+  --ty-bg-secondary: #101624;
+  --ty-surface: #141b2b;
+  --ty-border: #263044;
+  --ty-purple: #a855f7;
+  --ty-pink: #ec4899;
+  --ty-cyan: #22d3ee;
+  --ty-text: #f1f5f9;
+  --ty-text-muted: #a1aec2;
+  --ty-success: #2dd4bf;
+  --ty-amber: #f59e0b;
 
   /* Typography Design Tokens */
   --type-tracking-display: -0.025em;
@@ -26,8 +39,8 @@ html {
 }
 
 body {
-  background-color: #090d16;
-  color: #f1f5f9;
+  background-color: var(--ty-bg);
+  color: var(--ty-text);
   font-family: var(--font-sans);
   min-height: 100%;
   -webkit-tap-highlight-color: transparent;

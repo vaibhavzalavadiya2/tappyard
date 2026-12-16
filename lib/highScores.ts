@@ -57,6 +57,7 @@ export interface LocalGameStat {
 }
 
 const RECENT_GAMES_KEY = 'tappyard_recent_games';
+const RECENT_TIMESTAMPS_KEY = 'tappyard_recent_timestamps';
 const LEGACY_RECENT_KEY = 'playhub_recent_games';
 
 export function getGameBestScore(gameId: GameStatId): number {
@@ -298,11 +299,15 @@ export function getRecentGameIds(): string[] {
 
     if (
       !ids.includes('jelly-bounce') &&
-      localStorage.getItem('jelly-bounce-progress')
+      (localStorage.getItem('jelly-bounce-progress') ||
+        localStorage.getItem('jelly-jump-progress'))
     ) {
-      ids.unshift('jelly-bounce');
+      const jelly = loadProgress();
+      if (jelly.totalGames > 0 || jelly.bestDistance > 0 || jelly.totalBoosts > 0) {
+        ids.unshift('jelly-bounce');
+      }
     }
-    return ids.slice(0, 6);
+    return ids.slice(0, 12);
   } catch {
     return [];
   }
@@ -312,8 +317,14 @@ export function addRecentGameId(gameId: string): string[] {
   if (typeof window === 'undefined') return [];
   try {
     const current = getRecentGameIds();
-    const updated = [gameId, ...current.filter((id) => id !== gameId)].slice(0, 6);
+    const updated = [gameId, ...current.filter((id) => id !== gameId)].slice(0, 12);
     localStorage.setItem(RECENT_GAMES_KEY, JSON.stringify(updated));
+
+    const tsRaw = localStorage.getItem(RECENT_TIMESTAMPS_KEY);
+    const tsMap: Record<string, number> = tsRaw ? JSON.parse(tsRaw) : {};
+    tsMap[gameId] = Date.now();
+    localStorage.setItem(RECENT_TIMESTAMPS_KEY, JSON.stringify(tsMap));
+
     notifyLocalDataChanged('recent');
     return updated;
   } catch {
@@ -321,10 +332,36 @@ export function addRecentGameId(gameId: string): string[] {
   }
 }
 
+export function getRecentGameTimestamps(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(RECENT_TIMESTAMPS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function formatLastPlayedLabel(timestampMs?: number): string | null {
+  if (!timestampMs || !Number.isFinite(timestampMs) || timestampMs <= 0) return null;
+  const diffSec = Math.max(0, Math.floor((Date.now() - timestampMs) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return 'Yesterday';
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(timestampMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
 export function setRecentGameIdsFromCloud(ids: string[]): void {
   if (typeof window === 'undefined') return;
   try {
-    const clean = ids.filter((id) => typeof id === 'string').slice(0, 6);
+    const clean = ids.filter((id) => typeof id === 'string').slice(0, 12);
     localStorage.setItem(RECENT_GAMES_KEY, JSON.stringify(clean));
   } catch {
     // ignore
