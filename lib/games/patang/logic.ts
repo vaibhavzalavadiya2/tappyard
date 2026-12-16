@@ -18,7 +18,7 @@ export function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-/** Verbatim segment intersection test between (a->b) and (c->d). */
+/** Segment intersection test between (a->b) and (c->d). */
 export function segHit(
   ax: number,
   ay: number,
@@ -37,17 +37,22 @@ export function segHit(
   return { x: ax + t * (bx - ax), y: ay + t * (by - ay) };
 }
 
-/** Verbatim gauge marker in 0..1. */
+/** Timing gauge marker in 0..1. */
 export function markerAt(clock: number, speed: number): number {
   return 0.5 + 0.5 * Math.sin(clock * speed * 3);
 }
 
-/** Verbatim timing zone check. */
+/** Outer green timing zone check. */
 export function inZone(m: number, c: number, zone: number): boolean {
   return Math.abs(m - c) <= zone / 2;
 }
 
-/** Verbatim star threshold rule (>=70% -> 3, >=40% -> 2, else 1). */
+/** Center golden critical zone check inside green sweet spot. */
+export function inPerfectZone(m: number, c: number, zone: number): boolean {
+  return Math.abs(m - c) <= (zone * PATANG_CONFIG.PERFECT_CORE_RATIO) / 2;
+}
+
+/** Star threshold rule (>=70% -> 3, >=40% -> 2, else 1). */
 export function starsFor(left: number): 1 | 2 | 3 {
   return left >= 70 ? 3 : left >= 40 ? 2 : 1;
 }
@@ -118,9 +123,22 @@ export function createInitialSimulation(level: PatangLevel): PatangSimulationSta
     target: { x: PATANG_CONFIG.PLAYER_START_X, y: PATANG_CONFIG.PLAYER_START_Y },
     rivals: level.rivals.map((spec, idx) => createRivalState(spec, idx)),
     duels: [],
+    gust: {
+      active: false,
+      x: 180,
+      y: 160,
+      vx: 16,
+      vy: -6,
+      radius: 17,
+      spawnTimer: PATANG_CONFIG.GUST_SPAWN_SEC,
+      phase: 0,
+    },
     combo: 0,
+    perfectPulls: 0,
+    score: 0,
     zoneCenter: 0.5,
     cooldown: 0,
+    hitStopTimer: 0,
     shakeTimer: 0,
     flashTimer: 0,
     flashColor: PATANG_CONFIG.PALETTE.gold,
@@ -140,21 +158,19 @@ export function clampPlayerTarget(x: number, y: number): Point2D {
 export interface StepSimEvents {
   kheenchHit?: boolean;
   kheenchMiss?: boolean;
+  gustCaught?: boolean;
   cutsCount: number;
   playerCut: boolean;
   duelStarted: boolean;
   enteredResult?: 'win' | 'lose';
 }
 
-function addParticle(
-  list: PatangParticle[],
-  p: PatangParticle,
-): void {
-  if (list.length < 180) list.push(p);
+function addParticle(list: PatangParticle[], p: PatangParticle): void {
+  if (list.length < 220) list.push(p);
 }
 
 function addWordPop(list: PatangWordPop[], w: PatangWordPop): void {
-  if (list.length < 18) list.push(w);
+  if (list.length < 20) list.push(w);
 }
 
 export function triggerKheench(
@@ -170,7 +186,15 @@ export function triggerKheench(
   const hit = inZone(marker, state.zoneCenter, state.level.zone);
 
   if (hit) {
-    // Target the active crossing rival closest to breaking (or first crossed)
+    const isLivePlay = state.time > 0;
+    const isPerfect = isLivePlay && inPerfectZone(marker, state.zoneCenter, state.level.zone);
+    const comboBonus = isLivePlay && state.combo >= 1 ? Math.min(20, state.combo * 5) : 0;
+    const primaryDmg =
+      PATANG_CONFIG.KHEENCH_DAMAGE +
+      comboBonus +
+      (isPerfect ? PATANG_CONFIG.PERFECT_CRIT_BONUS : 0);
+
+    // Target primary crossing rival closest to snapping
     let chosenDuel = state.duels[0];
     let lowestS = state.rivals[chosenDuel.rivalIndex]?.s ?? Infinity;
     for (const d of state.duels) {
@@ -180,55 +204,121 @@ export function triggerKheench(
         chosenDuel = d;
       }
     }
-    const rival = state.rivals[chosenDuel.rivalIndex];
-    if (rival && rival.alive) {
-      rival.s = Math.max(0, rival.s - PATANG_CONFIG.KHEENCH_DAMAGE);
+
+    const primaryRival = state.rivals[chosenDuel.rivalIndex];
+    if (primaryRival && primaryRival.alive) {
+      primaryRival.s = Math.max(0, primaryRival.s - primaryDmg);
     }
+
+    // Multi-cross splash damage when slicing across 2+ rival strings simultaneously
+    let secondaryHits = 0;
+    for (const d of state.duels) {
+      if (d === chosenDuel) continue;
+      const other = state.rivals[d.rivalIndex];
+      if (other && other.alive) {
+        other.s = Math.max(0, other.s - Math.round(primaryDmg * 0.72));
+        secondaryHits += 1;
+        for (let i = 0; i < 8; i++) {
+          const ang = (Math.PI * 2 * i) / 8 + rng() * 0.35;
+          const spd = 55 + rng() * 110;
+          addParticle(state.particles, {
+            x: d.hitPoint.x,
+            y: d.hitPoint.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.35 + rng() * 0.16,
+            maxLife: 0.52,
+            size: 2.2 + rng() * 2,
+            color: PATANG_CONFIG.PALETTE.gold,
+            rot: ang,
+            spin: (rng() - 0.5) * 9,
+            kind: 'spark',
+          });
+        }
+      }
+    }
+
+    if (isPerfect) {
+      state.perfectPulls += 1;
+      state.player.s = clamp(
+        state.player.s + PATANG_CONFIG.PERFECT_HEAL_PCT,
+        0,
+        state.player.maxS,
+      );
+      state.hitStopTimer = Math.max(state.hitStopTimer, PATANG_CONFIG.HIT_STOP_SEC * 0.8);
+      state.flashTimer = 0.16;
+      state.flashColor = PATANG_CONFIG.PALETTE.gold;
+    }
+
     state.combo += 1;
+    state.score +=
+      (isPerfect ? 160 : 100) * state.combo + secondaryHits * 110;
     state.zoneCenter =
       PATANG_CONFIG.ZONE_CENTER_MIN +
       rng() * (PATANG_CONFIG.ZONE_CENTER_MAX - PATANG_CONFIG.ZONE_CENTER_MIN);
-    state.shakeTimer = PATANG_CONFIG.SHAKE_DURATION_SEC;
+    state.shakeTimer = isPerfect
+      ? PATANG_CONFIG.SHAKE_DURATION_SEC * 1.15
+      : PATANG_CONFIG.SHAKE_DURATION_SEC;
 
     const pt = chosenDuel.hitPoint;
-    for (let i = 0; i < 14; i++) {
-      const ang = (Math.PI * 2 * i) / 14 + rng() * 0.4;
-      const spd = 70 + rng() * 140;
+    const burstCount = isPerfect ? 22 : 14;
+    for (let i = 0; i < burstCount; i++) {
+      const ang = (Math.PI * 2 * i) / burstCount + rng() * 0.4;
+      const spd = (isPerfect ? 85 : 70) + rng() * 145;
       addParticle(state.particles, {
         x: pt.x,
         y: pt.y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        life: 0.42 + rng() * 0.18,
-        maxLife: 0.6,
-        size: 2.5 + rng() * 2.5,
-        color: i % 2 === 0 ? PATANG_CONFIG.PALETTE.gold : PATANG_CONFIG.PALETTE.cream,
+        life: 0.44 + rng() * 0.2,
+        maxLife: 0.65,
+        size: (isPerfect ? 3 : 2.5) + rng() * 2.5,
+        color:
+          isPerfect || i % 2 === 0
+            ? PATANG_CONFIG.PALETTE.gold
+            : PATANG_CONFIG.PALETTE.cream,
         rot: ang,
         spin: (rng() - 0.5) * 10,
         kind: 'spark',
       });
     }
+
+    const popLabel =
+      secondaryHits > 0
+        ? 'DOUBLE KHEENCH!'
+        : isPerfect
+          ? state.combo >= 2
+            ? `PERFECT x${state.combo}!`
+            : 'PERFECT KHEENCH!'
+          : state.combo >= 3
+            ? `KHEENCH! x${state.combo}`
+            : 'KHEENCH!';
+
     addWordPop(state.words, {
-      text: state.combo >= 3 ? `KHEENCH! x${state.combo}` : 'KHEENCH!',
-      x: clamp(pt.x, 60, PATANG_CONFIG.LOGICAL_WIDTH - 60),
+      text: popLabel,
+      x: clamp(pt.x, 70, PATANG_CONFIG.LOGICAL_WIDTH - 70),
       y: clamp(pt.y - 16, 48, 320),
-      vy: -42,
-      life: 0.85,
-      maxLife: 0.85,
-      color: PATANG_CONFIG.PALETTE.chili,
-      scale: 1.08,
+      vy: -44,
+      life: 0.9,
+      maxLife: 0.9,
+      color: isPerfect ? PATANG_CONFIG.PALETTE.turmeric : PATANG_CONFIG.PALETTE.chili,
+      scale: isPerfect ? 1.16 : 1.08,
     });
+    state.lastPullKind =
+      secondaryHits > 0 ? 'multi' : isPerfect ? 'perfect' : 'normal';
     return { acted: true, hit: true };
   }
 
   // Miss -> DHEEL!
+  state.lastPullKind = 'miss';
   state.player.s = Math.max(0, state.player.s - PATANG_CONFIG.DHEEL_PENALTY);
   state.combo = 0;
   state.stringFlashTimer = 0.42;
+  state.shakeTimer = Math.max(state.shakeTimer, 0.14);
   const pt = state.duels[0]?.hitPoint ?? { x: state.player.x, y: state.player.y };
   addWordPop(state.words, {
-    text: 'DHEEL!',
-    x: clamp(pt.x, 56, PATANG_CONFIG.LOGICAL_WIDTH - 56),
+    text: 'DHEEL! -12%',
+    x: clamp(pt.x, 60, PATANG_CONFIG.LOGICAL_WIDTH - 60),
     y: clamp(pt.y - 12, 48, 320),
     vy: -32,
     life: 0.78,
@@ -253,6 +343,35 @@ export function stepPatangSimulation(
   if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
   if (state.flashTimer > 0) state.flashTimer = Math.max(0, state.flashTimer - dt);
   if (state.stringFlashTimer > 0) state.stringFlashTimer = Math.max(0, state.stringFlashTimer - dt);
+
+  // Update active particles & word pops regardless of hit-stop or lockTimer
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.life -= dt;
+    if (pt.life <= 0) {
+      state.particles.splice(i, 1);
+      continue;
+    }
+    pt.vy += (pt.kind === 'confetti' ? 85 : pt.kind === 'string' ? 35 : 140) * dt;
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.rot += pt.spin * dt;
+  }
+  for (let i = state.words.length - 1; i >= 0; i--) {
+    const w = state.words[i];
+    w.life -= dt;
+    if (w.life <= 0) {
+      state.words.splice(i, 1);
+      continue;
+    }
+    w.y += w.vy * dt;
+  }
+
+  // Crisp micro hit-stop freeze on critical pulls & rival cuts
+  if (state.hitStopTimer > 0) {
+    state.hitStopTimer = Math.max(0, state.hitStopTimer - dt);
+    return events;
+  }
 
   const wind = windAt(state.time);
   const { minX, maxX, minY, maxY } = PATANG_CONFIG.KITE_CLAMP;
@@ -300,32 +419,10 @@ export function stepPatangSimulation(
     }
   }
 
-  // Update active particles & word pops regardless of lockTimer
-  for (let i = state.particles.length - 1; i >= 0; i--) {
-    const pt = state.particles[i];
-    pt.life -= dt;
-    if (pt.life <= 0) {
-      state.particles.splice(i, 1);
-      continue;
-    }
-    pt.vy += (pt.kind === 'confetti' ? 85 : 140) * dt;
-    pt.x += pt.vx * dt;
-    pt.y += pt.vy * dt;
-    pt.rot += pt.spin * dt;
-  }
-  for (let i = state.words.length - 1; i >= 0; i--) {
-    const w = state.words[i];
-    w.life -= dt;
-    if (w.life <= 0) {
-      state.words.splice(i, 1);
-      continue;
-    }
-    w.y += w.vy * dt;
-  }
-
   // If round already won/lost, tick down lockTimer cleanly
   if (state.outcome !== 'none') {
     state.duels = [];
+    state.gust.active = false;
     if (state.lockTimer > 0) {
       state.lockTimer = Math.max(0, state.lockTimer - dt);
       if (state.lockTimer === 0) {
@@ -333,6 +430,67 @@ export function stepPatangSimulation(
       }
     }
     return events;
+  }
+
+  // Drifting Thermal Breeze Ring (+12% String boost for active flying!)
+  if (state.time >= 2.2) {
+    const g = state.gust;
+    if (!g.active) {
+      g.spawnTimer -= dt;
+      if (g.spawnTimer <= 0 && !p.cut && p.s < 96) {
+        g.active = true;
+        g.x = 76 + rng() * 196;
+        g.y = 95 + rng() * 125;
+        g.vx = (rng() > 0.5 ? 1 : -1) * (14 + rng() * 10);
+        g.vy = -5 + (rng() - 0.5) * 6;
+        g.phase = 0;
+      } else if (g.spawnTimer <= 0) {
+        g.spawnTimer = 2.0;
+      }
+    } else {
+      g.phase += dt;
+      g.x += (g.vx + wind * 0.15) * dt;
+      g.y += g.vy * dt + Math.sin(g.phase * 3.2) * 14 * dt;
+      if (
+        !p.cut &&
+        Math.hypot(p.x - g.x, p.y - g.y) <= g.radius + 15
+      ) {
+        g.active = false;
+        g.spawnTimer = PATANG_CONFIG.GUST_SPAWN_SEC;
+        p.s = clamp(p.s + PATANG_CONFIG.GUST_HEAL_PCT, 0, p.maxS);
+        state.score += 75;
+        events.gustCaught = true;
+        addWordPop(state.words, {
+          text: `THERMAL +${PATANG_CONFIG.GUST_HEAL_PCT}%`,
+          x: clamp(g.x, 65, PATANG_CONFIG.LOGICAL_WIDTH - 65),
+          y: clamp(g.y - 12, 48, 300),
+          vy: -36,
+          life: 0.9,
+          maxLife: 0.9,
+          color: PATANG_CONFIG.PALETTE.leaf,
+          scale: 1.05,
+        });
+        for (let i = 0; i < 12; i++) {
+          const ang = (Math.PI * 2 * i) / 12;
+          addParticle(state.particles, {
+            x: g.x,
+            y: g.y,
+            vx: Math.cos(ang) * 78,
+            vy: Math.sin(ang) * 78,
+            life: 0.45,
+            maxLife: 0.45,
+            size: 2.8,
+            color: i % 2 === 0 ? PATANG_CONFIG.PALETTE.gold : PATANG_CONFIG.PALETTE.leaf,
+            rot: ang,
+            spin: 6,
+            kind: 'spark',
+          });
+        }
+      } else if (g.phase > 6.5 || g.x < 16 || g.x > 344 || g.y < 42 || g.y > 320) {
+        g.active = false;
+        g.spawnTimer = PATANG_CONFIG.GUST_SPAWN_SEC * 0.85;
+      }
+    }
   }
 
   // Detect segment intersections between player string and alive rival strings
@@ -364,19 +522,21 @@ export function stepPatangSimulation(
   // Advance gauge & apply passive duel damage
   if (activeDuels.length > 0) {
     state.clock += dt;
-    const rivalDps = PATANG_CONFIG.RIVAL_PASSIVE_DPS * (1 + state.combo * PATANG_CONFIG.RIVAL_COMBO_FACTOR);
+    const rivalDps =
+      PATANG_CONFIG.RIVAL_PASSIVE_DPS *
+      (1 + state.combo * PATANG_CONFIG.RIVAL_COMBO_FACTOR);
     for (const d of activeDuels) {
       const r = state.rivals[d.rivalIndex];
       if (!r || !r.alive) continue;
       r.s = Math.max(0, r.s - rivalDps * dt);
       p.s = Math.max(0, p.s - PATANG_CONFIG.PLAYER_PASSIVE_DPS * r.spec.aggr * dt);
 
-      if (rng() < dt * 18) {
+      if (rng() < dt * 20) {
         addParticle(state.particles, {
           x: d.hitPoint.x + (rng() - 0.5) * 4,
           y: d.hitPoint.y + (rng() - 0.5) * 4,
-          vx: (rng() - 0.5) * 65,
-          vy: (rng() - 0.5) * 65,
+          vx: (rng() - 0.5) * 70,
+          vy: (rng() - 0.5) * 70,
           life: 0.24,
           maxLife: 0.24,
           size: 2 + rng() * 1.5,
@@ -390,6 +550,7 @@ export function stepPatangSimulation(
   }
 
   // Check rival cuts
+  let newCutsThisTick = 0;
   for (const r of state.rivals) {
     if (r.alive && r.s <= 0) {
       r.alive = false;
@@ -398,33 +559,59 @@ export function stepPatangSimulation(
       r.cutVy = -35;
       r.cutSpin = (rng() > 0.5 ? 1 : -1) * (3.2 + rng() * 2);
       events.cutsCount += 1;
+      newCutsThisTick += 1;
+      state.score += 250;
 
       state.flashTimer = 0.26;
       state.flashColor = PATANG_CONFIG.PALETTE.gold;
+      state.hitStopTimer = Math.max(state.hitStopTimer, PATANG_CONFIG.HIT_STOP_SEC);
 
       addWordPop(state.words, {
-        text: 'KAI PO CHE!',
+        text: newCutsThisTick > 1 ? 'DOUBLE KAI PO CHE!' : 'KAI PO CHE!',
         x: clamp(r.x, 76, PATANG_CONFIG.LOGICAL_WIDTH - 76),
         y: clamp(r.y - 16, 48, 300),
         vy: -36,
-        life: 1.25,
-        maxLife: 1.25,
+        life: 1.3,
+        maxLife: 1.3,
         color: PATANG_CONFIG.PALETTE.turmeric,
-        scale: 1.25,
+        scale: 1.28,
       });
 
-      for (let i = 0; i < 20; i++) {
-        const ang = (Math.PI * 2 * i) / 20 + rng() * 0.3;
-        const spd = 45 + rng() * 120;
+      // Severed cotton string curl ribbon
+      for (let s = 0; s < 7; s++) {
+        const ratio = (s + 1) / 8;
+        addParticle(state.particles, {
+          x: r.spec.ax * ratio + r.x * (1 - ratio),
+          y: PATANG_CONFIG.RIVAL_AY * ratio + r.y * (1 - ratio),
+          vx: (rng() - 0.4) * 28,
+          vy: 18 + rng() * 24,
+          life: 0.9 + rng() * 0.4,
+          maxLife: 1.3,
+          size: 2.2,
+          color: PATANG_CONFIG.PALETTE.cream,
+          rot: rng() * Math.PI,
+          spin: (rng() - 0.5) * 6,
+          kind: 'string',
+        });
+      }
+
+      for (let i = 0; i < 24; i++) {
+        const ang = (Math.PI * 2 * i) / 24 + rng() * 0.3;
+        const spd = 45 + rng() * 130;
         addParticle(state.particles, {
           x: r.x,
           y: r.y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd - 30,
-          life: 0.75 + rng() * 0.45,
-          maxLife: 1.2,
+          life: 0.78 + rng() * 0.45,
+          maxLife: 1.25,
           size: 3 + rng() * 3,
-          color: i % 3 === 0 ? PATANG_CONFIG.PALETTE.gold : i % 3 === 1 ? r.spec.color : PATANG_CONFIG.PALETTE.cream,
+          color:
+            i % 3 === 0
+              ? PATANG_CONFIG.PALETTE.gold
+              : i % 3 === 1
+                ? r.spec.color
+                : PATANG_CONFIG.PALETTE.cream,
           rot: rng() * Math.PI,
           spin: (rng() - 0.5) * 9,
           kind: 'confetti',

@@ -4,14 +4,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
+  Gem,
   Pause,
   Play,
   RotateCcw,
   Star,
+  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { addRecentGameId, setGameBestScore } from '@/lib/highScores';
+import { addWalletDiamonds } from '@/lib/wallet';
 import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { patangAssets } from '@/lib/games/patang/assets';
@@ -21,6 +24,7 @@ import { getPatangLevel, PATANG_LEVELS } from '@/lib/games/patang/levels';
 import {
   clampPlayerTarget,
   createInitialSimulation,
+  inPerfectZone,
   inZone,
   loadPatangStorage,
   markerAt,
@@ -48,9 +52,11 @@ interface HudSnapshot {
   playerPct: number;
   duelLive: boolean;
   inSweetSpot: boolean;
+  inPerfectCore: boolean;
   rivalsLeft: number;
   totalRivals: number;
   combo: number;
+  score: number;
   cooldownPct: number;
   flashing: boolean;
 }
@@ -85,6 +91,9 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     outcome: 'win' | 'lose';
     stars: 1 | 2 | 3;
     stringLeft: number;
+    score: number;
+    perfectPulls: number;
+    diamondsEarned: number;
   } | null>(null);
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
 
@@ -92,9 +101,11 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     playerPct: 100,
     duelLive: false,
     inSweetSpot: false,
+    inPerfectCore: false,
     rivalsLeft: 1,
     totalRivals: 1,
     combo: 0,
+    score: 0,
     cooldownPct: 0,
     flashing: false,
   });
@@ -102,6 +113,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
   const simRef = useRef<PatangSimulationState>(createInitialSimulation(PATANG_LEVELS[0]));
   const keysRef = useRef<Set<string>>(new Set());
   const dragPointerRef = useRef<number | null>(null);
+  const wasInZoneRef = useRef<boolean>(false);
   const dprScaleRef = useRef<{ sx: number; sy: number }>({ sx: 1, sy: 1 });
 
   const currentLevel = getPatangLevel(selectedLevelId);
@@ -150,8 +162,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const maxDpr = rect.width < 500 ? 1 : PATANG_CONFIG.MAX_DPR;
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const dpr = Math.min(window.devicePixelRatio || 1, PATANG_CONFIG.MAX_DPR);
       const pw = Math.max(1, Math.round(rect.width * dpr));
       const ph = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== pw || canvas.height !== ph) {
@@ -177,8 +188,9 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
   const syncHudFromSim = useCallback((sim: PatangSimulationState) => {
     const playerPct = Math.max(0, Math.round(sim.player.s));
     const duelLive = sim.duels.length > 0 && sim.outcome === 'none';
-    const inSweetSpot =
-      duelLive && inZone(markerAt(sim.clock, sim.level.speed), sim.zoneCenter, sim.level.zone);
+    const marker = markerAt(sim.clock, sim.level.speed);
+    const inSweetSpot = duelLive && inZone(marker, sim.zoneCenter, sim.level.zone);
+    const inPerfectCore = duelLive && inPerfectZone(marker, sim.zoneCenter, sim.level.zone);
     const rivalsLeft = sim.rivals.filter((r) => r.alive).length;
     const cooldownPct = Math.round(
       (sim.cooldown / PATANG_CONFIG.KHEENCH_COOLDOWN_SEC) * 100,
@@ -190,9 +202,11 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         prev.playerPct === playerPct &&
         prev.duelLive === duelLive &&
         prev.inSweetSpot === inSweetSpot &&
+        prev.inPerfectCore === inPerfectCore &&
         prev.rivalsLeft === rivalsLeft &&
         prev.totalRivals === sim.rivals.length &&
         prev.combo === sim.combo &&
+        prev.score === sim.score &&
         prev.cooldownPct === cooldownPct &&
         prev.flashing === flashing
       ) {
@@ -202,9 +216,11 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         playerPct,
         duelLive,
         inSweetSpot,
+        inPerfectCore,
         rivalsLeft,
         totalRivals: sim.rivals.length,
         combo: sim.combo,
+        score: sim.score,
         cooldownPct,
         flashing,
       };
@@ -246,6 +262,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
       const leftPct = Math.max(0, Math.round(sim.player.s));
       const stars = outcome === 'win' ? starsFor(leftPct) : 1;
 
+      let diamondsEarned = 0;
       if (outcome === 'win') {
         const cur = loadPatangStorage();
         const prevBest = cur.best[sim.level.id] ?? 0;
@@ -256,15 +273,27 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         };
         savePatangStorage(updated);
         setStorage(updated);
-        setGameBestScore('patang', totalPatangStars(updated));
+        setGameBestScore('patang', Math.max(totalPatangStars(updated), sim.score));
+        diamondsEarned = prevBest === 0 ? stars * 2 + 2 : Math.max(0, nextBest - prevBest) * 2 + 1;
+        if (diamondsEarned > 0) {
+          addWalletDiamonds(diamondsEarned);
+        }
       }
 
-      setResultInfo({ outcome, stars, stringLeft: leftPct });
+      setResultInfo({
+        outcome,
+        stars,
+        stringLeft: leftPct,
+        score: sim.score,
+        perfectPulls: sim.perfectPulls,
+        diamondsEarned,
+      });
       trackGameRunEnd('patang', {
         level: sim.level.id,
         outcome,
         stars,
         string_left: leftPct,
+        score: sim.score,
       });
       setScreenSync('result');
     },
@@ -279,8 +308,12 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     if (!acted) return;
 
     if (hit) {
-      patangAudio.playKheenchHit();
-      vibrateSafe(18, reducedMotionRef.current);
+      const kind =
+        sim.lastPullKind === 'multi' || sim.lastPullKind === 'perfect'
+          ? sim.lastPullKind
+          : 'normal';
+      patangAudio.playKheenchHit(kind, sim.combo);
+      vibrateSafe(kind === 'normal' ? 18 : [22, 18, 22], reducedMotionRef.current);
     } else {
       patangAudio.playMiss();
       vibrateSafe([20, 30, 20], reducedMotionRef.current);
@@ -328,7 +361,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
 
       if (screenRef.current !== 'playing') return;
 
-      if (e.code === 'Space') {
+      if (e.code === 'Space' || e.code === 'KeyK') {
         e.preventDefault();
         if (!e.repeat) handleKheench();
         return;
@@ -396,6 +429,27 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         const ev = stepPatangSimulation(sim, dt);
         const nowCuts = sim.rivals.filter((r) => !r.alive).length;
 
+        const nowDuelZone =
+          sim.duels.length > 0 &&
+          sim.outcome === 'none' &&
+          inZone(markerAt(sim.clock, sim.level.speed), sim.zoneCenter, sim.level.zone);
+        if (nowDuelZone && !wasInZoneRef.current) {
+          const coreHit = inPerfectZone(
+            markerAt(sim.clock, sim.level.speed),
+            sim.zoneCenter,
+            sim.level.zone,
+          );
+          patangAudio.playZoneTick(coreHit);
+        }
+        wasInZoneRef.current = nowDuelZone;
+
+        if (ev.duelStarted) {
+          patangAudio.playDuelCross();
+        }
+        if (ev.gustCaught) {
+          patangAudio.playGustCatch();
+          vibrateSafe(15, reducedMotionRef.current);
+        }
         if (ev.cutsCount > 0 || nowCuts > prevCuts) {
           patangAudio.playRivalCut();
           vibrateSafe([25, 30, 45], reducedMotionRef.current);
@@ -446,6 +500,11 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     patangAudio.unlock();
     if (screenRef.current !== 'playing') return;
+    if (e.pointerType === 'mouse' && e.button === 2) {
+      e.preventDefault();
+      handleKheench();
+      return;
+    }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     dragPointerRef.current = e.pointerId;
     try {
@@ -495,21 +554,22 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
       {/* Centered 360x440 Logical Arena Card */}
       <div className="relative flex h-full w-full max-w-[440px] flex-col items-center justify-between gap-2">
         {/* Top Paper-and-Ink Compact HUD Strip */}
-        <div className="flex w-full shrink-0 items-center justify-between gap-2 px-1">
-          <div className="flex items-center gap-1.5 rounded-full border-2 border-[#3b2a20] bg-[#fffaf0] px-3 py-1 text-xs font-bold shadow-[0_3px_0_#3b2a20]">
-            <span>Duel {currentLevel.id}</span>
+        <div className="flex w-full shrink-0 items-center justify-between gap-1.5 sm:gap-2 px-0.5 sm:px-1">
+          <div className="flex items-center gap-1 rounded-full border-2 border-[#3b2a20] bg-[#fffaf0] px-2.5 sm:px-3 py-1 text-xs font-bold shadow-[0_3px_0_#3b2a20] shrink-0">
+            <span className="sm:hidden">D{currentLevel.id}</span>
+            <span className="hidden sm:inline">Duel {currentLevel.id}</span>
             <span className="text-[#e4572e]">·</span>
-            <span className="max-w-[115px] truncate">{currentLevel.name}</span>
+            <span className="max-w-[74px] sm:max-w-[115px] truncate">{currentLevel.name}</span>
           </div>
 
           <div
-            className={`flex flex-1 max-w-[140px] items-center gap-1.5 rounded-full border-2 border-[#3b2a20] bg-[#fffaf0] px-2.5 py-1 text-xs font-bold shadow-[0_3px_0_#3b2a20] ${
+            className={`flex flex-1 min-w-[96px] max-w-[165px] items-center gap-1.5 rounded-full border-2 border-[#3b2a20] bg-[#fffaf0] px-2.5 py-1 text-xs font-bold shadow-[0_3px_0_#3b2a20] ${
               hud.flashing && !reducedMotion ? 'pt-string-flash' : ''
             }`}
             aria-label={`Manja string integrity ${hud.playerPct} percent`}
           >
-            <span className="text-[10px] uppercase tracking-wide text-[#3b2a20]/75">String</span>
-            <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-[#3b2a20] bg-[#fff1d6]">
+            <span className="hidden sm:inline text-[10px] uppercase tracking-wide text-[#3b2a20]/75">String</span>
+            <div className="h-2.5 flex-1 min-w-[44px] overflow-hidden rounded-full border border-[#3b2a20] bg-[#fff1d6]">
               <div
                 className="h-full transition-all duration-100"
                 style={{
@@ -526,12 +586,12 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
             <span className="w-8 text-right tabular-nums text-[11px]">{hud.playerPct}%</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={toggleMute}
               aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-              className="pt-btn flex h-9 w-9 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
+              className="pt-btn flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
             >
               {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
             </button>
@@ -548,7 +608,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                   }
                 }}
                 aria-label={screen === 'paused' ? 'Resume game' : 'Pause game'}
-                className="pt-btn flex h-9 w-9 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
+                className="pt-btn flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#fffaf0] text-[#3b2a20] cursor-pointer"
               >
                 {screen === 'paused' ? <Play size={15} /> : <Pause size={15} />}
               </button>
@@ -563,12 +623,13 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
               ref={canvasRef}
               data-testid="pt-canvas"
               className="block h-full w-full touch-none select-none cursor-crosshair"
-              aria-label="Patang kite arena. Drag across the sky or use arrow keys to cross rival strings, then press KHEENCH or Space."
+              aria-label="Patang kite arena. Drag across the sky or use arrow keys to cross rival strings, then press KHEENCH, Right-Click, or Space."
               onPointerDown={handleCanvasPointerDown}
               onPointerMove={handleCanvasPointerMove}
               onPointerUp={releaseCanvasPointer}
               onPointerCancel={releaseCanvasPointer}
               onLostPointerCapture={releaseCanvasPointer}
+              onContextMenu={(e) => e.preventDefault()}
             />
 
             {/* MENU OVERLAY */}
@@ -577,17 +638,17 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                 data-testid="pt-menu"
                 className="absolute inset-0 z-20 flex flex-col justify-between bg-[#fff1d6]/72 backdrop-blur-[2px] p-4"
               >
-                <div className="pt-card rounded-2xl p-4 text-center">
+                <div className="pt-card rounded-2xl p-3.5 text-center">
                   <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#3b2a20] bg-[#f2a900] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#3b2a20]">
-                    Uttarayan Rooftop Duels
+                    Uttarayan Rooftop Duels · 8 Stages
                   </div>
-                  <h2 className="pt-display mt-2 text-4xl text-[#3b2a20]">PATANG</h2>
+                  <h2 className="pt-display mt-1.5 text-3xl sm:text-4xl text-[#3b2a20]">PATANG</h2>
                   <p className="mt-1 text-xs font-semibold text-[#3b2a20]/80">
-                    Cross strings. Hold nerve. Pull KHEENCH on green!
+                    Cross strings · Hit Gold Core · Catch Thermals (+12%)
                   </p>
                 </div>
 
-                {/* Level Picker (up to 20 data levels cleanly) */}
+                {/* Level Picker (8 handcrafted duels) */}
                 <div className="pt-card flex flex-col gap-2 rounded-2xl p-3">
                   <div className="flex items-center justify-between text-xs font-bold">
                     <span>Choose Rival Duel</span>
@@ -596,7 +657,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                       {totalEarnedStars} / {PATANG_LEVELS.length * 3}
                     </span>
                   </div>
-                  <div className="flex max-h-40 flex-col gap-1.5 overflow-y-auto pr-0.5">
+                  <div className="flex max-h-48 sm:max-h-52 flex-col gap-1.5 overflow-y-auto pr-0.5">
                     {PATANG_LEVELS.map((lvl) => {
                       const bestStars = storage.best[lvl.id] ?? 0;
                       const active = lvl.id === selectedLevelId;
@@ -611,8 +672,13 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                           }`}
                         >
                           <div className="min-w-0 pr-2">
-                            <div className="font-bold text-[#3b2a20] truncate">
-                              {lvl.id}. {lvl.name}
+                            <div className="font-bold text-[#3b2a20] truncate flex items-center gap-1.5">
+                              <span>{lvl.id}. {lvl.name}</span>
+                              {lvl.sky === 'dusk' && (
+                                <span className="rounded bg-[#f97316]/20 px-1.5 py-0 text-[9px] font-extrabold uppercase text-[#b45309]">
+                                  Sunset
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-[#3b2a20]/70 truncate">
                               {lvl.who} · {lvl.rivals.length} {lvl.rivals.length === 1 ? 'kite' : 'kites'}
@@ -777,9 +843,24 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                           />
                         ))}
                       </div>
-                      <p className="text-xs font-bold text-[#3b2a20]/80">
-                        Your string left: {resultInfo.stringLeft}%
-                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold">
+                        <span className="rounded-full bg-[#fff1d6] border border-[#3b2a20] px-2.5 py-0.5">
+                          String: {resultInfo.stringLeft}%
+                        </span>
+                        <span className="rounded-full bg-[#fff1d6] border border-[#3b2a20] px-2.5 py-0.5">
+                          Score: {resultInfo.score.toLocaleString()}
+                        </span>
+                        {resultInfo.perfectPulls > 0 && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ffcf4d]/40 border border-[#3b2a20] px-2 py-0.5">
+                            <Sparkles size={11} /> {resultInfo.perfectPulls} Perfect
+                          </span>
+                        )}
+                        {resultInfo.diamondsEarned > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#3a9d5d] text-[#fffaf0] border border-[#3b2a20] px-2 py-0.5">
+                            <Gem size={11} /> +{resultInfo.diamondsEarned}
+                          </span>
+                        )}
+                      </div>
                       <div className="w-full rounded-xl border-2 border-[#3b2a20] bg-[#fff1d6] px-3 py-2.5 text-xs font-semibold italic text-[#3b2a20]">
                         {currentLevel.win}
                       </div>
@@ -854,7 +935,9 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                   : `Move across ${hud.rivalsLeft === 1 ? 'rival string' : `${hud.rivalsLeft} rival strings`} to duel`}
             </span>
             <span className="text-[10px] font-semibold text-[#3b2a20]/70">
-              {hud.combo > 0 ? `Combo x${hud.combo} · ` : ''}Drag or WASD/Arrows · Space = KHEENCH · P = Pause
+              {hud.combo > 0 ? `Combo x${hud.combo} · ` : ''}
+              {hud.score > 0 ? `${hud.score.toLocaleString()} pts · ` : ''}
+              Drag/WASD · Space / Right-Click = KHEENCH
             </span>
           </div>
 
@@ -871,7 +954,13 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
             }}
             className={`pt-kheench relative shrink-0 overflow-hidden rounded-2xl px-5 py-2 cursor-pointer disabled:opacity-55 ${
               screen === 'playing' && hud.duelLive ? 'pt-kheench-live' : ''
-            } ${screen === 'playing' && hud.inSweetSpot ? '!bg-[#3a9d5d] !text-[#fffaf0]' : ''}`}
+            } ${
+              screen === 'playing' && hud.inSweetSpot
+                ? hud.inPerfectCore
+                  ? '!bg-[#3a9d5d] !text-[#fffaf0] ring-2 ring-[#ffcf4d]'
+                  : '!bg-[#3a9d5d] !text-[#fffaf0]'
+                : ''
+            }`}
           >
             <span className="pt-display relative z-10 block text-lg leading-none">
               {screen === 'playing' && hud.inSweetSpot ? 'PULL NOW!' : 'KHEENCH!'}
@@ -881,9 +970,11 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                 ? 'Pull String'
                 : !hud.duelLive
                   ? 'Cross String'
-                  : hud.inSweetSpot
-                    ? 'Hit Green!'
-                    : 'Wait Green'}
+                  : hud.inPerfectCore
+                    ? 'Gold Crit!'
+                    : hud.inSweetSpot
+                      ? 'Hit Green!'
+                      : 'Wait Green'}
             </span>
             {hud.cooldownPct > 0 && screen === 'playing' && (
               <span

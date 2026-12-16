@@ -23,6 +23,7 @@ export interface PatangLevel {
   win: string;
   zone: number;
   speed: number;
+  sky?: 'day' | 'dusk';
   rivals: RivalSpec[];
 }
 
@@ -59,6 +60,17 @@ export interface ActiveDuel {
   hitPoint: Point2D;
 }
 
+export interface ThermalGust {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  spawnTimer: number;
+  phase: number;
+}
+
 export interface PatangParticle {
   x: number;
   y: number;
@@ -93,9 +105,14 @@ export interface PatangSimulationState {
   target: Point2D;
   rivals: RivalState[];
   duels: ActiveDuel[];
+  gust: ThermalGust;
   combo: number;
+  perfectPulls: number;
+  lastPullKind?: 'normal' | 'perfect' | 'multi' | 'miss';
+  score: number;
   zoneCenter: number;
   cooldown: number;
+  hitStopTimer: number;
   shakeTimer: number;
   flashTimer: number;
   flashColor: string;

@@ -4,45 +4,62 @@
 
 import { patangAssets } from './assets';
 import { PATANG_CONFIG } from './config';
-import { clamp, inZone, markerAt, windAt } from './logic';
+import { clamp, inPerfectZone, inZone, markerAt, windAt } from './logic';
 import type { KiteEntity, PatangSimulationState } from './types';
 
-let bgCanvas: HTMLCanvasElement | null = null;
-function getBgCanvas(): HTMLCanvasElement | null {
+let dayBgCanvas: HTMLCanvasElement | null = null;
+let duskBgCanvas: HTMLCanvasElement | null = null;
+function getBgCanvas(sky: 'day' | 'dusk' = 'day'): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
-  if (!bgCanvas) {
-    const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H } = PATANG_CONFIG;
-    bgCanvas = document.createElement('canvas');
-    bgCanvas.width = W;
-    bgCanvas.height = H;
-    const bctx = bgCanvas.getContext('2d');
-    if (bctx) {
-      const skyGrad = bctx.createLinearGradient(0, 0, 0, H);
+  if (sky === 'day' && dayBgCanvas) return dayBgCanvas;
+  if (sky === 'dusk' && duskBgCanvas) return duskBgCanvas;
+
+  const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H } = PATANG_CONFIG;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const bctx = c.getContext('2d');
+  if (bctx) {
+    const skyGrad = bctx.createLinearGradient(0, 0, 0, H);
+    if (sky === 'dusk') {
+      skyGrad.addColorStop(0, '#372a5c');
+      skyGrad.addColorStop(0.35, '#9d4a6f');
+      skyGrad.addColorStop(0.72, '#f28735');
+      skyGrad.addColorStop(1, '#ffe29c');
+    } else {
       skyGrad.addColorStop(0, '#3a9fe0');
       skyGrad.addColorStop(0.45, '#72c5f2');
       skyGrad.addColorStop(0.82, '#ffecc7');
       skyGrad.addColorStop(1, '#ffd9a8');
-      bctx.fillStyle = skyGrad;
-      bctx.fillRect(0, 0, W, H);
+    }
+    bctx.fillStyle = skyGrad;
+    bctx.fillRect(0, 0, W, H);
 
-      const sunX = 78;
-      const sunY = 74;
-      const sunGlow = bctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 96);
+    const sunX = sky === 'dusk' ? 255 : 78;
+    const sunY = sky === 'dusk' ? 196 : 74;
+    const sunGlow = bctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 108);
+    if (sky === 'dusk') {
+      sunGlow.addColorStop(0, 'rgba(255,244,196,0.96)');
+      sunGlow.addColorStop(0.42, 'rgba(255,180,72,0.52)');
+      sunGlow.addColorStop(1, 'rgba(255,180,72,0)');
+    } else {
       sunGlow.addColorStop(0, 'rgba(255,250,224,0.95)');
       sunGlow.addColorStop(0.4, 'rgba(255,232,164,0.45)');
       sunGlow.addColorStop(1, 'rgba(255,232,164,0)');
-      bctx.fillStyle = sunGlow;
-      bctx.beginPath();
-      bctx.arc(sunX, sunY, 96, 0, Math.PI * 2);
-      bctx.fill();
-
-      bctx.fillStyle = '#fff8df';
-      bctx.beginPath();
-      bctx.arc(sunX, sunY, 22, 0, Math.PI * 2);
-      bctx.fill();
     }
+    bctx.fillStyle = sunGlow;
+    bctx.beginPath();
+    bctx.arc(sunX, sunY, 108, 0, Math.PI * 2);
+    bctx.fill();
+
+    bctx.fillStyle = sky === 'dusk' ? '#ffe89c' : '#fff8df';
+    bctx.beginPath();
+    bctx.arc(sunX, sunY, sky === 'dusk' ? 28 : 22, 0, Math.PI * 2);
+    bctx.fill();
   }
-  return bgCanvas;
+  if (sky === 'dusk') duskBgCanvas = c;
+  else dayBgCanvas = c;
+  return c;
 }
 
 const skylineCache = new Map<number, HTMLCanvasElement>();
@@ -256,7 +273,13 @@ function drawSkylineLayer(
   }
 }
 
-function drawRooftops(ctx: CanvasRenderingContext2D, camX: number, time: number, reducedMotion: boolean): void {
+function drawRooftops(
+  ctx: CanvasRenderingContext2D,
+  camX: number,
+  time: number,
+  reducedMotion: boolean,
+  isDusk = false,
+): void {
   const { GY, PALETTE } = PATANG_CONFIG;
   const px = camX * 0.02;
 
@@ -341,12 +364,36 @@ function drawRooftops(ctx: CanvasRenderingContext2D, camX: number, time: number,
     ctx.quadraticCurveTo(260, GY - 18, 314, GY - 31);
     ctx.stroke();
 
-    // Two poles + clothes on line
+    // Two poles + clothes on line (plus warm glowing lanterns during Dusk finals)
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(205, GY);
     ctx.lineTo(205, GY - 31);
     ctx.stroke();
+
+    if (isDusk) {
+      const lanternXs = [218, 244, 270, 298];
+      for (let i = 0; i < lanternXs.length; i++) {
+        const lx = lanternXs[i] + flutter * 0.35;
+        const ly = GY - 23 + (i % 2) * 2;
+        ctx.fillStyle = 'rgba(255, 207, 77, 0.34)';
+        ctx.beginPath();
+        ctx.arc(lx, ly + 4, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = i % 2 === 0 ? PALETTE.gold : '#ff8c42';
+        ctx.strokeStyle = PALETTE.ink;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(lx, ly + 4, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Warm glow on left rooftop chimney
+      ctx.fillStyle = 'rgba(255, 207, 77, 0.28)';
+      ctx.beginPath();
+      ctx.arc(26, GY - 44, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     const clothes = [
       { x: 228, c: PALETTE.turmeric, w: 14, h: 16 },
@@ -630,8 +677,8 @@ function drawPatangKite(
   ctx.closePath();
   ctx.fill();
 
-  // Top-right (cream)
-  ctx.fillStyle = PALETTE.cream;
+  // Top-right & Bottom-left accent diamond facets (golden saffron for player hero kite!)
+  ctx.fillStyle = isPlayer ? PALETTE.gold : PALETTE.cream;
   ctx.beginPath();
   ctx.moveTo(...top);
   ctx.lineTo(...right);
@@ -639,8 +686,7 @@ function drawPatangKite(
   ctx.closePath();
   ctx.fill();
 
-  // Bottom-left (warm paper cream)
-  ctx.fillStyle = '#f8e3ba';
+  ctx.fillStyle = isPlayer ? '#ffe58f' : '#f8e3ba';
   ctx.beginPath();
   ctx.moveTo(...left);
   ctx.lineTo(0, 0);
@@ -648,9 +694,9 @@ function drawPatangKite(
   ctx.closePath();
   ctx.fill();
 
-  // Glossy highlight on player kite
+  // Glossy rim aura on hero player kite
   if (isPlayer) {
-    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
     ctx.beginPath();
     ctx.moveTo(top[0], top[1] + 2);
     ctx.lineTo(left[0] + 4, left[1]);
@@ -684,11 +730,51 @@ function drawPatangKite(
   ctx.restore();
 }
 
+function drawThermalGust(
+  ctx: CanvasRenderingContext2D,
+  state: PatangSimulationState,
+  reducedMotion: boolean,
+): void {
+  const g = state.gust;
+  if (!g.active || state.outcome !== 'none') return;
+  const { PALETTE } = PATANG_CONFIG;
+  const r = g.radius + (reducedMotion ? 0 : Math.sin(state.time * 6) * 2);
+
+  ctx.save();
+  ctx.translate(g.x, g.y);
+
+  // Warm emerald-gold shimmer ring
+  ctx.fillStyle = 'rgba(255, 207, 77, 0.2)';
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = PALETTE.leaf;
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([6, 4]);
+  if (!reducedMotion) ctx.rotate(state.time * 2.2);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  ctx.save();
+  ctx.font = '700 10px var(--font-mukta), sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.strokeText('+12%', g.x, g.y + 3);
+  ctx.fillStyle = PALETTE.gold;
+  ctx.fillText('+12%', g.x, g.y + 3);
+  ctx.restore();
+}
+
 function drawTimingGauge(ctx: CanvasRenderingContext2D, state: PatangSimulationState): void {
   if (state.duels.length === 0 || state.outcome !== 'none') return;
   const { PALETTE, LOGICAL_WIDTH } = PATANG_CONFIG;
 
-  const gw = 200;
+  const gw = 204;
   const gh = 18;
   const gx = (LOGICAL_WIDTH - gw) * 0.5;
   const gy = 342;
@@ -698,6 +784,11 @@ function drawTimingGauge(ctx: CanvasRenderingContext2D, state: PatangSimulationS
   const zoneLeft = clamp(state.zoneCenter - halfZone, 0, 1);
   const zoneRight = clamp(state.zoneCenter + halfZone, 0, 1);
   const hitReady = inZone(marker, state.zoneCenter, state.level.zone);
+  const perfectReady = inPerfectZone(marker, state.zoneCenter, state.level.zone);
+
+  const coreHalf = (state.level.zone * PATANG_CONFIG.PERFECT_CORE_RATIO) / 2;
+  const coreLeft = clamp(state.zoneCenter - coreHalf, 0, 1);
+  const coreRight = clamp(state.zoneCenter + coreHalf, 0, 1);
 
   ctx.save();
   // Ink backing shadow
@@ -720,9 +811,16 @@ function drawTimingGauge(ctx: CanvasRenderingContext2D, state: PatangSimulationS
   drawRoundedRect(ctx, zx, gy + 3, zw, gh - 6, 5);
   ctx.fill();
 
+  // Golden Critical Bulls-Eye Core inside Green Zone
+  const cx = gx + 4 + coreLeft * (gw - 8);
+  const cw = Math.max(5, (coreRight - coreLeft) * (gw - 8));
+  ctx.fillStyle = perfectReady ? '#fff3b0' : PALETTE.gold;
+  drawRoundedRect(ctx, cx, gy + 3.5, cw, gh - 7, 3);
+  ctx.fill();
+
   // Marker needle
   const mx = gx + 4 + marker * (gw - 8);
-  ctx.fillStyle = hitReady ? PALETTE.gold : PALETTE.chili;
+  ctx.fillStyle = perfectReady ? '#ffffff' : hitReady ? PALETTE.gold : PALETTE.chili;
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -733,15 +831,17 @@ function drawTimingGauge(ctx: CanvasRenderingContext2D, state: PatangSimulationS
   // Clear action cue right above the gauge
   ctx.font = '700 11px var(--font-mukta), sans-serif';
   ctx.textAlign = 'center';
-  const cueText = hitReady
-    ? 'TAP KHEENCH NOW!'
-    : state.combo > 0
-      ? `WAIT FOR GREEN · COMBO x${state.combo}`
-      : 'WAIT FOR GREEN...';
+  const cueText = perfectReady
+    ? '⚡ PERFECT ZONE! PULL NOW!'
+    : hitReady
+      ? 'TAP KHEENCH NOW!'
+      : state.combo > 0
+        ? `WAIT FOR GREEN · COMBO x${state.combo}`
+        : 'WAIT FOR GREEN / GOLD CORE…';
   ctx.lineWidth = 3;
   ctx.strokeStyle = PALETTE.paper;
   ctx.strokeText(cueText, LOGICAL_WIDTH * 0.5, gy - 8);
-  ctx.fillStyle = hitReady ? PALETTE.leaf : PALETTE.ink;
+  ctx.fillStyle = perfectReady ? PALETTE.turmeric : hitReady ? PALETTE.leaf : PALETTE.ink;
   ctx.fillText(cueText, LOGICAL_WIDTH * 0.5, gy - 8);
 
   ctx.restore();
@@ -754,12 +854,13 @@ export function renderPatangScene(
 ): void {
   const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H, AX, AY, RIVAL_AY, PALETTE } = PATANG_CONFIG;
   const t = state.time;
+  const isDusk = state.level.sky === 'dusk';
 
   // Parallax camera offset slightly tracks player kite X around center
   const camOffset = (W * 0.5 - state.player.x) * 0.65;
 
-  // 1 & 2) Cached sky gradient + sun glow + sun
-  const bg = getBgCanvas();
+  // 1 & 2) Cached sky gradient (day or sunset dusk) + sun glow + sun
+  const bg = getBgCanvas(isDusk ? 'dusk' : 'day');
   if (bg) {
     ctx.drawImage(bg, 0, 0, W, H);
   }
@@ -833,7 +934,7 @@ export function renderPatangScene(
   );
 
   // 7) Rooftops (parallax 0.02)
-  drawRooftops(ctx, camOffset, t, reducedMotion);
+  drawRooftops(ctx, camOffset, t, reducedMotion, isDusk);
 
   // 8) People with ground shadows and shaded clothes
   const activeRivalSet = new Set(state.duels.map((d) => d.rivalIndex));
@@ -988,12 +1089,27 @@ export function renderPatangScene(
       reducedMotion,
       'kite-player.webp',
     );
+    // Subtle YOU badge for early orientation
+    if (state.time < 3.5 && !state.player.cut && state.duels.length === 0) {
+      ctx.save();
+      ctx.font = '700 9.5px var(--font-mukta), sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = PALETTE.ink;
+      drawRoundedRect(ctx, state.player.x - 15, state.player.y - 34, 30, 13, 6);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fillText('YOU', state.player.x, state.player.y - 24.5);
+      ctx.restore();
+    }
   }
+
+  // 11b) Drifting Thermal Breeze Ring (+12% string recovery)
+  drawThermalGust(ctx, state, reducedMotion);
 
   // 12) Timing gauge
   drawTimingGauge(ctx, state);
 
-  // 13) Particles
+  // 13) Particles (confetti, spark bursts, severed cotton ribbons)
   for (const pt of state.particles) {
     const a = clamp(pt.life / pt.maxLife, 0, 1);
     ctx.save();
@@ -1006,6 +1122,13 @@ export function renderPatangScene(
       ctx.lineWidth = 1;
       ctx.fillRect(-pt.size, -pt.size * 0.55, pt.size * 2, pt.size * 1.1);
       ctx.strokeRect(-pt.size, -pt.size * 0.55, pt.size * 2, pt.size * 1.1);
+    } else if (pt.kind === 'string') {
+      ctx.strokeStyle = pt.color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4, 0);
+      ctx.quadraticCurveTo(0, -3.5, 5, 0);
+      ctx.stroke();
     } else {
       ctx.beginPath();
       ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
