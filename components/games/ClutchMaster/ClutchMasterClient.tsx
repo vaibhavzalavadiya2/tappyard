@@ -156,9 +156,9 @@ export default function ClutchMasterClient() {
     const el = stageRef.current;
     if (!el || typeof document === 'undefined') return;
     if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().catch(() => { });
     } else if (el.requestFullscreen) {
-      el.requestFullscreen().catch(() => {});
+      el.requestFullscreen().catch(() => { });
     }
   }, []);
 
@@ -203,7 +203,7 @@ export default function ClutchMasterClient() {
           <button
             type="button"
             onClick={toggleMute}
-            className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-800/80 border border-slate-700/70 text-slate-300 hover:text-white transition"
+            className="flex items-center justify-center lg:w-8 lg:h-8 w-7 h-7 rounded-full bg-slate-800/80 border border-slate-700/70 text-slate-300 hover:text-white transition"
             aria-label={settings.audio.muted ? 'Unmute audio' : 'Mute audio'}
           >
             {settings.audio.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -245,26 +245,24 @@ export default function ClutchMasterClient() {
           {hud?.screen === 'playing' && hud.feedbackToast && (
             <div className="cm-toast-wrap" role="status" aria-live="polite">
               <div
-                className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-extrabold tracking-wide shadow-xl border ${
-                  hud.feedbackToast.kind === 'positive'
-                    ? 'bg-[#101821]/95 border-emerald-400/50 text-emerald-300'
-                    : hud.feedbackToast.kind === 'danger'
+                className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-extrabold tracking-wide shadow-xl border ${hud.feedbackToast.kind === 'positive'
+                  ? 'bg-[#101821]/95 border-emerald-400/50 text-emerald-300'
+                  : hud.feedbackToast.kind === 'danger'
                     ? 'bg-[#1c1014]/95 border-red-500/60 text-red-300'
                     : hud.feedbackToast.kind === 'warning'
-                    ? 'bg-[#1b1710]/95 border-amber-400/60 text-amber-300'
-                    : 'bg-[#101821]/95 border-sky-400/50 text-sky-300'
-                }`}
+                      ? 'bg-[#1b1710]/95 border-amber-400/60 text-amber-300'
+                      : 'bg-[#101821]/95 border-sky-400/50 text-sky-300'
+                  }`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${
-                    hud.feedbackToast.kind === 'positive'
-                      ? 'bg-emerald-400'
-                      : hud.feedbackToast.kind === 'danger'
+                  className={`w-2 h-2 rounded-full ${hud.feedbackToast.kind === 'positive'
+                    ? 'bg-emerald-400'
+                    : hud.feedbackToast.kind === 'danger'
                       ? 'bg-red-500'
                       : hud.feedbackToast.kind === 'warning'
-                      ? 'bg-amber-400'
-                      : 'bg-sky-400'
-                  }`}
+                        ? 'bg-amber-400'
+                        : 'bg-sky-400'
+                    }`}
                 />
                 <span className="cm-font-telemetry">
                   {hud.feedbackToast.label}
@@ -326,21 +324,21 @@ export default function ClutchMasterClient() {
                         ? 'Engine Stalled'
                         : 'Engine Off'
                       : hud.vehicle.parkingBrake
-                      ? 'Parking Brake On'
-                      : hud.transmission.gear === 'N'
-                      ? 'Transmission in Neutral'
-                      : 'Ready to Drive'}
+                        ? 'Parking Brake On'
+                        : hud.transmission.gear === 'N'
+                          ? 'Transmission in Neutral'
+                          : 'Ready to Drive'}
                   </p>
                   <p className="text-xs text-slate-200 leading-snug mt-0.5">
                     {!hud.engine.running
                       ? 'Press E or tap Start Ignition (Bottom Left) to fire up.'
                       : hud.vehicle.parkingBrake
-                      ? 'Press Space or tap P-Brake to release.'
-                      : hud.transmission.gear === 'N'
-                      ? 'Press 1 or slide Shifter into 1st Gear.'
-                      : hud.assistLevel === 'assisted'
-                      ? 'Hold GAS (W / Up Arrow) to roll smoothly.'
-                      : 'Apply light GAS (W), then ease CLUTCH through the BITE zone.'}
+                        ? 'Press Space or tap P-Brake to release.'
+                        : hud.transmission.gear === 'N'
+                          ? 'Press 1 or slide Shifter into 1st Gear.'
+                          : hud.assistLevel === 'assisted'
+                            ? 'Hold GAS (W / Up Arrow) to roll smoothly.'
+                            : 'Apply light GAS (W), then ease CLUTCH through the BITE zone.'}
                   </p>
                 </div>
                 {!hud.engine.running ? (
@@ -407,9 +405,8 @@ export default function ClutchMasterClient() {
                 title="Toggle Assisted Auto-Clutch vs Full Manual Clutch"
               >
                 <SlidersHorizontal
-                  className={`w-3.5 h-3.5 ${
-                    hud.assistLevel === 'assisted' ? 'text-amber-400' : 'text-sky-400'
-                  }`}
+                  className={`w-3.5 h-3.5 ${hud.assistLevel === 'assisted' ? 'text-amber-400' : 'text-sky-400'
+                    }`}
                 />
                 <span className="sm:hidden">
                   {hud.assistLevel === 'assisted' ? 'Assist' : 'Manual'}
@@ -511,7 +508,7 @@ export default function ClutchMasterClient() {
                 <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-300">
                   3D Manual Transmission Simulator
                 </span>
-                <h1 className="cm-font-display mt-3 text-5xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-[0.95]">
+                <h1 className="cm-font-display mt-3 text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-[0.95]">
                   CLUTCH MASTER
                 </h1>
                 <p className="mt-3 text-base sm:text-lg font-medium text-slate-200 max-w-md">
@@ -522,7 +519,7 @@ export default function ClutchMasterClient() {
                   <button
                     type="button"
                     onClick={() => launchChallenge('free-drive-1')}
-                    className="cm-font-display inline-flex items-center gap-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 px-7 py-3.5 text-xl font-extrabold uppercase tracking-wide text-[#0b0f14] shadow-lg shadow-amber-500/20 transition cursor-pointer"
+                    className="cm-font-display inline-flex items-center gap-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 lg:px-7 px-5 py-3.5 text-xl font-extrabold uppercase tracking-wide text-[#0b0f14] shadow-lg shadow-amber-500/20 transition cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-current" />
                     START DRIVING
@@ -726,11 +723,10 @@ export default function ClutchMasterClient() {
                     return (
                       <div
                         key={v.id}
-                        className={`rounded-xl border p-4 flex flex-col justify-between ${
-                          selected
-                            ? 'border-amber-400 bg-amber-400/5'
-                            : 'border-slate-700/80 bg-[#0b0f14]/85'
-                        }`}
+                        className={`rounded-xl border p-4 flex flex-col justify-between ${selected
+                          ? 'border-amber-400 bg-amber-400/5'
+                          : 'border-slate-700/80 bg-[#0b0f14]/85'
+                          }`}
                       >
                         <div>
                           <div className="flex items-center justify-between">
@@ -761,19 +757,18 @@ export default function ClutchMasterClient() {
                           type="button"
                           disabled={!unlocked}
                           onClick={() => runtimeRef.current?.selectVehicle(v.id)}
-                          className={`mt-4 w-full rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition ${
-                            !unlocked
-                              ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                              : selected
+                          className={`mt-4 w-full rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition ${!unlocked
+                            ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                            : selected
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
                               : 'bg-amber-400 text-[#0b0f14] hover:bg-amber-300 cursor-pointer'
-                          }`}
+                            }`}
                         >
                           {!unlocked
                             ? v.unlockRequirement?.label
                             : selected
-                            ? 'Selected'
-                            : 'Select Vehicle'}
+                              ? 'Selected'
+                              : 'Select Vehicle'}
                         </button>
                       </div>
                     );
@@ -803,11 +798,10 @@ export default function ClutchMasterClient() {
                           key={lvl}
                           type="button"
                           onClick={() => runtimeRef.current?.updateSettings({ assistLevel: lvl })}
-                          className={`flex-1 py-2 rounded-lg font-bold uppercase border cursor-pointer ${
-                            settings.assistLevel === lvl
-                              ? 'bg-amber-400 text-[#0b0f14] border-amber-300'
-                              : 'bg-[#0b0f14] text-slate-300 border-slate-700'
-                          }`}
+                          className={`flex-1 py-2 rounded-lg font-bold uppercase border cursor-pointer ${settings.assistLevel === lvl
+                            ? 'bg-amber-400 text-[#0b0f14] border-amber-300'
+                            : 'bg-[#0b0f14] text-slate-300 border-slate-700'
+                            }`}
                         >
                           {lvl}
                         </button>
@@ -822,11 +816,10 @@ export default function ClutchMasterClient() {
                       onClick={() =>
                         runtimeRef.current?.updateSettings({ laneAssist: !settings.laneAssist })
                       }
-                      className={`w-full py-2 rounded-lg font-bold uppercase border cursor-pointer ${
-                        settings.laneAssist
-                          ? 'bg-sky-400/20 text-sky-300 border-sky-400/50'
-                          : 'bg-[#0b0f14] text-slate-300 border-slate-700'
-                      }`}
+                      className={`w-full py-2 rounded-lg font-bold uppercase border cursor-pointer ${settings.laneAssist
+                        ? 'bg-sky-400/20 text-sky-300 border-sky-400/50'
+                        : 'bg-[#0b0f14] text-slate-300 border-slate-700'
+                        }`}
                     >
                       {settings.laneAssist ? 'Lane Assist ON' : 'Full Manual Steer'}
                     </button>
@@ -839,11 +832,10 @@ export default function ClutchMasterClient() {
                       key={q}
                       type="button"
                       onClick={() => runtimeRef.current?.updateSettings({ graphicsQuality: q })}
-                      className={`py-2 rounded-lg font-bold uppercase border cursor-pointer ${
-                        settings.graphicsQuality === q
-                          ? 'bg-amber-400 text-[#0b0f14] border-amber-300'
-                          : 'bg-[#0b0f14] text-slate-300 border-slate-700'
-                      }`}
+                      className={`py-2 rounded-lg font-bold uppercase border cursor-pointer ${settings.graphicsQuality === q
+                        ? 'bg-amber-400 text-[#0b0f14] border-amber-300'
+                        : 'bg-[#0b0f14] text-slate-300 border-slate-700'
+                        }`}
                     >
                       Graphics: {q}
                     </button>
@@ -910,7 +902,7 @@ export default function ClutchMasterClient() {
         {/* PAUSE MODAL */}
         {hud && hud.screen === 'paused' && (
           <div className="absolute inset-0 z-25 flex items-center justify-center bg-[#0b0f14]/82 p-5">
-            <div className="w-full max-w-sm rounded-2xl border border-slate-700/80 bg-[#151c24] p-6 shadow-2xl space-y-4">
+            <div className="w-full max-w-sm rounded-2xl border border-slate-700/80 bg-[#151c24] lg:p-6 p-4 shadow-2xl space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="cm-font-display text-3xl font-extrabold uppercase text-white">
                   Paused

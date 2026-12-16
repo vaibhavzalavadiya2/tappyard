@@ -245,32 +245,32 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
         <div className="cm-utility-stack">
           <button
             type="button"
-            className="cm-action-tile"
+            className="cm-action-tile cm-utility-btn-ignition"
             data-running={hud.engine.running ? 'true' : 'false'}
             data-highlight={tutorialTarget === 'ignition' ? 'true' : 'false'}
             onClick={() => getRuntime()?.triggerIgnition()}
             aria-label="Start or stop engine"
           >
-            <Power className="w-3.5 h-3.5" />
+            <Power className="w-3.5 h-3.5 shrink-0" />
             <span>{hud.engine.running ? 'STOP' : 'START'}</span>
           </button>
 
           <button
             type="button"
-            className="cm-action-tile"
+            className="cm-action-tile cm-utility-btn-pbrake"
             data-active={hud.vehicle.parkingBrake ? 'true' : 'false'}
             onClick={() => getRuntime()?.toggleParkingBrake()}
             aria-label="Toggle parking brake"
           >
-            <Lock className="w-3.5 h-3.5" />
+            <Lock className="w-3.5 h-3.5 shrink-0" />
             <span>{hud.vehicle.parkingBrake ? 'P-BRAKE ON' : 'P-BRAKE'}</span>
           </button>
 
           {!hud.laneAssist && (
-            <div className="flex gap-1.5">
+            <div className="cm-steer-pair flex gap-1.5">
               <button
                 type="button"
-                className="cm-action-tile min-w-[38px] px-2 py-2.5"
+                className="cm-action-tile cm-steer-btn cm-steer-left"
                 onPointerDown={(e) => {
                   e.preventDefault();
                   steerLeftPtr.current = e.pointerId;
@@ -289,11 +289,11 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
                 }}
                 aria-label="Steer left"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4 shrink-0" />
               </button>
               <button
                 type="button"
-                className="cm-action-tile min-w-[38px] px-2 py-2.5"
+                className="cm-action-tile cm-steer-btn cm-steer-right"
                 onPointerDown={(e) => {
                   e.preventDefault();
                   steerRightPtr.current = e.pointerId;
@@ -312,7 +312,7 @@ export default function DriveControlsDeck({ hud, spec, getRuntime }: DriveContro
                 }}
                 aria-label="Steer right"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 shrink-0" />
               </button>
             </div>
           )}

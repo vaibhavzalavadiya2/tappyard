@@ -1,7 +1,7 @@
 .cm-stage {
   position: relative;
   width: 100%;
-  height: calc(100dvh - 52px);
+  height: calc(100dvh - 48px);
   min-height: 300px;
   max-height: 920px;
   background: #0b0f14;
@@ -14,6 +14,12 @@
   -webkit-touch-callout: none;
   touch-action: none;
   overscroll-behavior: none;
+}
+
+@media (min-width: 640px) {
+  .cm-stage {
+    height: calc(100dvh - 56px);
+  }
 }
 
 .cm-stage:fullscreen,
@@ -340,13 +346,25 @@
   gap: 12px;
 }
 
+/* Desktop compact steer buttons inside utility stack */
+.cm-steer-btn {
+  min-width: 38px;
+  flex: 1 1 0;
+  padding: 9px 6px;
+}
+
 /* Portrait Dedicated Console Layout (Zero overlay over road on portrait phones/tablets) */
 @media (max-aspect-ratio: 1/1) and (max-width: 900px) {
+  .cm-viewport {
+    min-height: 150px;
+  }
+
   .cm-hud-top {
     position: relative;
     background: #0b0f14;
     border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-    padding: 8px 10px;
+    padding: 6px 8px;
+    gap: 6px;
     flex-wrap: wrap;
   }
 
@@ -354,18 +372,19 @@
     order: 3;
     width: 100%;
     justify-content: space-between;
-    padding: 6px 12px;
+    padding: 5px 10px;
+    gap: 8px;
   }
 
   .cm-challenge-box {
     flex: 1 1 auto;
     min-width: 120px;
-    max-width: 54%;
-    padding: 6px 9px;
+    max-width: 58%;
+    padding: 5px 8px;
   }
 
   .cm-pill-btn {
-    padding: 6px 9px;
+    padding: 5px 8px;
     font-size: 11px;
     gap: 5px;
   }
@@ -374,29 +393,85 @@
     position: relative;
     background: #0f151d;
     border-top: 1px solid rgba(148, 163, 184, 0.16);
-    padding: 10px 10px max(12px, env(safe-area-inset-bottom));
+    padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
-    gap: 8px;
-  }
-
-  .cm-wing-left {
+    justify-content: space-between;
     gap: 6px;
   }
 
+  .cm-wing-left,
   .cm-wing-right {
-    flex-direction: row-reverse;
-    align-items: stretch;
-    gap: 8px;
+    display: contents;
   }
 
-  .cm-pedal-panel {
-    width: 62px;
-    height: 146px;
+  /* Row 1: Ergonomic horizontal bar [◀ SteerLeft] [STOP] [P-BRAKE] [SteerRight ▶] */
+  .cm-utility-stack {
+    order: 0;
+    flex: 1 0 100%;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .cm-steer-pair {
+    display: contents;
+  }
+
+  .cm-steer-left {
+    order: 1;
+  }
+
+  .cm-utility-btn-ignition {
+    order: 2;
+  }
+
+  .cm-utility-btn-pbrake {
+    order: 3;
+  }
+
+  .cm-steer-right {
+    order: 4;
+  }
+
+  .cm-action-tile {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 36px;
+    flex-direction: row;
+    padding: 4px 6px;
+    font-size: 10px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  /* Row 2: [CLUTCH] [BRAKE + GAS] [H-SHIFTER] aligned side-by-side cleanly */
+  .cm-wing-left > .cm-pedal-panel {
+    order: 1;
+    width: 60px;
+    min-width: 48px;
+    height: 132px;
+    padding: 6px 6px 8px;
+  }
+
+  .cm-pedals-pair {
+    order: 2;
+    gap: 6px;
+  }
+
+  .cm-pedals-pair > .cm-pedal-panel {
+    width: 60px;
+    min-width: 48px;
+    height: 132px;
+    padding: 6px 6px 8px;
   }
 
   .cm-shifter-panel {
+    order: 3;
     width: 138px;
-    height: 152px;
+    height: 132px;
+    padding: 5px 8px 6px;
   }
 
   .cm-toast-wrap {
@@ -410,20 +485,42 @@
 }
 
 @media (max-width: 440px) {
-  .cm-pedal-panel {
+  .cm-wing-left > .cm-pedal-panel,
+  .cm-pedals-pair > .cm-pedal-panel {
     width: 52px;
-    height: 136px;
+    min-width: 48px;
+    height: 120px;
+    padding: 5px 4px 6px;
   }
 
-  .cm-action-tile {
-    min-width: 58px;
-    padding: 7px 6px;
-    font-size: 10px;
+  .cm-pedal-label {
+    font-size: 9px;
+    margin-bottom: 4px;
   }
 
   .cm-shifter-panel {
-    width: 124px;
-    height: 142px;
+    width: 126px;
+    height: 120px;
+    padding: 4px 6px 6px;
+  }
+
+  .cm-action-tile {
+    height: 34px;
+    font-size: 9.5px;
+    padding: 4px 5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .cm-wing-left > .cm-pedal-panel,
+  .cm-pedals-pair > .cm-pedal-panel {
+    width: 48px;
+    height: 114px;
+  }
+
+  .cm-shifter-panel {
+    width: 114px;
+    height: 114px;
   }
 }
 

@@ -45,9 +45,8 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
   const showDailyBadge = !isNew && Boolean(meta?.hasDailyMode);
   const formattedBest =
     bestScore > 0
-      ? `${bestScore.toLocaleString()}${
-          meta?.scoreUnit === 'm' ? 'm' : meta?.scoreUnit === 'stars' ? ' ★' : ''
-        }`
+      ? `${bestScore.toLocaleString()}${meta?.scoreUnit === 'm' ? 'm' : meta?.scoreUnit === 'stars' ? ' ★' : ''
+      }`
       : null;
 
   return (
@@ -62,11 +61,10 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
         aria-pressed={favorited}
         aria-label={favorited ? `Remove ${game.title} from Favorites` : `Add ${game.title} to Favorites`}
         title={favorited ? 'Saved to Favorites' : 'Add to Favorites'}
-        className={`absolute top-2 right-2 z-20 w-8 h-8 min-w-[32px] min-h-[32px] rounded-full flex items-center justify-center border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC4899] ${
-          favorited
-            ? 'bg-[#EC4899]/90 border-pink-300/60 text-white shadow-md'
-            : 'bg-[#0B0F19]/70 hover:bg-[#0B0F19]/90 border-white/15 text-[#F1F5F9]/80 hover:text-[#EC4899]'
-        }`}
+        className={`absolute top-2 right-2 z-20 w-7 h-7 lg:w-8 lg:h-8 min-w-[28px] min-h-[28px] rounded-full flex items-center justify-center border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC4899] ${favorited
+          ? 'bg-[#EC4899]/90 border-pink-300/60 text-white shadow-md'
+          : 'bg-[#0B0F19]/70 hover:bg-[#0B0F19]/90 border-white/15 text-[#F1F5F9]/80 hover:text-[#EC4899]'
+          }`}
       >
         <Heart className={`w-3.5 h-3.5 ${favorited ? 'fill-current' : ''}`} />
       </button>
@@ -89,9 +87,8 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
           {showDailyBadge && (
             <span className="typo-button absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0B0F19]/90 text-[#22D3EE] border border-[#22D3EE]/45">
               <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  playedToday ? 'bg-[#2DD4BF]' : 'bg-[#22D3EE]'
-                }`}
+                className={`w-1.5 h-1.5 rounded-full ${playedToday ? 'bg-[#2DD4BF]' : 'bg-[#22D3EE]'
+                  }`}
               />
               {playedToday ? 'DAILY ✓' : 'DAILY'}
             </span>
