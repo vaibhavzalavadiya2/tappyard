@@ -318,6 +318,26 @@ export default function GameThumbnail({
       );
     }
 
+    if (id === 'pop-cascade') {
+      return (
+        <div className={`relative overflow-hidden flex items-center justify-center bg-[#120a24] ${className}`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full" aria-hidden="true">
+            <rect width="64" height="64" fill="#180b34" />
+            <rect x="5" y="5" width="54" height="54" rx="10" fill="#210d44" stroke="#ff5fc8" strokeWidth="2.2" />
+            <circle cx="17" cy="18" r="3.4" fill="#59a8ff" />
+            <circle cx="32" cy="16" r="3.4" fill="#ff9a3c" />
+            <circle cx="47" cy="18" r="3.4" fill="#c06bff" />
+            <circle cx="22" cy="32" r="4" fill="#ffffff" stroke="#38e8ff" strokeWidth="1.6" />
+            <circle cx="42" cy="32" r="4" fill="#ffffff" stroke="#38e8ff" strokeWidth="1.6" />
+            <circle cx="32" cy="31" r="14" fill="none" stroke="#38e8ff" strokeWidth="1.8" opacity="0.8" />
+            <path d="M26 46 Q31 38 32 26" fill="none" stroke="#ff5fc8" strokeWidth="3.2" strokeLinecap="round" />
+            <circle cx="32" cy="25" r="4.5" fill="#ff9de0" stroke="#0d0620" strokeWidth="1.3" />
+            <rect x="24" y="48" width="16" height="8" rx="2.5" fill="#ffd23f" stroke="#0d0620" strokeWidth="1" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div className={`relative overflow-hidden flex items-center justify-center bg-gradient-to-br from-violet-900 to-purple-950 ${className}`}>
         <Zap className="w-5 h-5 text-fuchsia-300" />
@@ -2328,6 +2348,155 @@ export default function GameThumbnail({
           <path d="M150 156 Q162 126 155 72" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
           <circle cx="155" cy="70" r="14" fill="#5bff38" opacity="0.4" />
           <circle cx="155" cy="70" r="9.5" fill="#ffffff" stroke="#5bff38" strokeWidth="3" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (id === 'pop-cascade') {
+    return (
+      <div className={`relative overflow-hidden flex items-center justify-center bg-[#120a24] ${className}`}>
+        <svg
+          viewBox="0 0 320 200"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full pointer-events-none transition-transform duration-300 group-hover/card:scale-[1.03]"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={`pcBg-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2c1059" />
+              <stop offset="55%" stopColor="#160930" />
+              <stop offset="100%" stopColor="#0d051c" />
+            </linearGradient>
+            <radialGradient id={`pcShock-${uid}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#38e8ff" stopOpacity="0.48" />
+              <stop offset="65%" stopColor="#ff5fc8" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#120a24" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id={`pcBall-${uid}`} cx="35%" cy="32%" r="68%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="45%" stopColor="#ff8ce0" />
+              <stop offset="100%" stopColor="#c4228b" />
+            </radialGradient>
+            <radialGradient id={`pcBlue-${uid}`} cx="35%" cy="30%" r="68%">
+              <stop offset="0%" stopColor="#bfe2ff" />
+              <stop offset="45%" stopColor="#59a8ff" />
+              <stop offset="100%" stopColor="#2357a8" />
+            </radialGradient>
+            <radialGradient id={`pcOrange-${uid}`} cx="35%" cy="30%" r="68%">
+              <stop offset="0%" stopColor="#ffe5bd" />
+              <stop offset="45%" stopColor="#ff9a3c" />
+              <stop offset="100%" stopColor="#a8490b" />
+            </radialGradient>
+            <radialGradient id={`pcPurple-${uid}`} cx="35%" cy="30%" r="68%">
+              <stop offset="0%" stopColor="#f0d6ff" />
+              <stop offset="45%" stopColor="#c06bff" />
+              <stop offset="100%" stopColor="#6c22a8" />
+            </radialGradient>
+          </defs>
+
+          <rect width="320" height="200" fill={`url(#pcBg-${uid})`} />
+
+          {/* Glowing Neon Parlor Board Frame */}
+          <rect
+            x="18"
+            y="10"
+            width="284"
+            height="180"
+            rx="16"
+            fill="rgba(20, 8, 44, 0.9)"
+            stroke="#ff5fc8"
+            strokeWidth="3"
+          />
+
+          {/* Ambient Cyan POP Shockwave */}
+          <circle cx="154" cy="96" r="68" fill={`url(#pcShock-${uid})`} />
+          <circle cx="154" cy="96" r="46" fill="none" stroke="#38e8ff" strokeWidth="2.8" opacity="0.92" />
+          <circle cx="154" cy="96" r="56" fill="none" stroke="#ff5fc8" strokeWidth="1.5" strokeDasharray="5 5" opacity="0.65" />
+
+          {/* Outer Peg Grid */}
+          {[
+            [48, 36, 'blue'], [84, 36, 'orange'], [120, 36, 'blue'], [156, 36, 'blue'], [192, 36, 'purple'], [228, 36, 'blue'], [264, 36, 'blue'],
+            [66, 62, 'blue'], [102, 62, 'purple'], [138, 62, 'lit'], [174, 62, 'lit'], [210, 62, 'orange'], [246, 62, 'blue'],
+            [48, 88, 'orange'], [84, 88, 'blue'], [118, 92, 'lit'], [190, 92, 'lit'], [228, 88, 'green'], [264, 88, 'blue'],
+            [66, 118, 'blue'], [102, 118, 'orange'], [136, 122, 'lit'], [172, 122, 'lit'], [210, 118, 'purple'], [246, 118, 'bomb'],
+            [48, 144, 'blue'], [84, 144, 'purple'], [228, 144, 'blue'], [264, 144, 'orange'],
+          ].map(([px, py, t], idx) => {
+            const cx = Number(px);
+            const cy = Number(py);
+            if (t === 'lit') {
+              return (
+                <g key={idx}>
+                  <circle cx={cx} cy={cy} r="14" fill="rgba(56,232,255,0.28)" />
+                  <circle cx={cx} cy={cy} r="8" fill="#ffffff" stroke="#38e8ff" strokeWidth="2.4" />
+                </g>
+              );
+            }
+            if (t === 'bomb') {
+              return (
+                <g key={idx}>
+                  <circle cx={cx} cy={cy} r="9" fill="#1a0b2e" stroke="#ff5a5a" strokeWidth="2.4" />
+                  <circle cx={cx + 5} cy={cy - 6} r="2.2" fill="#ffd23f" />
+                </g>
+              );
+            }
+            if (t === 'green') {
+              return (
+                <g key={idx}>
+                  <circle cx={cx} cy={cy} r="8.5" fill="#4cf0a0" stroke="#0d0620" strokeWidth="1.8" />
+                  <text x={cx} y={cy + 3} textAnchor="middle" fontSize="8" fontWeight="900" fill="#0d0620">+1</text>
+                </g>
+              );
+            }
+            const fillUrl =
+              t === 'orange'
+                ? `url(#pcOrange-${uid})`
+                : t === 'purple'
+                  ? `url(#pcPurple-${uid})`
+                  : `url(#pcBlue-${uid})`;
+            return (
+              <g key={idx}>
+                <circle cx={cx} cy={cy} r="8.2" fill={fillUrl} stroke="#0d0620" strokeWidth="1.6" />
+                {t === 'purple' && (
+                  <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize="10" fontWeight="900" fill="#ffffff">×</text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* Chain Explosion Sparks & Shards */}
+          <g fill="#ffd23f" opacity="0.92">
+            <polygon points="124,78 130,74 128,82" />
+            <polygon points="184,74 191,78 185,84" />
+            <circle cx="144" cy="112" r="2.6" fill="#ff5fc8" />
+            <circle cx="166" cy="76" r="2.6" fill="#38e8ff" />
+            <circle cx="176" cy="108" r="2.4" fill="#4cf0a0" />
+          </g>
+
+          {/* Gumball Blasting Upward With Neon Trail */}
+          <path d="M150 144 Q158 118 154 78" fill="none" stroke="#ff5fc8" strokeWidth="8" strokeLinecap="round" opacity="0.55" />
+          <path d="M150 144 Q158 118 154 78" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" opacity="0.85" />
+          <circle cx="154" cy="76" r="10.5" fill={`url(#pcBall-${uid})`} stroke="#0d0620" strokeWidth="2" />
+
+          {/* Bottom Bumpers */}
+          <circle cx="48" cy="146" r="10" fill="#ff5fc8" stroke="#0d0620" strokeWidth="2" opacity="0.9" />
+          <circle cx="272" cy="146" r="10" fill="#ff5fc8" stroke="#0d0620" strokeWidth="2" opacity="0.9" />
+
+          {/* Bottom Multiplier Slots with Glowing ×10 Gold Center */}
+          <g>
+            <rect x="28" y="160" width="34" height="24" rx="5" fill="#2a144e" stroke="#5a35a0" strokeWidth="1.5" />
+            <rect x="65" y="160" width="36" height="24" rx="5" fill="#1b3566" stroke="#59a8ff" strokeWidth="1.5" />
+            <rect x="104" y="160" width="36" height="24" rx="5" fill="#411b69" stroke="#c06bff" strokeWidth="1.5" />
+            <rect x="143" y="158" width="34" height="26" rx="6" fill="rgba(255,210,63,0.34)" stroke="#ffd23f" strokeWidth="2.4" />
+            <rect x="180" y="160" width="36" height="24" rx="5" fill="#411b69" stroke="#c06bff" strokeWidth="1.5" />
+            <rect x="219" y="160" width="36" height="24" rx="5" fill="#1b3566" stroke="#59a8ff" strokeWidth="1.5" />
+            <rect x="258" y="160" width="34" height="24" rx="5" fill="#2a144e" stroke="#5a35a0" strokeWidth="1.5" />
+            <text x="160" y="175" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#ffd23f">×10</text>
+            <text x="122" y="175" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff6ff">×3</text>
+            <text x="198" y="175" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff6ff">×3</text>
+            <text x="83" y="175" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff6ff">×2</text>
+            <text x="237" y="175" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff6ff">×2</text>
+          </g>
         </svg>
       </div>
     );

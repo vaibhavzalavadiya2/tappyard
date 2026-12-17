@@ -54,6 +54,7 @@ const CATALOG_PRIORITY_ORDER = [
   '2048-puzzle',
   'quick-tap',
   'cupcake-2048',
+  'pop-cascade',
 ];
 
 export default function HomeClient() {

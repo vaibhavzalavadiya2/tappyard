@@ -63,6 +63,7 @@ const ALL_GAMES = [
   'project-mender',
   'slip-shatter',
   'clutch-master',
+  'pop-cascade',
 ];
 
 const PLAYABLE_TABLET_SIZES = [

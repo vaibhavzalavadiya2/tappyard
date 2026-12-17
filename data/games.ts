@@ -316,6 +316,28 @@ export const GAMES_CATALOGUE: GameItem[] = [
     accentColor: '#ffb547',
     updatedAt: '2026-12-12T08:30:00+05:30',
   },
+  {
+    id: 'pop-cascade',
+    title: 'Pop Cascade',
+    description:
+      'Play Pop Cascade free online! Drop glowing gumballs, light pegs, tap mid-flight to trigger chain pops & draft stackable relics across 8 rounds.',
+    category: 'Arcade',
+    secondaryCategories: ['Puzzle'],
+    thumbnail: 'pop-cascade',
+    route: '/games/pop-cascade',
+    sourceType: 'owned',
+    featured: true,
+    tags: [
+      'Pachinko Roguelike',
+      'Chain Reaction',
+      'Pinball Peg Game',
+      'Combo Strategy',
+      'Arcade Browser Game',
+    ],
+    badge: 'NEW',
+    accentColor: '#ff5fc8',
+    updatedAt: '2026-12-17T18:30:00+05:30',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {

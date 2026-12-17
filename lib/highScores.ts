@@ -17,6 +17,7 @@ export type GameStatId =
   | 'project-mender'
   | 'slip-shatter'
   | 'clutch-master'
+  | 'pop-cascade'
   | '2048-puzzle'
   | 'cupcake-2048'
   | 'color-zen'
@@ -42,6 +43,7 @@ export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
   { id: 'project-mender', title: 'Project Mender', unit: 'stars' },
   { id: 'slip-shatter', title: 'Slip Shatter', unit: 'pts', storageKey: 'tappyard-slipshatter-best' },
   { id: 'clutch-master', title: 'Clutch Master', unit: 'pts', storageKey: 'tappyard-clutchmaster-best' },
+  { id: 'pop-cascade', title: 'Pop Cascade', unit: 'pts' },
   { id: '2048-puzzle', title: '2048 Neon Fusion', unit: 'pts', storageKey: 'tappyard-2048-best' },
   { id: 'cupcake-2048', title: 'Cupcake 2048', unit: 'pts', storageKey: 'tappyard-cupcake-2048-best' },
   { id: 'color-zen', title: 'Block Grid Zen', unit: 'pts', storageKey: 'tappyard-blockzen-best' },
@@ -74,6 +76,19 @@ export function getGameBestScore(gameId: GameStatId): number {
       const parsed = JSON.parse(raw) as { bestQuick?: number };
       return typeof parsed.bestQuick === 'number' && Number.isFinite(parsed.bestQuick)
         ? Math.max(0, Math.floor(parsed.bestQuick))
+        : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  if (gameId === 'pop-cascade') {
+    try {
+      const raw = localStorage.getItem('popcascade.v1');
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw) as { bestDrop?: number };
+      return typeof parsed.bestDrop === 'number' && Number.isFinite(parsed.bestDrop)
+        ? Math.max(0, Math.floor(parsed.bestDrop))
         : 0;
     } catch {
       return 0;
@@ -174,6 +189,24 @@ export function setGameBestScore(
       const existing = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
       if (next > current || options?.silentSync) {
         localStorage.setItem('jo.v1', JSON.stringify({ ...existing, bestQuick: next }));
+        if (!options?.silentSync && next > current) {
+          notifyLocalDataChanged('score');
+        }
+      }
+      return next;
+    } catch {
+      return cleanScore;
+    }
+  }
+
+  if (gameId === 'pop-cascade') {
+    try {
+      const current = getGameBestScore('pop-cascade');
+      const next = Math.max(current, cleanScore);
+      const raw = localStorage.getItem('popcascade.v1');
+      const existing = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+      if (next > current || options?.silentSync) {
+        localStorage.setItem('popcascade.v1', JSON.stringify({ ...existing, bestDrop: next }));
         if (!options?.silentSync && next > current) {
           notifyLocalDataChanged('score');
         }

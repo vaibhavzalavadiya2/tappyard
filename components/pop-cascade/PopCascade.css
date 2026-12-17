@@ -1,0 +1,46 @@
+/* Pop Cascade — Night-Arcade Pachinko Parlor Design System */
+
+.pc-root {
+  --pc-bg: #120a24;
+  --pc-bg-top: #2a0f55;
+  --pc-bg-bot: #0e0620;
+  --pc-card: #24103f;
+  --pc-card2: #33185a;
+  --pc-line: #5a35a0;
+  --pc-ink: #fff6ff;
+  --pc-muted: #b9a2e0;
+  --pc-pink: #ff5fc8;
+  --pc-cyan: #38e8ff;
+  --pc-yellow: #ffd23f;
+  --pc-lime: #4cf0a0;
+  --pc-orange: #ff9a3c;
+  --pc-purple: #c06bff;
+  --pc-outline: #0d0620;
+
+  font-family: var(--font-pc-body), 'Fredoka', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 50% 0%, #2a0f55 0%, #120a24 58%, #0e0620 100%);
+  color: var(--pc-ink);
+  overscroll-behavior: none;
+}
+
+.pc-display {
+  font-family: var(--font-pc-display), 'Lilita One', Impact, system-ui, sans-serif;
+  letter-spacing: 0.025em;
+}
+
+.pc-btn {
+  border: 3px solid var(--pc-outline);
+  box-shadow: 0 6px 0 var(--pc-outline);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.pc-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.pc-btn:active:not(:disabled) {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--pc-outline);
+}

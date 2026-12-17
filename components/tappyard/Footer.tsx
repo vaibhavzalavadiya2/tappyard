@@ -41,6 +41,8 @@ export default function Footer() {
         return 'hover:text-amber-400';
       case 'slip-shatter':
         return 'hover:text-emerald-400';
+      case 'pop-cascade':
+        return 'hover:text-pink-400';
       default:
         return 'hover:text-purple-400';
     }

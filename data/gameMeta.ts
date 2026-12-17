@@ -28,6 +28,21 @@ export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
     scoreUnit: 'pts',
     nextGameId: 'slip-shatter',
   },
+  'pop-cascade': {
+    id: 'pop-cascade',
+    tagline: 'Drop. Light Pegs. Tap to POP!',
+    heroTag: 'NEW PACHINKO ROGUELIKE',
+    controlsShort: 'Drag/Move to Aim · Tap/Space to POP',
+    controlsLines: [
+      'Mobile: Drag horizontally anywhere to aim, lift finger to drop, then tap the board mid-flight after 3+ pegs light up to POP',
+      'Desktop: Move mouse and click to drop (or A/D / Arrows + Space), then click anywhere or press Space to detonate nearby lit pegs',
+      'Reach the quota across 8 escalating rounds and draft stackable Relics between clears',
+    ],
+    sessionInfo: '8-Round Roguelike · Relics',
+    hasDailyMode: false,
+    scoreUnit: 'pts',
+    nextGameId: 'neon-ricochet',
+  },
   'slip-shatter': {
     id: 'slip-shatter',
     tagline: 'Slip the Seam. Shatter Both.',

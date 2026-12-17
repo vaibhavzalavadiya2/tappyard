@@ -25,6 +25,7 @@ const PRIORITY_ORDER = [
   '2048-puzzle',
   'quick-tap',
   'cupcake-2048',
+  'pop-cascade',
 ];
 
 const SHORT_LABELS: Record<string, string> = {
@@ -44,6 +45,7 @@ const SHORT_LABELS: Record<string, string> = {
   'color-zen': 'Block Zen',
   '2048-puzzle': '2048',
   'quick-tap': 'Cyber',
+  'pop-cascade': 'Pop Cascade',
 };
 
 export default function HotGamesRow() {

@@ -1,6 +1,58 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  'pop-cascade': {
+    gameId: 'pop-cascade',
+    gameTitle: 'Pop Cascade',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/pop-cascade',
+    introHeading: 'Play Pop Cascade — Free Pachinko Roguelike & Chain Reaction Game Online',
+    introText:
+      'Pop Cascade is a fast, tactical pachinko roguelike browser game built for mobile thumbs and desktop mice with zero downloads or signups. Drop a luminous pink gumball from the top launcher through a peg field of blue scorers, orange chip boosters, purple multiplier orbs, green +1 free-ball pegs, and explosive bombs. Every peg the gumball touches lights up and charges your energy ring—then tap anywhere mid-flight to trigger a chain-reaction POP that blasts nearby lit pegs, sends your gumball soaring upward for a second pass, and multiplies your final landing slot across 8 escalating rounds.',
+    howToPlay:
+      'Aim across the top rail and release to drop one gumball per turn. Each peg collision charges both Chips and Multiplier while lighting up the peg; once 3 or more pegs are lit, tap the board or press Spacebar at the ideal cluster to detonate a cyan POP shockwave. Every exploding peg chains outward into neighboring pegs while kicking your gumball high back into the peg field for extra bounces before dropping into one of the seven bottom multiplier slots (×1 to ×10 center). Beat each round score quota within your ball allowance to convert remaining balls into gold and draft 1 of 3 stackable roguelike Relics before advancing toward Round 8.',
+    controls: {
+      touch:
+        'Slide one finger anywhere over the board to sweep the top launcher and aim your drop path, lift your finger to release the gumball, and tap anywhere during flight once 3+ pegs glow to ignite your mid-air POP chain reaction.',
+      keyboardMouse:
+        'Move your cursor over the peg field and click to drop (or steer left and right with A/D or Arrow keys and launch with Space or Enter). Click anywhere or press Space mid-flight to POP, and press P or Escape anytime to pause.',
+    },
+    tips: [
+      'Wait for your gumball to sink into a dense pocket of 6+ lit pegs before tapping POP—a bigger charge expands your blast radius and bounces the ball higher.',
+      'Target purple Multiplier pegs early during a drop so the end-of-drop tally (Chips × Mult × Slot) multiplies your whole board clear.',
+      'Look for adjacent red Bomb pegs near crowded clusters: triggering a bomb ignition chains across an extended 62 px radius without consuming a manual pop.',
+      'Combine stackable Relic synergies in the Draft overlay—such as Wide Pop plus Chain Link for sweeping cascades, or Twin Drop plus Jackpot Lane for dual center-slot finishes.',
+    ],
+    faqs: [
+      {
+        question: 'How does the mid-air POP chain reaction work in Pop Cascade?',
+        answer:
+          'Every peg touched during a drop stays lit. Once at least 3 pegs are lit, tapping the screen or pressing Spacebar detonates all lit pegs inside the cyan ring around your gumball, blasts the ball upward with upward boost, and spreads secondary explosions to neighboring pegs.',
+      },
+      {
+        question: 'How is each drop scored at the bottom slots?',
+        answer:
+          'Your accumulated Chips multiply by your live Multiplier and then by the bottom slot multiplier (ranging from ×1 at the edges up to ×10 in the center lane). Multi-ball runs from Twin Drop sum every landed slot multiplier together.',
+      },
+      {
+        question: 'How many rounds and Relics are in a full Pop Cascade run?',
+        answer:
+          'A complete run spans 8 rounds with rising score quotas from 1,000 up to 1,000,000. Clearing each round converts leftover balls into gold coins and lets you draft or reroll from 11 distinct stackable Relics (up to level 3 each).',
+      },
+      {
+        question: 'Can you enjoy Pop Cascade one-handed on a smartphone?',
+        answer:
+          'Yes. Pop Cascade renders crisp HTML5 Canvas graphics in a responsive vertical 9:16 board with touch-capture aiming on drag-release, single-tap POP detonation, audio mute toggle, and automatic pause on tab switching.',
+      },
+    ],
+    about: {
+      genre: 'Pachinko Roguelike & Chain Reaction Arcade',
+      platform: 'Web browser (Mobile Portrait & Desktop HTML5 Canvas)',
+      price: 'Free (Zero Downloads or Accounts Required)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   'clutch-master': {
     gameId: 'clutch-master',
     gameTitle: 'Clutch Master',
@@ -411,6 +463,11 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       'Combine pink-gold spring bumpers and corner wedges to clear multiple crystals in one shot and beat Par Moves.',
       'Open Practice Mode inside Level Select whenever you want a free 2D physics sandbox to experiment with angles without move counters.',
     ],
+    supportingPageLink: {
+      href: '/games/pop-cascade',
+      label: 'More Chain Reaction Physics',
+      anchorText: 'Also Try Pop Cascade: Pachinko Roguelike Chain Reactions on TAPPYARD',
+    },
     faqs: [
       {
         question: 'How is BENDROOM different from other physics puzzle games online?',
@@ -526,6 +583,10 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       href: '/games-like/brick-breaker',
       label: 'Brick Breaker Online Guide',
       anchorText: 'Explore Free Brick Breaker Online & Ballz Shooter Tips on TAPPYARD',
+    },
+    extraGuideLink: {
+      href: '/games/pop-cascade',
+      anchorText: 'Also Try Pop Cascade: Pachinko Roguelike Chain Reactions',
     },
     faqs: [
       {
