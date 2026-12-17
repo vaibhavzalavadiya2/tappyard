@@ -162,6 +162,7 @@ export function createPlayerKite(): KiteEntity {
     y: PATANG_CONFIG.PLAYER_START_Y,
     vx: 0,
     vy: 0,
+    bankAngle: 0,
     s: PATANG_CONFIG.PLAYER_MAX_STRING,
     maxS: PATANG_CONFIG.PLAYER_MAX_STRING,
     cut: false,
@@ -175,11 +176,14 @@ export function createPlayerKite(): KiteEntity {
   };
 }
 
+const RIVAL_PATTERN_CYCLE: KitePatternId[] = ['cheekh', 'chand', 'kaala', 'tiranga'];
+
 export function createRivalState(spec: RivalSpec, index: number): RivalState {
   const seed = 307 + index * 97;
   return {
     index,
     spec,
+    pattern: RIVAL_PATTERN_CYCLE[(index + Math.round(spec.ax)) % RIVAL_PATTERN_CYCLE.length],
     alive: true,
     tactic: 'cruise',
     tacticTimer: 1.8 + index * 0.9,
@@ -189,6 +193,7 @@ export function createRivalState(spec: RivalSpec, index: number): RivalState {
     y: clamp(spec.hy, PATANG_CONFIG.KITE_CLAMP.minY, PATANG_CONFIG.KITE_CLAMP.maxY),
     vx: 0,
     vy: 0,
+    bankAngle: -0.1,
     s: spec.S,
     maxS: spec.S,
     cut: false,
@@ -233,6 +238,11 @@ export function createInitialSimulation(
     dheelActive: false,
     slackCharge: 35,
     manjhaHeat: 0,
+    hotManjha: false,
+    angleAdv: 'neutral',
+    pullRecoil: 0,
+    spoolSpeed: 0,
+    pointerGuiding: false,
     dashTimer: 0,
     dashCooldown: 0,
     windX: windAt(0),
@@ -445,6 +455,7 @@ export function triggerKheench(
     const primaryRival = state.rivals[chosenDuel.rivalIndex];
     let wasCounterCut = false;
     let wasFinisher = false;
+    const upperAdv = isLivePlay && chosenDuel.advantage === 'upper';
 
     if (primaryRival && primaryRival.alive) {
       let mult = 1;
@@ -462,6 +473,9 @@ export function triggerKheench(
         primaryRival.tactic = 'cruise';
         primaryRival.tacticTimer = 2.6;
       }
+      if (upperAdv) {
+        mult *= PATANG_CONFIG.UPPER_CUT_BONUS;
+      }
 
       let dealt = Math.round(baseDmg * mult);
       if (
@@ -476,11 +490,14 @@ export function triggerKheench(
       primaryRival.s = Math.max(0, primaryRival.s - dealt);
     }
 
-    // Physical pull impulse on player's kite (snap feel!)
+    // Physical pull impulse + recoil on player's kite & rooftop flyer (snap feel!)
     if (isLivePlay) {
-      state.player.vx -= 42;
-      state.player.vy += 26;
+      state.player.vx -= 52;
+      state.player.vy += 32;
+      state.pullRecoil = 1;
+      state.spoolSpeed = 18;
       state.manjhaHeat = clamp(state.manjhaHeat + 18, 0, 100);
+      state.hotManjha = state.manjhaHeat >= PATANG_CONFIG.HOT_MANJHA_THRESHOLD;
     }
 
     // Multi-cross splash damage when slicing across 2+ rival strings simultaneously
@@ -632,6 +649,7 @@ export function stepPatangSimulation(
 
   state.time += dt;
   if (state.cooldown > 0) state.cooldown = Math.max(0, state.cooldown - dt);
+  if (state.pullRecoil > 0) state.pullRecoil = Math.max(0, state.pullRecoil - dt * 3.4);
   if (state.dashTimer > 0) state.dashTimer = Math.max(0, state.dashTimer - dt);
   if (state.dashCooldown > 0) state.dashCooldown = Math.max(0, state.dashCooldown - dt);
   if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
@@ -690,17 +708,28 @@ export function stepPatangSimulation(
       state.target = clampPlayerTarget(state.target.x, state.target.y + dheelLift);
       state.slackCharge = clamp(state.slackCharge + 40 * kit.dheelGainMult * dt, 0, 100);
       state.manjhaHeat = Math.max(0, state.manjhaHeat - 34 * dt);
-      state.spoolAngle -= 9.5 * dt;
+      state.spoolSpeed = -9.5;
     } else {
       state.slackCharge = clamp(state.slackCharge + 4.5 * dt, 0, 100);
-      state.manjhaHeat = Math.max(0, state.manjhaHeat - 10 * dt);
-      state.spoolAngle += 1.2 * dt;
+      state.manjhaHeat = Math.max(0, state.manjhaHeat - (state.duels.length > 0 ? 4 : 14) * dt);
+      const reelPull = state.dashTimer > 0 ? 15 : 1.5;
+      state.spoolSpeed = state.spoolSpeed > reelPull ? state.spoolSpeed * Math.max(0, 1 - dt * 5) + reelPull * dt * 5 : reelPull;
     }
+    state.spoolAngle += state.spoolSpeed * dt;
+    state.hotManjha = state.manjhaHeat >= PATANG_CONFIG.HOT_MANJHA_THRESHOLD;
 
     p.x = clamp(p.x + (state.target.x - p.x) * follow + wind * windMul * dt, minX, maxX);
     p.y = clamp(p.y + (state.target.y - p.y) * follow + dheelLift * 0.5, minY, maxY);
     p.vx = (p.x - prevX) / dt;
     p.vy = (p.y - prevY) / dt;
+
+    // Aerodynamic nose bank: leans along velocity vector, noses up on DHEEL, sharp inward bite on KHEENCH/SWOOP
+    const targetBank = state.dheelActive
+      ? clamp(p.vx * 0.0022 - 0.14, -0.58, 0.45)
+      : state.pullRecoil > 0.15 || state.dashTimer > 0
+        ? clamp(p.vx * 0.0036 + 0.24, -0.68, 0.68)
+        : clamp(p.vx * 0.0028 + wind * 0.003, -0.62, 0.62);
+    p.bankAngle += (targetBank - p.bankAngle) * Math.min(1, dt * PATANG_CONFIG.BANK_RESPONSE);
   } else {
     p.cutVy += 190 * dt;
     p.x += p.cutVx * dt + wind * 0.45 * dt;
@@ -732,7 +761,12 @@ export function stepPatangSimulation(
       r.y = clamp(r.y + (ty - r.y) * rFollow, minY, maxY);
       r.vx = (r.x - prevX) / dt;
       r.vy = (r.y - prevY) / dt;
+      const rBank = clamp(r.vx * 0.003 + (r.tactic === 'pulling' ? -0.22 : r.tactic === 'dheel' ? 0.16 : 0), -0.62, 0.62);
+      r.bankAngle += (rBank - r.bankAngle) * Math.min(1, dt * PATANG_CONFIG.BANK_RESPONSE);
     } else if (r.cut && !r.caught) {
+      if (r.stubTimer && r.stubTimer > 0) {
+        r.stubTimer = Math.max(0, r.stubTimer - dt);
+      }
       // Parachute glide-down above rooftops so skilled players can intercept ("LUTIYO!")
       r.cutVy = Math.min(72, r.cutVy + 68 * dt);
       r.x = clamp(r.x + (r.cutVx + Math.sin(state.time * 4 + r.seed) * 18 + wind * 0.35) * dt, 18, 342);
@@ -881,10 +915,12 @@ export function stepPatangSimulation(
         tol,
       );
       if (hit) {
-        activeDuels.push({ rivalIndex: r.index, hitPoint: hit });
+        const adv: 'upper' | 'neutral' = p.y < r.y - 12 ? 'upper' : 'neutral';
+        activeDuels.push({ rivalIndex: r.index, hitPoint: hit, advantage: adv });
       }
     }
   }
+  state.angleAdv = activeDuels.some((d) => d.advantage === 'upper') ? 'upper' : 'neutral';
 
   // Swoop Slash open-sky strike consumes dash into immediate opening cut damage!
   if (state.dashTimer > 0 && activeDuels.length > 0 && prevDuelCount === 0) {
@@ -923,6 +959,7 @@ export function stepPatangSimulation(
         const r = state.rivals[d.rivalIndex];
         return {
           rivalIndex: d.rivalIndex,
+          advantage: d.advantage,
           hitPoint: {
             x: clamp((p.x + r.x) * 0.5, 24, 336),
             y: clamp((p.y + r.y) * 0.5 + 32, 64, 320),
@@ -1007,29 +1044,39 @@ export function stepPatangSimulation(
   // Advance gauge & apply passive duel friction
   if (activeDuels.length > 0) {
     state.clock += dt;
+    state.manjhaHeat = clamp(state.manjhaHeat + PATANG_CONFIG.MANJHA_SAW_HEAT_RATE * dt, 0, 100);
+    state.hotManjha = state.manjhaHeat >= PATANG_CONFIG.HOT_MANJHA_THRESHOLD;
+    const heatMult = state.hotManjha ? PATANG_CONFIG.HOT_MANJHA_DPS_MULT : 1;
     const rivalDps =
       PATANG_CONFIG.RIVAL_PASSIVE_DPS *
-      (1 + state.combo * PATANG_CONFIG.RIVAL_COMBO_FACTOR);
+      (1 + state.combo * PATANG_CONFIG.RIVAL_COMBO_FACTOR) *
+      heatMult;
     for (const d of activeDuels) {
       const r = state.rivals[d.rivalIndex];
       if (!r || !r.alive) continue;
       const playerFrictionMult = state.dheelActive ? 0.35 : 1;
-      r.s = Math.max(0, r.s - rivalDps * dt);
+      const advMult = d.advantage === 'upper' ? PATANG_CONFIG.UPPER_CUT_BONUS : 1;
+      r.s = Math.max(0, r.s - rivalDps * advMult * dt);
       p.s = Math.max(
         0,
         p.s - PATANG_CONFIG.PLAYER_PASSIVE_DPS * r.spec.aggr * playerFrictionMult * dt,
       );
 
-      if (rng() < dt * 22) {
+      if (rng() < dt * (state.hotManjha ? 34 : 24)) {
         addParticle(state.particles, {
           x: d.hitPoint.x + (rng() - 0.5) * 4,
           y: d.hitPoint.y + (rng() - 0.5) * 4,
-          vx: (rng() - 0.5) * 75,
-          vy: (rng() - 0.5) * 75,
-          life: 0.24,
-          maxLife: 0.24,
-          size: 2 + rng() * 1.6,
-          color: r.tactic === 'windup' ? PATANG_CONFIG.PALETTE.chili : '#ffffff',
+          vx: (rng() - 0.5) * (state.hotManjha ? 110 : 78),
+          vy: (rng() - 0.5) * (state.hotManjha ? 110 : 78),
+          life: state.hotManjha ? 0.32 : 0.24,
+          maxLife: 0.32,
+          size: state.hotManjha ? 2.4 + rng() * 2 : 2 + rng() * 1.6,
+          color:
+            r.tactic === 'windup'
+              ? PATANG_CONFIG.PALETTE.chili
+              : state.hotManjha
+                ? PATANG_CONFIG.PALETTE.gold
+                : '#ffffff',
           rot: 0,
           spin: 0,
           kind: 'spark',
@@ -1046,6 +1093,8 @@ export function stepPatangSimulation(
       r.cut = true;
       r.catchable = true;
       r.caught = false;
+      r.stubPoint = { x: (r.spec.ax + r.x) * 0.5, y: (PATANG_CONFIG.RIVAL_AY + r.y) * 0.5 + 10 };
+      r.stubTimer = 0.72;
       r.cutVx = (r.x > 180 ? -22 : 26) + (rng() - 0.5) * 24;
       r.cutVy = -26;
       r.cutSpin = (rng() > 0.5 ? 1 : -1) * (2.4 + rng() * 1.6);
@@ -1159,17 +1208,8 @@ export function stepPatangSimulation(
   return events;
 }
 
-/** Check whether today falls within the Uttarayan special banner window (1 Jan - 20 Jan 2027). */
-export function isUttarayanSpecialActive(now: Date = new Date()): boolean {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const ymd = `${y}-${m}-${d}`;
-  return (
-    ymd >= PATANG_CONFIG.UTTARAYAN_BANNER.startIso &&
-    ymd <= PATANG_CONFIG.UTTARAYAN_BANNER.endIso
-  );
-}
+/** Re-export lightweight seasonal Uttarayan check (keeps engine bundle clean on homepage). */
+export { isUttarayanSpecialActive } from '@/lib/patangSeasonal';
 
 /** Single-key localStorage helpers (`pt.v1`). */
 export function loadPatangStorage(): PatangStorageV1 {

@@ -1,6 +1,7 @@
 // Centralized constants & tactical kit specs for Patang (TAPPYARD)
 
 import type { KitePatternSpec, ManjhaKitId, ManjhaKitSpec, KitePatternId } from './types';
+import { UTTARAYAN_BANNER } from '@/lib/patangSeasonal';
 
 export const MANJHA_KITS: Record<ManjhaKitId, ManjhaKitSpec> = {
   bareilly: {
@@ -84,9 +85,16 @@ export const PATANG_CONFIG = {
   PLAYER_START_Y: 168,
   PLAYER_TARGET_CLAMP: { minX: 22, maxX: 338, minY: 50, maxY: 322 },
   KITE_CLAMP: { minX: 16, maxX: 344, minY: 36, maxY: 342 },
-  PLAYER_FOLLOW_RATE: 5.4,
+  PLAYER_FOLLOW_RATE: 6.2,
   RIVAL_FOLLOW_RATE: 2.6,
   RIVAL_PULL_FACTOR: 0.12,
+
+  // Real Kite Aerodynamics & Hot Manjha Sawing
+  BANK_RESPONSE: 9.5,
+  UPPER_CUT_BONUS: 1.18,
+  HOT_MANJHA_THRESHOLD: 65,
+  HOT_MANJHA_DPS_MULT: 1.22,
+  MANJHA_SAW_HEAT_RATE: 24,
 
   // Wind Constants
   WIND_PLAYER_SCALE: 0.5,
@@ -143,9 +151,5 @@ export const PATANG_CONFIG = {
   STORAGE_KEY: 'pt.v1',
 
   // Seasonal Uttarayan Banner Window (1 Jan 2027 - 20 Jan 2027 inclusive, local calendar)
-  UTTARAYAN_BANNER: {
-    label: 'Uttarayan special',
-    startIso: '2027-01-01',
-    endIso: '2027-01-20',
-  },
+  UTTARAYAN_BANNER,
 } as const;

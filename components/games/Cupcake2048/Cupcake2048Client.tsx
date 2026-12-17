@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { memo, useState, useRef } from 'react';
 import {
   RotateCcw,
   Volume2,
@@ -14,10 +14,45 @@ import {
   Share2,
 } from 'lucide-react';
 import GameHeader from '@/components/tappyard/GameHeader';
+import type { BoardTile } from '@/game/2048/logic';
 import { UNDO_DIAMOND_COST, use2048Game } from '@/game/2048/use2048Game';
 import ChallengerBanner from '@/components/tappyard/ChallengerBanner';
 import CupcakeIllustration from './CupcakeIllustration';
 import { CUPCAKE_TIERS, getCupcakeTier } from './CupcakeData';
+
+const CupcakeTile = memo(function CupcakeTile({ tile }: { tile: BoardTile }) {
+  const tier = getCupcakeTier(tile.value);
+  return (
+    <div
+      className="absolute left-0 top-0 p-1 sm:p-1.5 transition-transform duration-100 ease-out will-change-transform"
+      style={{
+        width: '25%',
+        height: '25%',
+        transform: `translate3d(${tile.col * 100}%, ${tile.row * 100}%, 0)`,
+      }}
+    >
+      <div
+        className={`w-full h-full rounded-2xl bg-gradient-to-br ${tier.bgGradient} border-2 ${tier.borderColor} ${tier.glow} flex flex-col items-center justify-between p-1 sm:p-1.5 relative overflow-hidden ${
+          tile.isMerged ? 'animate-bounce-in scale-102' : tile.isNew ? 'animate-fade-in' : ''
+        }`}
+      >
+        <span
+          className={`absolute top-1 right-1 px-1.5 py-0.2 rounded-md text-[9px] font-black tabular-nums ${tier.badgeBg} ${tier.badgeText}`}
+        >
+          {tile.value}
+        </span>
+        <div className="w-full flex-1 flex items-center justify-center pt-1">
+          <CupcakeIllustration value={tile.value} className="w-8 h-8 sm:w-11 sm:h-11" />
+        </div>
+        <span
+          className={`text-[9px] sm:text-[10px] font-black tracking-tight truncate w-full text-center px-0.5 leading-none pb-0.5 ${tier.textColor}`}
+        >
+          {tier.name}
+        </span>
+      </div>
+    </div>
+  );
+});
 
 export default function Cupcake2048Client() {
   const [cookbookOpen, setCookbookOpen] = useState(false);
@@ -94,15 +129,15 @@ export default function Cupcake2048Client() {
       )}
 
       {/* 2. Main Game Body */}
-      <main id="game-stage" className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden flex flex-col items-center justify-between p-2.5 sm:p-4 max-w-md mx-auto touch-none">
+      <main id="game-stage" style={{ contain: 'layout style' }} className="relative w-full h-[calc(100dvh-3rem)] sm:h-[calc(100dvh-3.5rem)] overflow-hidden flex flex-col items-center justify-between p-2.5 sm:p-4 max-w-md mx-auto touch-none">
         <ChallengerBanner gameSlug="cupcake-2048" currentScore={score} />
 
         {/* Score & Control Row */}
         <div className="w-full grid grid-cols-3 gap-2 sm:gap-2.5 shrink-0">
           {/* Current Score */}
-          <div className="relative bg-[#211129] rounded-2xl p-2 sm:p-2.5 border border-pink-500/30 text-center shadow-lg shadow-pink-950/40 flex flex-col items-center">
+          <div className="relative min-h-[54px] sm:min-h-[60px] bg-[#211129] rounded-2xl p-2 sm:p-2.5 border border-pink-500/30 text-center shadow-lg shadow-pink-950/40 flex flex-col items-center justify-center">
             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-pink-400">Score</span>
-            <span className="text-lg sm:text-xl font-black text-white tabular-nums">{score}</span>
+            <span className="text-lg sm:text-xl font-black text-white tabular-nums leading-tight">{score}</span>
             {scorePop && (
               <span
                 key={scorePop.key}
@@ -114,18 +149,18 @@ export default function Cupcake2048Client() {
           </div>
 
           {/* Moves */}
-          <div className="bg-[#211129] rounded-2xl p-2 sm:p-2.5 border border-purple-500/30 text-center shadow-lg shadow-purple-950/40 flex flex-col items-center">
+          <div className="min-h-[54px] sm:min-h-[60px] bg-[#211129] rounded-2xl p-2 sm:p-2.5 border border-purple-500/30 text-center shadow-lg shadow-purple-950/40 flex flex-col items-center justify-center">
             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-purple-400">Moves</span>
-            <span className="text-lg sm:text-xl font-black text-white tabular-nums">{moves}</span>
+            <span className="text-lg sm:text-xl font-black text-white tabular-nums leading-tight">{moves}</span>
           </div>
 
           {/* Best Score */}
-          <div className="bg-[#211129] rounded-2xl p-2 sm:p-2.5 border border-amber-500/30 text-center shadow-lg shadow-amber-950/40 flex flex-col items-center">
+          <div className="min-h-[54px] sm:min-h-[60px] bg-[#211129] rounded-2xl p-2 sm:p-2.5 border border-amber-500/30 text-center shadow-lg shadow-amber-950/40 flex flex-col items-center justify-center">
             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-0.5">
               <Trophy className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400" />
               Best
             </span>
-            <span className="text-lg sm:text-xl font-black text-white tabular-nums">{bestScore}</span>
+            <span className="text-lg sm:text-xl font-black text-white tabular-nums leading-tight">{bestScore}</span>
           </div>
         </div>
 
@@ -174,46 +209,9 @@ export default function Cupcake2048Client() {
           </div>
 
           {/* Active Sliding Cupcake Tiles */}
-          {tiles.map((tile) => {
-            const tier = getCupcakeTier(tile.value);
-            return (
-              <div
-                key={tile.id}
-                className="absolute p-1 sm:p-1.5 transition-[left,top] duration-100 ease-out"
-                style={{
-                  width: '25%',
-                  height: '25%',
-                  left: `${tile.col * 25}%`,
-                  top: `${tile.row * 25}%`,
-                }}
-              >
-                <div
-                  className={`w-full h-full rounded-2xl bg-gradient-to-br ${tier.bgGradient} border-2 ${tier.borderColor} ${tier.glow} flex flex-col items-center justify-between p-1 sm:p-1.5 drop-shadow-md transition-transform relative overflow-hidden ${
-                    tile.isMerged ? 'animate-bounce-in scale-102' : tile.isNew ? 'animate-fade-in' : ''
-                  }`}
-                >
-                  {/* Value badge in top right */}
-                  <span
-                    className={`absolute top-1 right-1 px-1.5 py-0.2 rounded-md text-[9px] font-black tabular-nums shadow-xs ${tier.badgeBg} ${tier.badgeText}`}
-                  >
-                    {tile.value}
-                  </span>
-
-                  {/* Cupcake SVG Illustration */}
-                  <div className="w-full flex-1 flex items-center justify-center pt-1">
-                    <CupcakeIllustration value={tile.value} className="w-8 h-8 sm:w-11 sm:h-11 drop-shadow-sm" />
-                  </div>
-
-                  {/* Cupcake Name */}
-                  <span
-                    className={`text-[9px] sm:text-[10px] font-black tracking-tight truncate w-full text-center px-0.5 leading-none pb-0.5 ${tier.textColor}`}
-                  >
-                    {tier.name}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+          {tiles.map((tile) => (
+            <CupcakeTile key={tile.id} tile={tile} />
+          ))}
           </div>
         </div>
 

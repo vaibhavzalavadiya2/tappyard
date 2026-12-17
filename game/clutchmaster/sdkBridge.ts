@@ -175,7 +175,18 @@ export function createPlatformAdapter(hooks?: {
     loadSettings(): GameSettings {
       const raw = safeGet(SETTINGS_STORAGE_KEY);
       if (!raw) {
-        return { ...DEFAULT_SETTINGS, audio: { ...DEFAULT_SETTINGS.audio } };
+        let graphicsQuality = DEFAULT_SETTINGS.graphicsQuality;
+        if (typeof window !== 'undefined') {
+          const coarse = window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 900;
+          const cores = navigator.hardwareConcurrency || 4;
+          const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+          if ((mem !== undefined && mem <= 2) || cores <= 2) {
+            graphicsQuality = 'low';
+          } else if (coarse || cores <= 4 || (mem !== undefined && mem <= 4)) {
+            graphicsQuality = 'medium';
+          }
+        }
+        return { ...DEFAULT_SETTINGS, graphicsQuality, audio: { ...DEFAULT_SETTINGS.audio } };
       }
       try {
         const parsed = JSON.parse(raw) as Partial<GameSettings>;

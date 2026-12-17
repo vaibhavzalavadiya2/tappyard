@@ -71,14 +71,15 @@ export default function ClutchMasterClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<ClutchMasterRuntime | null>(null);
 
-  const [ready, setReady] = useState(false);
   const [webglError, setWebglError] = useState('');
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS);
   const [progress, setProgress] = useState<PersistentProgress>(DEFAULT_PROGRESS);
   const [menuTab, setMenuTab] = useState<MenuSubView>('home');
+  const [pendingLaunchId, setPendingLaunchId] = useState<string | null>(null);
   const [showDetailedReport, setShowDetailedReport] = useState(true);
   const prevScreenRef = useRef<HudSnapshot['screen']>('menu');
+  const pendingChallengeRef = useRef<string | null>(null);
 
   const activeSpec = useMemo(
     () => getVehicleById(hud?.selectedVehicleId || progress.selectedVehicleId),
@@ -106,31 +107,39 @@ export default function ClutchMasterClient() {
       alive = false;
       runtimeRef.current?.dispose();
       runtimeRef.current = null;
-      setReady(false);
       setWebglError('3D graphics context was interrupted. Reload or tap Retry to resume driving.');
     };
     canvas.addEventListener('webglcontextlost', handleContextLost);
 
-    import('@/game/clutchmaster/runtime')
-      .then(({ ClutchMasterRuntime }) => {
-        if (!alive) return;
-        const rt = new ClutchMasterRuntime({
-          canvas,
-          onHudUpdate: (nextHud) => setHud(nextHud),
-          onSettingsUpdate: (nextSettings) => setSettings(nextSettings),
-          onProgressUpdate: (nextProgress) => setProgress(nextProgress),
-          onRunRecorded: handleRunRecorded,
+    // Yield one animation frame so SSR menu typography & controls paint cleanly before WebGL init.
+    const rafId = window.requestAnimationFrame(() => {
+      import('@/game/clutchmaster/runtime')
+        .then(({ ClutchMasterRuntime }) => {
+          if (!alive) return;
+          const rt = new ClutchMasterRuntime({
+            canvas,
+            onHudUpdate: (nextHud) => setHud(nextHud),
+            onSettingsUpdate: (nextSettings) => setSettings(nextSettings),
+            onProgressUpdate: (nextProgress) => setProgress(nextProgress),
+            onRunRecorded: handleRunRecorded,
+          });
+          runtimeRef.current = rt;
+          if (pendingChallengeRef.current) {
+            const queued = pendingChallengeRef.current;
+            pendingChallengeRef.current = null;
+            setPendingLaunchId(null);
+            rt.startChallenge(queued);
+          }
+        })
+        .catch(() => {
+          if (!alive) return;
+          setWebglError('WebGL is required for Clutch Master 3D graphics. Enable hardware acceleration and try again.');
         });
-        runtimeRef.current = rt;
-        setReady(true);
-      })
-      .catch(() => {
-        if (!alive) return;
-        setWebglError('WebGL is required for Clutch Master 3D graphics. Enable hardware acceleration and try again.');
-      });
+    });
 
     return () => {
       alive = false;
+      window.cancelAnimationFrame(rafId);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       runtimeRef.current?.dispose();
       runtimeRef.current = null;
@@ -141,7 +150,7 @@ export default function ClutchMasterClient() {
     if (!hud) return;
     const prev = prevScreenRef.current;
     prevScreenRef.current = hud.screen;
-    if (prev !== 'playing' && hud.screen === 'playing') {
+    if (prev !== 'playing' && prev !== 'paused' && hud.screen === 'playing') {
       trackGameRunStart('clutch-master', { challenge: hud.challengeId, mode: hud.mode });
     } else if (prev === 'playing' && hud.screen === 'results' && hud.results) {
       trackGameRunEnd('clutch-master', {
@@ -164,7 +173,14 @@ export default function ClutchMasterClient() {
 
   const launchChallenge = useCallback((challengeId: string) => {
     setMenuTab('home');
-    runtimeRef.current?.startChallenge(challengeId);
+    if (runtimeRef.current) {
+      pendingChallengeRef.current = null;
+      setPendingLaunchId(null);
+      runtimeRef.current.startChallenge(challengeId);
+    } else {
+      pendingChallengeRef.current = challengeId;
+      setPendingLaunchId(challengeId);
+    }
   }, []);
 
   const nextRecommendedAcademyId = useMemo(() => {
@@ -216,7 +232,7 @@ export default function ClutchMasterClient() {
         className="cm-stage"
         aria-label="Clutch Master 3D Manual Driving Simulator"
       >
-        <div className="cm-viewport">
+        <div className="cm-viewport bg-gradient-to-b from-[#1a2b3c] via-[#131d29] to-[#0b0f14]">
           <canvas ref={canvasRef} className="cm-canvas" />
 
           {webglError && (
@@ -232,12 +248,6 @@ export default function ClutchMasterClient() {
                   Reload Simulator
                 </button>
               </div>
-            </div>
-          )}
-
-          {!ready && !webglError && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#0b0f14] text-slate-300 text-sm font-semibold">
-              Initializing 3D Powertrain &amp; Road Surface...
             </div>
           )}
 
@@ -569,7 +579,7 @@ export default function ClutchMasterClient() {
         )}
 
         {/* CINEMATIC FULL-SCREEN MAIN MENU */}
-        {hud && hud.screen === 'menu' && (
+        {(!hud || hud.screen === 'menu') && (
           <div className="absolute inset-0 z-20 flex flex-col justify-between bg-gradient-to-r from-[#0b0f14]/90 via-[#0b0f14]/52 via-55% to-transparent p-5 sm:p-8 lg:p-11 overflow-y-auto">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-[#151c24]/90 px-3.5 py-1.5 text-xs font-semibold text-slate-300">
@@ -603,9 +613,9 @@ export default function ClutchMasterClient() {
                 <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-300">
                   3D Manual Transmission Simulator
                 </span>
-                <h1 className="cm-font-display mt-3 text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-[0.95]">
+                <h2 className="cm-font-display mt-3 text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight text-white leading-[0.95]">
                   CLUTCH MASTER
-                </h1>
+                </h2>
                 <p className="mt-3 text-base sm:text-lg font-medium text-slate-200 max-w-md">
                   Feel the engine. Find the bite. Master every shift.
                 </p>
@@ -617,7 +627,7 @@ export default function ClutchMasterClient() {
                     className="cm-font-display inline-flex items-center gap-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 lg:px-7 px-5 py-3.5 text-xl font-extrabold uppercase tracking-wide text-[#0b0f14] shadow-lg shadow-amber-500/20 transition cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-current" />
-                    START DRIVING
+                    {pendingLaunchId === 'free-drive-1' ? 'LOADING ROAD…' : 'START DRIVING'}
                   </button>
                   <button
                     type="button"
@@ -625,7 +635,9 @@ export default function ClutchMasterClient() {
                     className="cm-font-display inline-flex items-center gap-2 rounded-xl border border-slate-600/80 bg-[#151c24]/90 hover:bg-[#202a35] px-5 py-3.5 text-lg font-bold uppercase tracking-wide text-white transition cursor-pointer"
                   >
                     <GraduationCap className="w-4 h-4 text-sky-400" />
-                    Academy Lesson {nextRecommendedAcademyId.replace('academy-', '')}
+                    {pendingLaunchId === nextRecommendedAcademyId
+                      ? 'Opening Lesson…'
+                      : `Academy Lesson ${nextRecommendedAcademyId.replace('academy-', '')}`}
                   </button>
                 </div>
 

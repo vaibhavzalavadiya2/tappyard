@@ -8,7 +8,6 @@ import GameThumbnail from '@/components/tappyard/GameThumbnail';
 import {
   BELT_SORT_CONFIG,
   type GameMode,
-  type ItemKind,
   type ShapeKind,
   type WavePatternType,
 } from '@/game/beltsort/config';
@@ -46,7 +45,7 @@ import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import ChallengerBanner from '@/components/tappyard/ChallengerBanner';
 import { GAMES_CATALOGUE } from '@/data/games';
 
-import { trackGameEvent } from '@/lib/analytics';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { createSpriteCache, type SpriteCache } from '@/game/beltsort/sprites';
 import {
   itemScaleAt,
@@ -302,18 +301,7 @@ export default function BeltSortClient({ hasCustomBg = false, fontClassName = ''
   });
 
   useEffect(() => {
-    const today = getLocalDateString();
-    setDailyDateStr(today);
-    engineRef.current.dailyDateStr = today;
-
-    const savedBest = Math.max(
-      getGameBestScore('belt-sort'),
-      parseInt(safeStorageGet(BELT_SORT_CONFIG.STORAGE_KEYS.ENDLESS_BEST) || '0', 10) || 0
-    );
-    if (savedBest > 0) {
-      setEndlessBest(savedBest);
-    }
-
+    let active = true;
     const onProfileSync = () => {
       const syncedBest = getGameBestScore('belt-sort');
       if (syncedBest > 0) {
@@ -322,39 +310,56 @@ export default function BeltSortClient({ hasCustomBg = false, fontClassName = ''
     };
     window.addEventListener(PROFILE_SYNCED_EVENT, onProfileSync);
 
-    const savedDailyBest = parseInt(
-      safeStorageGet(`${BELT_SORT_CONFIG.STORAGE_KEYS.DAILY_BEST_PREFIX}${today}`) || '0',
-      10
-    );
-    if (!Number.isNaN(savedDailyBest) && savedDailyBest > 0) {
-      setDailyBest(savedDailyBest);
-    }
+    queueMicrotask(() => {
+      if (!active) return;
+      const today = getLocalDateString();
+      setDailyDateStr(today);
+      engineRef.current.dailyDateStr = today;
 
-    const savedStreak = parseInt(
-      safeStorageGet(BELT_SORT_CONFIG.STORAGE_KEYS.DAILY_STREAK) || '0',
-      10
-    );
-    if (!Number.isNaN(savedStreak) && savedStreak > 0) {
-      setDailyStreak(savedStreak);
-    }
+      const savedBest = Math.max(
+        getGameBestScore('belt-sort'),
+        parseInt(safeStorageGet(BELT_SORT_CONFIG.STORAGE_KEYS.ENDLESS_BEST) || '0', 10) || 0
+      );
+      if (savedBest > 0) {
+        setEndlessBest(savedBest);
+      }
 
-    const savedRuns = parseInt(
-      safeStorageGet(BELT_SORT_CONFIG.STORAGE_KEYS.RUNS_COUNT) || '0',
-      10
-    );
-    if (!Number.isNaN(savedRuns) && savedRuns > 0) {
-      runsCountRef.current = savedRuns;
-      setRunsCount(savedRuns);
-    }
+      const savedDailyBest = parseInt(
+        safeStorageGet(`${BELT_SORT_CONFIG.STORAGE_KEYS.DAILY_BEST_PREFIX}${today}`) || '0',
+        10
+      );
+      if (!Number.isNaN(savedDailyBest) && savedDailyBest > 0) {
+        setDailyBest(savedDailyBest);
+      }
 
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      prefersReducedMotionRef.current = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
-    }
+      const savedStreak = parseInt(
+        safeStorageGet(BELT_SORT_CONFIG.STORAGE_KEYS.DAILY_STREAK) || '0',
+        10
+      );
+      if (!Number.isNaN(savedStreak) && savedStreak > 0) {
+        setDailyStreak(savedStreak);
+      }
 
-    setIsMuted(beltSortAudio.getMuted());
+      const savedRuns = parseInt(
+        safeStorageGet(BELT_SORT_CONFIG.STORAGE_KEYS.RUNS_COUNT) || '0',
+        10
+      );
+      if (!Number.isNaN(savedRuns) && savedRuns > 0) {
+        runsCountRef.current = savedRuns;
+        setRunsCount(savedRuns);
+      }
+
+      if (typeof window !== 'undefined' && window.matchMedia) {
+        prefersReducedMotionRef.current = window.matchMedia(
+          '(prefers-reduced-motion: reduce)'
+        ).matches;
+      }
+
+      setIsMuted(beltSortAudio.getMuted());
+    });
+
     return () => {
+      active = false;
       window.removeEventListener(PROFILE_SYNCED_EVENT, onProfileSync);
       uiTimersRef.current.forEach((id) => window.clearTimeout(id));
       uiTimersRef.current = [];
@@ -465,12 +470,14 @@ export default function BeltSortClient({ hasCustomBg = false, fontClassName = ''
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    measureMetrics();
+    // Yield initial offscreen canvas & sprite bitmap construction until after first paint.
+    const rafId = window.requestAnimationFrame(() => measureMetrics());
 
     const observer = new ResizeObserver(() => measureMetrics());
     observer.observe(stage);
     window.addEventListener('resize', measureMetrics);
     return () => {
+      window.cancelAnimationFrame(rafId);
       observer.disconnect();
       window.removeEventListener('resize', measureMetrics);
     };
@@ -543,7 +550,7 @@ export default function BeltSortClient({ hasCustomBg = false, fontClassName = ''
     }
     setGameBestScore('belt-sort', eng.score);
     incrementGamePlayCount('belt-sort');
-    trackGameEvent('run_end', { mode: eng.mode, score: eng.score });
+    trackGameRunEnd('belt-sort', { mode: eng.mode, score: eng.score });
 
     const nextRuns = runsCountRef.current + 1;
     runsCountRef.current = nextRuns;
@@ -632,7 +639,7 @@ export default function BeltSortClient({ hasCustomBg = false, fontClassName = ''
     setFreezeProgress(0);
     setPhase('playing');
     addRecentGameId('belt-sort');
-    trackGameEvent('run_start', { mode: chosenMode });
+    trackGameRunStart('belt-sort', { mode: chosenMode });
 
     requestAnimationFrame(() => measureMetrics());
   }, [clearUiTimers, measureMetrics]);

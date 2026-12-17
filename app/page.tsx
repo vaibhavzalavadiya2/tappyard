@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Footer from '@/components/tappyard/Footer';
 import HomeClient from '@/components/tappyard/HomeClient';
+import HomeSeoSections from '@/components/tappyard/HomeSeoSections';
 import { HOME_FAQS, SITE_URL } from '@/data/homeFaqs';
 import {
   buildFaqJsonLd,
@@ -59,7 +61,7 @@ export default function TappyardHome() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <HomeClient />
+      <HomeClient seoContent={<HomeSeoSections />} footer={<Footer />} />
     </>
   );
 }

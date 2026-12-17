@@ -7,11 +7,11 @@ import type { GameCategory } from '@/data/games';
 import { Gem, User, Gift } from 'lucide-react';
 import { subscribeWallet } from '@/lib/wallet';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
-import MobileDrawer from './MobileDrawer';
 import BrandIcon from './BrandIcon';
 import GameSearch from './GameSearch';
 
 const AccountModal = dynamic(() => import('./AccountModal'), { ssr: false });
+const MobileDrawer = dynamic(() => import('./MobileDrawer'), { ssr: false });
 
 interface NavbarProps {
   searchQuery: string;
@@ -187,14 +187,16 @@ export default function Navbar({
         </div>
       </header>
 
-      <MobileDrawer
-        isOpen={isMenuOpen}
-        onClose={closeMenu}
-        selectedCategory={selectedCategory}
-        onCategorySelect={onCategorySelect}
-        diamonds={diamonds}
-        onOpenAccountModal={() => setAccountOpen(true)}
-      />
+      {isMenuOpen && (
+        <MobileDrawer
+          isOpen={isMenuOpen}
+          onClose={closeMenu}
+          selectedCategory={selectedCategory}
+          onCategorySelect={onCategorySelect}
+          diamonds={diamonds}
+          onOpenAccountModal={() => setAccountOpen(true)}
+        />
+      )}
 
       {isAccountOpen && (
         <AccountModal

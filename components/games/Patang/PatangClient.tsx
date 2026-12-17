@@ -77,6 +77,8 @@ interface HudSnapshot {
   dheelActive: boolean;
   slackCharge: number;
   manjhaHeat: number;
+  hotManjha: boolean;
+  upperAdv: boolean;
   windKnots: number;
   windDir: 'E' | 'W';
   rivalsLeft: number;
@@ -146,6 +148,8 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     dheelActive: false,
     slackCharge: 35,
     manjhaHeat: 0,
+    hotManjha: false,
+    upperAdv: false,
     windKnots: 6,
     windDir: 'E',
     rivalsLeft: 1,
@@ -175,6 +179,10 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
   const dragPointerRef = useRef<number | null>(null);
   const dheelPointerRef = useRef<number | null>(null);
   const wasInZoneRef = useRef<boolean>(false);
+  const lastSpoolTickRef = useRef<number>(0);
+  const sawSoundClockRef = useRef<number>(0);
+  const [glideSteer, setGlideSteer] = useState<boolean>(true);
+  const glideSteerRef = useRef<boolean>(true);
   const dprScaleRef = useRef<{ sx: number; sy: number }>({ sx: 1, sy: 1 });
 
   const currentLevel = getPatangLevel(selectedLevelId);
@@ -330,6 +338,8 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         prev.dheelActive === sim.dheelActive &&
         prev.slackCharge === slackCharge &&
         prev.manjhaHeat === manjhaHeat &&
+        prev.hotManjha === sim.hotManjha &&
+        prev.upperAdv === (sim.angleAdv === 'upper') &&
         prev.windKnots === windKnots &&
         prev.windDir === windDir &&
         prev.rivalsLeft === rivalsLeft &&
@@ -354,6 +364,8 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         dheelActive: sim.dheelActive,
         slackCharge,
         manjhaHeat,
+        hotManjha: sim.hotManjha,
+        upperAdv: sim.angleAdv === 'upper',
         windKnots,
         windDir,
         rivalsLeft,
@@ -647,6 +659,23 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         }
         wasInZoneRef.current = nowDuelZone;
 
+        // Subtle tactile Charkhi ratchet clicks when feeding Dheel or yanking Kheench
+        if (Math.abs(sim.spoolAngle - lastSpoolTickRef.current) >= 2.8) {
+          lastSpoolTickRef.current = sim.spoolAngle;
+          if (sim.dheelActive || sim.pullRecoil > 0.25 || sim.dashTimer > 0) {
+            patangAudio.playSpoolClick(sim.dheelActive);
+          }
+        }
+        if (sim.duels.length > 0 && sim.outcome === 'none') {
+          sawSoundClockRef.current += dt;
+          if (sawSoundClockRef.current >= 0.24) {
+            sawSoundClockRef.current = 0;
+            patangAudio.playSawSpark(sim.hotManjha);
+          }
+        } else {
+          sawSoundClockRef.current = 0.16;
+        }
+
         if (ev.duelStarted) patangAudio.playDuelCross();
         if (ev.swoopHit) patangAudio.playKheenchHit('normal', Math.max(1, sim.combo));
         if (ev.rivalWarned) patangAudio.playRivalWarn();
@@ -705,8 +734,9 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     const r = canvas.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return;
     const lx = ((clientX - r.left) / r.width) * PATANG_CONFIG.LOGICAL_WIDTH;
-    const ly = ((clientY - r.top) / r.height) * PATANG_CONFIG.LOGICAL_HEIGHT - (isTouch ? 18 : 0);
+    const ly = ((clientY - r.top) / r.height) * PATANG_CONFIG.LOGICAL_HEIGHT - (isTouch ? 24 : 0);
     simRef.current.target = clampPlayerTarget(lx, ly);
+    simRef.current.pointerGuiding = true;
   };
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -727,11 +757,16 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (screenRef.current !== 'playing') return;
-    if (dragPointerRef.current !== e.pointerId) return;
+    const isDrag = dragPointerRef.current === e.pointerId;
+    const isMouseHover = e.pointerType === 'mouse' && glideSteerRef.current;
+    if (!isDrag && !isMouseHover) return;
     mapPointerToTarget(e.clientX, e.clientY, e.pointerType === 'touch');
   };
 
   const releaseCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType !== 'mouse' || !glideSteerRef.current) {
+      simRef.current.pointerGuiding = false;
+    }
     if (dragPointerRef.current !== e.pointerId) return;
     dragPointerRef.current = null;
     try {
@@ -739,6 +774,12 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
     } catch {}
+  };
+
+  const handleCanvasPointerLeave = () => {
+    if (dragPointerRef.current === null) {
+      simRef.current.pointerGuiding = false;
+    }
   };
 
   const handleShare = async () => {
@@ -766,8 +807,8 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
       {/* Unified Theater Container: Focused Single-Column on Mobile/Tablet, 3-Column Championship Console on lg Desktop */}
       <div className="relative flex h-full w-full max-w-[440px] lg:max-w-[980px] items-center justify-center gap-5">
         {/* LEFT DESKTOP PANEL: Charkhi Spool, Manjha Kit & Wind Telemetry */}
-        <aside className="hidden lg:flex h-full max-h-[640px] w-[228px] shrink-0 flex-col justify-between gap-3 py-1">
-          <div className="pt-card flex flex-col gap-3 rounded-2xl p-4">
+        <aside className="hidden lg:flex h-full max-h-[640px] w-[236px] shrink-0 flex-col justify-between gap-2.5 overflow-y-auto py-1 pr-0.5">
+          <div className="pt-card flex flex-col gap-2.5 rounded-2xl p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#e4572e]">
                 Equipped Kite & Manjha
@@ -825,7 +866,28 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
               </p>
             </div>
 
-            {/* Wind Compass */}
+            {/* Manjha Heat & Pecha Leverage */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-bold">
+                <span className="flex items-center gap-1 text-[#e4572e]">
+                  <Flame size={13} /> Manjha Heat
+                </span>
+                <span className="tabular-nums">
+                  {hud.manjhaHeat}%{hud.hotManjha ? ' 🔥' : ''}
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full border-2 border-[#3b2a20] bg-[#fff1d6]">
+                <div
+                  className="h-full transition-all duration-100"
+                  style={{
+                    width: `${hud.manjhaHeat}%`,
+                    background: hud.hotManjha ? '#e4572e' : '#f2a900',
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Wind Compass & Mouse Mode */}
             <div className="flex items-center justify-between rounded-xl border-2 border-[#3b2a20] bg-[#fffaf0] px-3 py-2">
               <div className="flex items-center gap-2 text-xs font-bold">
                 <Compass
@@ -840,6 +902,21 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                 {hud.windDir === 'E' ? '→ E' : '← W'} · {hud.windKnots} kt
               </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !glideSteer;
+                glideSteerRef.current = next;
+                setGlideSteer(next);
+              }}
+              className="pt-btn flex items-center justify-between rounded-xl bg-[#fffaf0] px-3 py-1.5 text-[11px] font-bold text-[#3b2a20] cursor-pointer"
+            >
+              <span>Mouse Steer</span>
+              <span className="rounded bg-[#ffe8b5] px-2 py-0.5 border border-[#3b2a20]">
+                {glideSteer ? 'Hover Glide' : 'Click & Drag'}
+              </span>
+            </button>
           </div>
 
           <div className="pt-card flex flex-col gap-2 rounded-2xl p-4 text-xs">
@@ -961,6 +1038,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                 onPointerUp={releaseCanvasPointer}
                 onPointerCancel={releaseCanvasPointer}
                 onLostPointerCapture={releaseCanvasPointer}
+                onPointerLeave={handleCanvasPointerLeave}
                 onContextMenu={(e) => e.preventDefault()}
               />
 
@@ -1020,18 +1098,19 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                               onClick={() => choosePattern(pid)}
                               title={pSpec.name}
                               aria-label={`Select ${pSpec.name} kite design`}
-                              className={`flex h-7 w-7 items-center justify-center rounded-lg border-2 cursor-pointer transition-colors ${
+                              className={`flex h-8 w-8 items-center justify-center rounded-lg border-2 cursor-pointer transition-colors ${
                                 active
-                                  ? 'border-[#3b2a20] bg-[#ffe8b5]'
+                                  ? 'border-[#3b2a20] bg-[#ffe8b5] shadow-[0_2px_0_#3b2a20]'
                                   : 'border-transparent bg-[#fff1d6]/70 hover:bg-[#ffe8b5]/60'
                               }`}
                             >
-                              <span
-                                className="block h-3.5 w-3.5 rotate-45 rounded-[2px] border border-[#3b2a20]"
-                                style={{
-                                  background: `linear-gradient(135deg, ${pSpec.primary} 50%, ${pSpec.secondary} 50%)`,
-                                }}
-                              />
+                              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+                                <polygon points="12,2 21,11 12,20 3,11" fill={pSpec.primary} stroke="#3b2a20" strokeWidth="1.6" />
+                                <polygon points="12,2 21,11 12,11" fill={pSpec.secondary} />
+                                <polygon points="12,11 12,20 3,11" fill={pSpec.secondary} opacity="0.85" />
+                                <path d="M5,11 Q12,6 19,11" fill="none" stroke="#3b2a20" strokeWidth="1.1" />
+                                <polygon points="12,20 9.5,23 14.5,23" fill={pSpec.primary} stroke="#3b2a20" strokeWidth="1.1" />
+                              </svg>
                             </button>
                           );
                         })}
@@ -1409,9 +1488,13 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                   <span className="truncate">
                     {hud.rivalExposed
                       ? '⚡ Counter 1.6x!'
-                      : hud.slackCharge >= 60
-                        ? '⚡ Whip Charged'
-                        : 'Space Cut · Shift Slack'}
+                      : hud.hotManjha
+                        ? '🔥 Hot Manjha +22%'
+                        : hud.upperAdv
+                          ? '▲ Upper Cut +18%'
+                          : hud.slackCharge >= 60
+                            ? '⚡ Whip Charged'
+                            : 'Space Cut · Shift Slack'}
                   </span>
                   <span className="shrink-0 tabular-nums">{hud.windDir === 'E' ? '→' : '←'}{hud.windKnots}kt</span>
                 </div>
@@ -1464,7 +1547,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
             </div>
           ) : (
             <div className="flex w-full shrink-0 items-center justify-center rounded-xl border-2 border-[#3b2a20] bg-[#fffaf0] px-3 py-1.5 text-[11px] font-bold text-[#3b2a20]/80 shadow-[0_3px_0_#3b2a20]">
-              Drag Sky / WASD · Space = KHEENCH · Shift = DHEEL · Catch Cut Kites for +15%
+              Glide / Drag Sky / WASD · Space = KHEENCH · Shift = DHEEL · Catch Kites!
             </div>
           )}
         </div>

@@ -163,18 +163,22 @@ export default function TensionClient({ fontClassName = '' }: TensionClientProps
   }, [reducedMotion]);
 
   useEffect(() => {
-    const loaded = loadTensionStorage();
-    setStorage(loaded);
-    storageRef.current = loaded;
-    setMuted(tensionAudio.getMuted() || loaded.muted);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const loaded = loadTensionStorage();
+      setStorage(loaded);
+      storageRef.current = loaded;
+      setMuted(tensionAudio.getMuted() || loaded.muted);
 
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setReducedMotion(true);
-      reducedMotionRef.current = true;
-    }
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        setReducedMotion(true);
+        reducedMotionRef.current = true;
+      }
+    });
 
     const onFs = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
@@ -187,6 +191,7 @@ export default function TensionClient({ fontClassName = '' }: TensionClientProps
     document.addEventListener('fullscreenchange', onFs);
     window.addEventListener(PROFILE_SYNCED_EVENT, onSync);
     return () => {
+      active = false;
       document.removeEventListener('fullscreenchange', onFs);
       window.removeEventListener(PROFILE_SYNCED_EVENT, onSync);
     };
@@ -1072,9 +1077,9 @@ export default function TensionClient({ fontClassName = '' }: TensionClientProps
                   <span className="rounded-full bg-[#a78bfa]/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-[#a78bfa]">
                     60s Precision Physics
                   </span>
-                  <h1 className="tn-font-title mt-3 text-5xl font-bold tracking-tight text-[#f8fafc]">
+                  <h2 className="tn-font-title mt-3 text-5xl font-bold tracking-tight text-[#f8fafc]">
                     TENSION
-                  </h1>
+                  </h2>
                   <p className="mt-1.5 text-sm font-bold text-[#5de2d0]">
                     {TENSION_CONFIG.TAGLINE}
                   </p>

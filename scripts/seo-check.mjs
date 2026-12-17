@@ -239,7 +239,7 @@ const HTML_ROUTES = [
   { route: '/games-like/block-blast', file: 'games-like/block-blast.html', minWords: 400 },
   { route: '/games-like/3d-runner-games', file: 'games-like/3d-runner-games.html', minWords: 400 },
   { route: '/games-like/flappy-bird', file: 'games-like/flappy-bird.html', minWords: 400 },
-  { route: '/games-like/conveyor-sort', file: 'games-like/conveyor-sort.html', minWords: 200 },
+  { route: '/games-like/conveyor-sort', file: 'games-like/conveyor-sort.html', minWords: 500 },
   { route: '/games-like/2048', file: 'games-like/2048.html', minWords: 500 },
   { route: '/games-like/slope', file: 'games-like/slope.html', minWords: 500 },
   { route: '/games-like/tetris', file: 'games-like/tetris.html', minWords: 500 },
@@ -315,8 +315,9 @@ check('Compiled HTML across all 25 routes satisfies title (50-60), description (
     if (desc.length < 140 || desc.length > 155) {
       routeErrors.push(`[${item.route}] Description length ${desc.length} outside 140-155: "${desc}"`);
     }
-    if (!canonical.startsWith(SITE_URL)) {
-      routeErrors.push(`[${item.route}] Missing or invalid canonical: "${canonical}"`);
+    const expectedCanonical = `${SITE_URL}${item.route === '/' ? '' : item.route}`;
+    if (canonical !== expectedCanonical) {
+      routeErrors.push(`[${item.route}] Expected canonical "${expectedCanonical}", got "${canonical}"`);
     }
     if (!ogTitle || !ogDesc || !ogImg) {
       routeErrors.push(`[${item.route}] Missing OpenGraph metadata`);

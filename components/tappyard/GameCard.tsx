@@ -1,52 +1,31 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import type { GameItem } from '@/data/games';
 import { getGameUiMeta } from '@/data/gameMeta';
-import { getGameBestScore, type GameStatId } from '@/lib/highScores';
-import { getGameDailyStatus } from '@/lib/dailyStatus';
-import { isFavoriteGame, toggleFavoriteGameId } from '@/lib/favorites';
-import { PATANG_CONFIG } from '@/lib/games/patang/config';
-import { isUttarayanSpecialActive } from '@/lib/games/patang/logic';
-import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
+import { useGameCardDiscovery } from '@/lib/homeDiscoveryStore';
+import { UTTARAYAN_BANNER } from '@/lib/patangSeasonal';
 import GameThumbnail from './GameThumbnail';
 import { Heart, Play, Trophy } from 'lucide-react';
 
 interface GameCardProps {
   game: GameItem;
   onPlay?: (game: GameItem) => void;
+  priority?: boolean;
 }
 
-export default function GameCard({ game, onPlay }: GameCardProps) {
-  const [bestScore, setBestScore] = useState(0);
-  const [playedToday, setPlayedToday] = useState(false);
-  const [favorited, setFavorited] = useState(false);
-  const [showSeasonalBanner, setShowSeasonalBanner] = useState(false);
+export default function GameCard({ game, onPlay, priority = false }: GameCardProps) {
+  const { bestScore, playedToday, favorited, showSeasonalBanner, toggleFavorite } =
+    useGameCardDiscovery(game.id);
 
   const meta = getGameUiMeta(game.id);
-
-  useEffect(() => {
-    const refreshClientState = () => {
-      setBestScore(getGameBestScore(game.id as GameStatId));
-      setPlayedToday(getGameDailyStatus(game.id).playedToday);
-      setFavorited(isFavoriteGame(game.id));
-      setShowSeasonalBanner(game.id === 'patang' && isUttarayanSpecialActive());
-    };
-
-    refreshClientState();
-    window.addEventListener(PROFILE_SYNCED_EVENT, refreshClientState);
-    return () => {
-      window.removeEventListener(PROFILE_SYNCED_EVENT, refreshClientState);
-    };
-  }, [game.id]);
-
   const isNew = game.badge === 'NEW';
   const showDailyBadge = !isNew && Boolean(meta?.hasDailyMode);
   const formattedBest =
     bestScore > 0
-      ? `${bestScore.toLocaleString()}${meta?.scoreUnit === 'm' ? 'm' : meta?.scoreUnit === 'stars' ? ' ★' : ''
-      }`
+      ? `${bestScore.toLocaleString()}${
+          meta?.scoreUnit === 'm' ? 'm' : meta?.scoreUnit === 'stars' ? ' ★' : ''
+        }`
       : null;
 
   return (
@@ -54,17 +33,15 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
       {/* Top-right sibling favorite action (never nested inside <a>) */}
       <button
         type="button"
-        onClick={() => {
-          const res = toggleFavoriteGameId(game.id);
-          setFavorited(res.added);
-        }}
+        onClick={toggleFavorite}
         aria-pressed={favorited}
         aria-label={favorited ? `Remove ${game.title} from Favorites` : `Add ${game.title} to Favorites`}
         title={favorited ? 'Saved to Favorites' : 'Add to Favorites'}
-        className={`absolute top-2 right-2 z-20 w-7 h-7 lg:w-8 lg:h-8 min-w-[28px] min-h-[28px] rounded-full flex items-center justify-center border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC4899] ${favorited
-          ? 'bg-[#EC4899]/90 border-pink-300/60 text-white shadow-md'
-          : 'bg-[#0B0F19]/70 hover:bg-[#0B0F19]/90 border-white/15 text-[#F1F5F9]/80 hover:text-[#EC4899]'
-          }`}
+        className={`absolute top-2 right-2 z-20 w-7 h-7 lg:w-8 lg:h-8 min-w-[28px] min-h-[28px] rounded-full flex items-center justify-center border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EC4899] ${
+          favorited
+            ? 'bg-[#EC4899]/90 border-pink-300/60 text-white shadow-md'
+            : 'bg-[#0B0F19]/70 hover:bg-[#0B0F19]/90 border-white/15 text-[#F1F5F9]/80 hover:text-[#EC4899]'
+        }`}
       >
         <Heart className={`w-3.5 h-3.5 ${favorited ? 'fill-current' : ''}`} />
       </button>
@@ -77,7 +54,7 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
       >
         {/* Crisp 16:10 Artwork Container */}
         <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-[#0B0F19]">
-          <GameThumbnail id={game.thumbnail} title={game.title} />
+          <GameThumbnail id={game.thumbnail} title={game.title} priority={priority} />
 
           {isNew && (
             <span className="typo-button absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-[#EC4899] to-[#A855F7] text-white border border-pink-300/35 shadow-sm">
@@ -87,8 +64,9 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
           {showDailyBadge && (
             <span className="typo-button absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0B0F19]/90 text-[#22D3EE] border border-[#22D3EE]/45">
               <span
-                className={`w-1.5 h-1.5 rounded-full ${playedToday ? 'bg-[#2DD4BF]' : 'bg-[#22D3EE]'
-                  }`}
+                className={`w-1.5 h-1.5 rounded-full ${
+                  playedToday ? 'bg-[#2DD4BF]' : 'bg-[#22D3EE]'
+                }`}
               />
               {playedToday ? 'DAILY ✓' : 'DAILY'}
             </span>
@@ -98,7 +76,7 @@ export default function GameCard({ game, onPlay }: GameCardProps) {
               data-testid="pt-seasonal-banner"
               className="typo-button absolute bottom-2 left-2 z-10 px-2 py-0.5 rounded-full text-[9.5px] font-bold tracking-wide bg-[#f2a900] text-[#3b2a20] border border-[#3b2a20]"
             >
-              {PATANG_CONFIG.UTTARAYAN_BANNER.label}
+              {UTTARAYAN_BANNER.label}
             </span>
           )}
         </div>

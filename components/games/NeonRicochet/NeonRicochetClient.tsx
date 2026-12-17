@@ -94,7 +94,9 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
   const [dailyStreak, setDailyStreak] = useState(0);
   const [showAimHint, setShowAimHint] = useState(true);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [dailyDate, setDailyDate] = useState('');
   const shareBoxRef = useRef<HTMLTextAreaElement | null>(null);
+  const runTrackedRef = useRef(false);
 
   // Mutable high-frequency simulation state inside ref for zero-GC 60fps loop
   const simRef = useRef<{
@@ -231,6 +233,7 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
       s.dailyDate = dateStr;
 
       setMode(nextMode);
+      setDailyDate(dateStr);
       setPhase('playing');
       setScore(0);
       setWave(1);
@@ -248,17 +251,24 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
       setCopiedShare(false);
 
       addRecentGameId('neon-ricochet');
-      trackRicochetEvent('run_start', { game: 'neon-ricochet', mode: nextMode });
+      runTrackedRef.current = false;
     },
     []
   );
 
   useEffect(() => {
-    syncStorageMeta();
     const unsubWallet = subscribeWallet((d) => setWalletDiamonds(d));
-    setWalletDiamonds(getWalletDiamonds());
-    startFreshRun('endless');
-    return () => unsubWallet();
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      syncStorageMeta();
+      setWalletDiamonds(getWalletDiamonds());
+      startFreshRun('endless');
+    });
+    return () => {
+      active = false;
+      unsubWallet();
+    };
   }, [syncStorageMeta, startFreshRun]);
 
   const finishRun = useCallback((won: boolean) => {
@@ -429,6 +439,11 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
     ricochetAudio.launch();
     triggerHaptic('light');
 
+    if (!runTrackedRef.current) {
+      runTrackedRef.current = true;
+      trackRicochetEvent('run_start', { game: 'neon-ricochet', mode: s.mode });
+    }
+
     s.isFiring = true;
     s.isAiming = false;
     s.aimValid = false;
@@ -451,13 +466,14 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
     if (!s.isFiring || s.phase !== 'playing') return;
     const anchorX = s.firstLandingX ?? s.launchX;
     s.ballsToSpawn = 0;
-    for (const ball of s.balls) {
-      ball.returned = true;
-      ball.x = anchorX;
-      ball.y = RICOCHET_CONFIG.FLOOR_Y;
-      ball.vx = 0;
-      ball.vy = 0;
-    }
+    s.balls = s.balls.map((ball) => ({
+      ...ball,
+      returned: true,
+      x: anchorX,
+      y: RICOCHET_CONFIG.FLOOR_Y,
+      vx: 0,
+      vy: 0,
+    }));
     ricochetAudio.button();
     completeTurnAndAdvanceWave();
   }, [completeTurnAndAdvanceWave]);
@@ -870,7 +886,7 @@ export default function NeonRicochetClient({ fontClassName = '' }: NeonRicochetC
   }, [completeTurnAndAdvanceWave]);
 
   const dailyShareText = buildDailyRicochetShareText({
-    dateStr: simRef.current.dailyDate,
+    dateStr: dailyDate,
     wave,
     totalWaves: RICOCHET_CONFIG.DAILY_TOTAL_WAVES,
     score,

@@ -12,6 +12,21 @@ export function isProductionAnalyticsHost(): boolean {
   return PRODUCTION_HOSTS.has(window.location.hostname);
 }
 
+type GtagFn = (...args: unknown[]) => void;
+
+function getOrCreateGtag(): GtagFn | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as { gtag?: GtagFn; dataLayer?: unknown[] };
+  if (typeof win.gtag === 'function') return win.gtag;
+  win.dataLayer = win.dataLayer || [];
+  win.gtag = function gtag() {
+    // GA4 expects IArguments entries pushed onto window.dataLayer before gtag.js hydrates.
+    // eslint-disable-next-line prefer-rest-params
+    win.dataLayer!.push(arguments);
+  };
+  return win.gtag;
+}
+
 /**
  * Safely dispatches custom GA4 gameplay lifecycle events on production hosts.
  */
@@ -20,8 +35,8 @@ export function trackGameEvent(
   params: Record<string, string | number>
 ): void {
   if (!isProductionAnalyticsHost()) return;
-  const g = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof g !== 'function') return;
+  const g = getOrCreateGtag();
+  if (!g) return;
   try {
     g('event', eventName, params);
   } catch {

@@ -59,6 +59,7 @@ export interface KiteEntity {
   y: number;
   vx: number;
   vy: number;
+  bankAngle: number;
   s: number;
   maxS: number;
   cut: boolean;
@@ -76,16 +77,20 @@ export type RivalTactic = 'cruise' | 'windup' | 'pulling' | 'dheel' | 'exposed';
 export interface RivalState extends KiteEntity {
   index: number;
   spec: RivalSpec;
+  pattern: KitePatternId;
   alive: boolean;
   tactic: RivalTactic;
   tacticTimer: number;
   catchable: boolean;
   caught: boolean;
+  stubPoint?: Point2D;
+  stubTimer?: number;
 }
 
 export interface ActiveDuel {
   rivalIndex: number;
   hitPoint: Point2D;
+  advantage?: 'upper' | 'neutral';
 }
 
 export interface ThermalGust {
@@ -141,6 +146,11 @@ export interface PatangSimulationState {
   dheelActive: boolean;
   slackCharge: number;
   manjhaHeat: number;
+  hotManjha: boolean;
+  angleAdv: 'upper' | 'neutral';
+  pullRecoil: number;
+  spoolSpeed: number;
+  pointerGuiding: boolean;
   dashTimer: number;
   dashCooldown: number;
   windX: number;

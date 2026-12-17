@@ -101,12 +101,18 @@ export function use2048Game(options: Use2048Options) {
   });
 
   const externalModalRef = useRef(isExternalModalOpen);
-  externalModalRef.current = isExternalModalOpen;
   const onEscapeExternalRef = useRef(onEscapeExternalModal);
-  onEscapeExternalRef.current = onEscapeExternalModal;
+  useEffect(() => {
+    externalModalRef.current = isExternalModalOpen;
+    onEscapeExternalRef.current = onEscapeExternalModal;
+  }, [isExternalModalOpen, onEscapeExternalModal]);
 
   const notifTimerRef = useRef<number | null>(null);
   const scorePopTimerRef = useRef<number | null>(null);
+  const persistTimerRef = useRef<number | null>(null);
+  const boardDirtyRef = useRef(false);
+  const pendingBestRef = useRef<number | null>(null);
+  const bestScoreRef = useRef(0);
   const scorePopSeqRef = useRef(1);
   const runStartedRef = useRef(false);
 
@@ -147,54 +153,96 @@ export function use2048Game(options: Use2048Options) {
     [storageKey]
   );
 
+  const flushPersist = useCallback(() => {
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    if (boardDirtyRef.current) {
+      boardDirtyRef.current = false;
+      syncPersist(stateRef.current);
+    }
+    if (pendingBestRef.current !== null) {
+      const nextBest = pendingBestRef.current;
+      pendingBestRef.current = null;
+      setGameBestScore(gameSlug, nextBest);
+    }
+  }, [gameSlug, syncPersist]);
+
+  const schedulePersist = useCallback(() => {
+    boardDirtyRef.current = true;
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+    }
+    persistTimerRef.current = window.setTimeout(flushPersist, 120);
+  }, [flushPersist]);
+
   // Initialize board (restoring in-progress run if available), wallet & best score
   useEffect(() => {
-    const syncBest = () => setBestScore(getGameBestScore(gameSlug));
-    syncBest();
-    setIsMuted(neon2048Audio.getMuted());
+    let active = true;
+    const syncBest = () => {
+      const storedBest = getGameBestScore(gameSlug);
+      bestScoreRef.current = storedBest;
+      setBestScore(storedBest);
+    };
 
     const unsub = subscribeWallet((d) => {
       stateRef.current.diamonds = d;
       setDiamonds(d);
     });
-    window.addEventListener(PROFILE_SYNCED_EVENT, syncBest);
-
-    const saved = loadSaved2048State(storageKey);
-    const initialTiles = saved ? saved.tiles : createNewBoard();
-    const initialScore = saved ? saved.score : 0;
-    const initialMoves = saved ? saved.moves : 0;
-    const initialHistory = saved ? saved.history.slice(-maxHistory) : [];
-    const initialHasWon = saved ? saved.hasWon : false;
-    const initialKeepPlaying = saved ? saved.keepPlaying : false;
-    const initialGameOver = !canMakeMove(initialTiles);
-
-    stateRef.current = {
-      ...stateRef.current,
-      tiles: initialTiles,
-      score: initialScore,
-      moves: initialMoves,
-      history: initialHistory,
-      hasWon: initialHasWon,
-      keepPlaying: initialKeepPlaying,
-      isGameOver: initialGameOver,
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushPersist();
     };
-    runStartedRef.current = initialMoves > 0 && !initialGameOver;
+    window.addEventListener(PROFILE_SYNCED_EVENT, syncBest);
+    window.addEventListener('pagehide', flushPersist);
+    document.addEventListener('visibilitychange', onVisibility);
 
-    setTiles(initialTiles);
-    setScore(initialScore);
-    setMoves(initialMoves);
-    setHistory(initialHistory);
-    setHasWon(initialHasWon);
-    setKeepPlaying(initialKeepPlaying);
-    setIsGameOver(initialGameOver);
+    queueMicrotask(() => {
+      if (!active) return;
+      syncBest();
+      setIsMuted(neon2048Audio.getMuted());
+
+      const saved = loadSaved2048State(storageKey);
+      const initialTiles = saved ? saved.tiles : createNewBoard();
+      const initialScore = saved ? saved.score : 0;
+      const initialMoves = saved ? saved.moves : 0;
+      const initialHistory = saved ? saved.history.slice(-maxHistory) : [];
+      const initialHasWon = saved ? saved.hasWon : false;
+      const initialKeepPlaying = saved ? saved.keepPlaying : false;
+      const initialGameOver = !canMakeMove(initialTiles);
+
+      stateRef.current = {
+        ...stateRef.current,
+        tiles: initialTiles,
+        score: initialScore,
+        moves: initialMoves,
+        history: initialHistory,
+        hasWon: initialHasWon,
+        keepPlaying: initialKeepPlaying,
+        isGameOver: initialGameOver,
+      };
+      runStartedRef.current = initialMoves > 0 && !initialGameOver;
+
+      setTiles(initialTiles);
+      setScore(initialScore);
+      setMoves(initialMoves);
+      setHistory(initialHistory);
+      setHasWon(initialHasWon);
+      setKeepPlaying(initialKeepPlaying);
+      setIsGameOver(initialGameOver);
+    });
 
     return () => {
+      active = false;
+      flushPersist();
       unsub();
       window.removeEventListener(PROFILE_SYNCED_EVENT, syncBest);
+      window.removeEventListener('pagehide', flushPersist);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (notifTimerRef.current !== null) window.clearTimeout(notifTimerRef.current);
       if (scorePopTimerRef.current !== null) window.clearTimeout(scorePopTimerRef.current);
     };
-  }, [gameSlug, maxHistory, storageKey]);
+  }, [flushPersist, gameSlug, maxHistory, storageKey]);
 
   const handleMove = useCallback(
     (direction: Direction) => {
@@ -252,14 +300,18 @@ export function use2048Game(options: Use2048Options) {
       setHistory(nextHistory);
       triggerScorePop(result.scoreDelta);
 
-      setBestScore((prev) => {
-        if (result.score > prev) {
-          return setGameBestScore(gameSlug, result.score);
-        }
-        return prev;
-      });
+      if (result.score > bestScoreRef.current) {
+        bestScoreRef.current = result.score;
+        pendingBestRef.current = result.score;
+        setBestScore(result.score);
+      }
 
-      syncPersist(stateRef.current);
+      if (wonJustNow || nextGameOver) {
+        boardDirtyRef.current = true;
+        flushPersist();
+      } else {
+        schedulePersist();
+      }
 
       if (result.diamondReward > 0) {
         addWalletDiamonds(result.diamondReward);
@@ -286,7 +338,7 @@ export function use2048Game(options: Use2048Options) {
         trackGameRunEnd(gameSlug, { score: result.score, moves: nextMoves, won: 0 });
       }
     },
-    [gameSlug, maxHistory, syncPersist, triggerNotification, triggerScorePop, winDiamonds]
+    [flushPersist, gameSlug, maxHistory, schedulePersist, triggerNotification, triggerScorePop, winDiamonds]
   );
 
   const handleUndo = useCallback(() => {
@@ -322,11 +374,22 @@ export function use2048Game(options: Use2048Options) {
     setHistory(remainingHistory);
     setIsGameOver(false);
     setScorePop(null);
-    syncPersist(stateRef.current);
+    schedulePersist();
     triggerNotification(`-${UNDO_DIAMOND_COST} 💎 Move Undone!`);
-  }, [syncPersist, triggerNotification]);
+  }, [schedulePersist, triggerNotification]);
 
   const performRestart = useCallback(() => {
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    boardDirtyRef.current = false;
+    if (pendingBestRef.current !== null) {
+      const nextBest = pendingBestRef.current;
+      pendingBestRef.current = null;
+      setGameBestScore(gameSlug, nextBest);
+    }
+
     const initialTiles = createNewBoard();
     clearSaved2048State(storageKey);
     runStartedRef.current = false;
@@ -353,7 +416,7 @@ export function use2048Game(options: Use2048Options) {
     setConfirmNewGameOpen(false);
     setScorePop(null);
     neon2048Audio.slide();
-  }, [storageKey]);
+  }, [gameSlug, storageKey]);
 
   const requestRestart = useCallback(() => {
     const snap = stateRef.current;
@@ -373,8 +436,8 @@ export function use2048Game(options: Use2048Options) {
   const handleKeepPlaying = useCallback(() => {
     stateRef.current.keepPlaying = true;
     setKeepPlaying(true);
-    syncPersist(stateRef.current);
-  }, [syncPersist]);
+    schedulePersist();
+  }, [schedulePersist]);
 
   const handleToggleMute = useCallback(() => {
     setIsMuted(neon2048Audio.toggleMute());

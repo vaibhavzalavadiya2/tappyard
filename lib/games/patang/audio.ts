@@ -217,6 +217,19 @@ class PatangAudioEngine {
   /** Subtle crisp metallic friction zing when kite strings cross. */
   public playDuelCross(): void {
     this.synthTone(420, 680, 0.075, 'triangle', 0.045);
+    this.synthTone(980, 1240, 0.055, 'sine', 0.03, 0.015);
+  }
+
+  /** Soft wooden Charkhi / Firki spool ratchet click during sustained Dheel or fast pull. */
+  public playSpoolClick(reelingOut = false): void {
+    const f = reelingOut ? 620 : 840;
+    this.synthTone(f, f * 0.85, 0.022, 'triangle', 0.022);
+  }
+
+  /** Audible glass-on-glass Manjha sawing zip pulse during continuous Pecha duel. */
+  public playSawSpark(hot = false): void {
+    const startF = hot ? 1480 : 1120;
+    this.synthTone(startF, startF * 1.18, 0.035, 'sawtooth', 0.016);
   }
 
   /** Soft rhythmic tick as needle enters the sweet-spot zone. */

@@ -1,4 +1,5 @@
 import Script from 'next/script';
+import GoogleAnalyticsRouteTracker from './GoogleAnalyticsRouteTracker';
 
 interface GoogleAnalyticsProps {
   gaId: string;
@@ -40,6 +41,7 @@ export default function GoogleAnalytics({ gaId }: GoogleAnalyticsProps) {
           `,
         }}
       />
+      <GoogleAnalyticsRouteTracker gaId={gaId} />
     </>
   );
 }

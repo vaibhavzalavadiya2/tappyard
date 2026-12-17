@@ -55,7 +55,7 @@ export default function Footer() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 pb-6 border-b border-slate-800/60">
             {/* Col 1: Brand & Value Prop */}
             <div className="flex flex-col gap-3">
-              <Link href="/" className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none shrink-0 w-fit">
+              <Link prefetch={false} href="/" className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none shrink-0 w-fit">
                 <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-gradient-to-tr from-pink-500 via-purple-600 to-indigo-500 p-0.5 shadow-lg shadow-pink-500/20 group-hover:shadow-[0_0_20px_rgba(236,72,153,0.5)] group-hover:scale-105 transition-all duration-300">
                   <div className="w-full h-full bg-[#0d1322] rounded-[6px] sm:rounded-[12px] flex items-center justify-center p-1.5">
                     <BrandIcon className="w-full h-full group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300" />
@@ -88,6 +88,7 @@ export default function Footer() {
                 {GAMES_CATALOGUE.map((game) => (
                   <li key={game.id}>
                     <Link
+                      prefetch={false}
                       href={game.route}
                       className={`${getHoverClass(game.id)} transition-colors`}
                     >
@@ -107,6 +108,7 @@ export default function Footer() {
                 {GAME_CATEGORIES.map((category) => (
                   <li key={category}>
                     <Link
+                      prefetch={false}
                       href={`/category/${category.toLowerCase()}`}
                       className="hover:text-white transition-colors"
                     >
@@ -120,32 +122,32 @@ export default function Footer() {
               </h4>
               <ul className="typo-nav flex flex-col gap-1.5 text-xs">
                 <li>
-                  <Link href="/guides/patang-kite-fighting-tips" className="hover:text-orange-400 transition-colors">
+                  <Link prefetch={false} href="/guides/patang-kite-fighting-tips" className="hover:text-orange-400 transition-colors">
                     Patang Kite Fighting Tips
                   </Link>
                 </li>
                 <li>
-                  <Link href="/guides/uttarayan-kite-festival-guide" className="hover:text-amber-300 transition-colors">
+                  <Link prefetch={false} href="/guides/uttarayan-kite-festival-guide" className="hover:text-amber-300 transition-colors">
                     Uttarayan Kite Festival Guide
                   </Link>
                 </li>
                 <li>
-                  <Link href="/guides/2048-strategy" className="hover:text-amber-400 transition-colors">
+                  <Link prefetch={false} href="/guides/2048-strategy" className="hover:text-amber-400 transition-colors">
                     2048 Winning Strategy
                   </Link>
                 </li>
                 <li>
-                  <Link href="/guides/jam-out-tips" className="hover:text-amber-300 transition-colors">
+                  <Link prefetch={false} href="/guides/jam-out-tips" className="hover:text-amber-300 transition-colors">
                     Jam Out Slide Tips
                   </Link>
                 </li>
                 <li>
-                  <Link href="/games-like/slope" className="hover:text-cyan-400 transition-colors">
+                  <Link prefetch={false} href="/games-like/slope" className="hover:text-cyan-400 transition-colors">
                     Games Like Slope
                   </Link>
                 </li>
                 <li>
-                  <Link href="/games-like/block-blast" className="hover:text-teal-400 transition-colors">
+                  <Link prefetch={false} href="/games-like/block-blast" className="hover:text-teal-400 transition-colors">
                     Games Like Block Blast
                   </Link>
                 </li>
@@ -162,22 +164,22 @@ export default function Footer() {
               </p>
               <ul className="typo-nav flex flex-wrap gap-x-4 gap-y-1.5 text-xs pt-1">
                 <li>
-                  <Link href="/about" className="hover:text-white transition-colors">
+                  <Link prefetch={false} href="/about" className="hover:text-white transition-colors">
                     About Us
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="hover:text-white transition-colors">
+                  <Link prefetch={false} href="/contact" className="hover:text-white transition-colors">
                     Contact
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privacy" className="hover:text-white transition-colors">
+                  <Link prefetch={false} href="/privacy" className="hover:text-white transition-colors">
                     Privacy Policy
                   </Link>
                 </li>
                 <li>
-                  <Link href="/terms" className="hover:text-white transition-colors">
+                  <Link prefetch={false} href="/terms" className="hover:text-white transition-colors">
                     Terms of Service
                   </Link>
                 </li>
@@ -191,13 +193,13 @@ export default function Footer() {
               <span className="hidden md:inline"> Play free instant browser games online.</span>
             </p>
             <div className="typo-label tracking-normal flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-slate-400">
-              <Link href="/about" className="hover:text-slate-200 transition-colors">About</Link>
+              <Link prefetch={false} href="/about" className="hover:text-slate-200 transition-colors">About</Link>
               <span className="text-slate-600">•</span>
-              <Link href="/contact" className="hover:text-slate-200 transition-colors">Contact</Link>
+              <Link prefetch={false} href="/contact" className="hover:text-slate-200 transition-colors">Contact</Link>
               <span className="text-slate-600">•</span>
-              <Link href="/privacy" className="hover:text-slate-200 transition-colors">Privacy Policy</Link>
+              <Link prefetch={false} href="/privacy" className="hover:text-slate-200 transition-colors">Privacy Policy</Link>
               <span className="text-slate-600">•</span>
-              <Link href="/terms" className="hover:text-slate-200 transition-colors">Terms of Service</Link>
+              <Link prefetch={false} href="/terms" className="hover:text-slate-200 transition-colors">Terms of Service</Link>
             </div>
           </div>
         </div>

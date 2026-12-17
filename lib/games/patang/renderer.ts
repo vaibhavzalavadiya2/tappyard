@@ -3,7 +3,7 @@
 // cached paper grain texture, optional [HUMAN] asset overrides, and reduced-motion support.
 
 import { patangAssets } from './assets';
-import { KITE_PATTERNS, PATANG_CONFIG } from './config';
+import { KITE_PATTERNS, MANJHA_KITS, PATANG_CONFIG } from './config';
 import {
   clamp,
   getEffectiveSpeed,
@@ -13,7 +13,7 @@ import {
   markerAt,
   windAt,
 } from './logic';
-import type { KiteEntity, KitePatternId, PatangSimulationState } from './types';
+import type { KiteEntity, KitePatternId, PatangSimulationState, Point2D } from './types';
 
 let dayBgCanvas: HTMLCanvasElement | null = null;
 let duskBgCanvas: HTMLCanvasElement | null = null;
@@ -226,7 +226,7 @@ function drawMiniAmbientKite(
   ctx.translate(x, y);
   ctx.rotate(tilt);
   ctx.scale(scale, scale);
-  ctx.globalAlpha = 0.75;
+  ctx.globalAlpha = 0.72;
 
   // Tail streamer
   ctx.strokeStyle = 'rgba(59,42,32,0.45)';
@@ -257,6 +257,58 @@ function drawMiniAmbientKite(
   ctx.closePath();
   ctx.fill();
 
+  ctx.restore();
+}
+
+function drawBirdFlocks(
+  ctx: CanvasRenderingContext2D,
+  time: number,
+  camOffset: number,
+  reducedMotion: boolean,
+): void {
+  const drift = reducedMotion ? 0 : time;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(59, 42, 32, 0.42)';
+  ctx.lineWidth = 1.25;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const bx = (((60 + drift * (11 + (i % 3) * 3) + i * 54) % 420) - 30) + camOffset * 0.06;
+    const by = 68 + (i % 3) * 24 + Math.sin(drift * 1.4 + i) * 6;
+    const flap = reducedMotion ? 0.25 : Math.sin(drift * 9 + i * 1.7) * 0.65;
+    const span = 4.2 + (i % 2) * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(bx - span, by - flap * 2.4);
+    ctx.quadraticCurveTo(bx - span * 0.45, by - 2.6, bx, by);
+    ctx.quadraticCurveTo(bx + span * 0.45, by - 2.6, bx + span, by - flap * 2.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawDuskLanterns(
+  ctx: CanvasRenderingContext2D,
+  time: number,
+  camOffset: number,
+  reducedMotion: boolean,
+): void {
+  const drift = reducedMotion ? 0 : time;
+  ctx.save();
+  for (let i = 0; i < 5; i++) {
+    const lx = 44 + i * 74 + Math.sin(drift * 0.7 + i * 2) * 10 + camOffset * 0.04;
+    const rawY = 340 - ((drift * (6 + i * 1.3) + i * 55) % 280);
+    ctx.fillStyle = 'rgba(255, 207, 77, 0.22)';
+    ctx.beginPath();
+    ctx.arc(lx, rawY, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = i % 2 === 0 ? '#ffd166' : '#ff9f43';
+    ctx.strokeStyle = 'rgba(59, 42, 32, 0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.roundRect(lx - 2.6, rawY - 3.6, 5.2, 6.8, 1.8);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -339,12 +391,61 @@ function drawRooftops(
     ctx.fillStyle = 'rgba(59,42,32,0.22)';
     ctx.fillRect(-10, GY + 5, 152, 5);
 
+    // Spare Patangs leaning cleanly against brick parapet + clay Matka pot + chai kettle
+    const spareAngles = [-0.22, -0.08];
+    const spareColors = [PALETTE.turmeric, PALETTE.sky];
+    for (let s = 0; s < 2; s++) {
+      ctx.save();
+      ctx.translate(108 + s * 10, GY - 12);
+      ctx.rotate(spareAngles[s]);
+      ctx.fillStyle = spareColors[s];
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(0, 10);
+      ctx.lineTo(-8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Terracotta Matka water pot on far left ledge
+    ctx.fillStyle = '#b4532a';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(84, GY - 10, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(80.5, GY - 17, 7, 2.5);
+    ctx.strokeRect(80.5, GY - 17, 7, 2.5);
+
     // Coping cap
     ctx.fillStyle = PALETTE.cream;
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.2;
     ctx.fillRect(-10, GY - 4, 154, 10);
     ctx.strokeRect(-10, GY - 4, 154, 10);
+
+    // Festive Uttarayan paper bunting garlands on left terrace parapet
+    const buntingColors = [PALETTE.chili, PALETTE.turmeric, PALETTE.leaf, PALETTE.sky];
+    for (let b = 0; b < 7; b++) {
+      const bx = 4 + b * 18;
+      ctx.fillStyle = buntingColors[b % buntingColors.length];
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx, GY + 6);
+      ctx.lineTo(bx + 12, GY + 6);
+      ctx.lineTo(bx + 6, GY + 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   // Right terrace rooftop (Rivals roof)
@@ -451,6 +552,22 @@ function drawRooftops(
     ctx.lineWidth = 2.2;
     ctx.fillRect(182, GY - 4, 190, 10);
     ctx.strokeRect(182, GY - 4, 190, 10);
+
+    // Festive right parapet bunting
+    const rBunt = [PALETTE.turmeric, PALETTE.plum, PALETTE.sky, PALETTE.chili];
+    for (let b = 0; b < 8; b++) {
+      const bx = 194 + b * 20;
+      ctx.fillStyle = rBunt[b % rBunt.length];
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx, GY + 6);
+      ctx.lineTo(bx + 12, GY + 6);
+      ctx.lineTo(bx + 6, GY + 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   ctx.restore();
@@ -466,10 +583,75 @@ function drawPerson(
   lookY: number,
   pulling: boolean,
   spoolRot = 0,
+  recoil = 0,
+  spoolAccent = '#f2a900',
+  withHelper = false,
 ): void {
   const { PALETTE } = PATANG_CONFIG;
   ctx.save();
   ctx.translate(x, roofY);
+
+  const dir = facingRight ? 1 : -1;
+  ctx.scale(dir, 1);
+
+  // Teammate holding the two-handled wooden Charkhi / Firki right behind the flyer
+  if (withHelper) {
+    ctx.save();
+    ctx.translate(-19, 0);
+    ctx.fillStyle = 'rgba(59,42,32,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 10, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Seated / kneeled helper body
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-3, -10);
+    ctx.lineTo(-5, 0);
+    ctx.moveTo(3, -10);
+    ctx.lineTo(6, 0);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.sky;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.roundRect(-7, -25, 14, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e09f72';
+    ctx.beginPath();
+    ctx.arc(0.5, -30, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spoked wooden Charkhi held in front of chest
+    ctx.strokeStyle = '#8b5a2b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(6, -24);
+    ctx.lineTo(6, -8);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(6, -16);
+    ctx.rotate(spoolRot);
+    ctx.fillStyle = spoolAccent;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-4.5, -6, 9, 12, 2);
+    ctx.fill();
+    ctx.stroke();
+    // Wooden spool end discs
+    ctx.fillStyle = '#c48341';
+    ctx.fillRect(-5.5, -6.5, 11, 2.2);
+    ctx.fillRect(-5.5, 4.3, 11, 2.2);
+    ctx.restore();
+    ctx.restore();
+  }
 
   // Ground shadow
   ctx.fillStyle = 'rgba(59,42,32,0.24)';
@@ -477,18 +659,19 @@ function drawPerson(
   ctx.ellipse(0, 1, 12, 3.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const dir = facingRight ? 1 : -1;
-  ctx.scale(dir, 1);
+  // Dynamic body lean: leans back (-0.18 rad) on KHEENCH yank, forward on DHEEL
+  const lean = pulling || recoil > 0.15 ? -0.18 * Math.max(0.6, recoil) : 0.04;
+  ctx.rotate(lean);
 
-  // Legs
+  // Legs (braced wide during pull!)
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3.2;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(-4, -14);
-  ctx.lineTo(-6, 0);
+  ctx.lineTo(pulling ? -8 : -6, 0);
   ctx.moveTo(4, -14);
-  ctx.lineTo(6, 0);
+  ctx.lineTo(pulling ? 7 : 6, 0);
   ctx.stroke();
 
   // Kurta/shirt body with shaded back side
@@ -502,7 +685,7 @@ function drawPerson(
   ctx.fillRect(-7, -30, 5, 16);
   ctx.stroke();
 
-  // Head
+  // Head + Sunglasses / cap detail for rooftop flair
   ctx.fillStyle = '#e7a97f';
   ctx.beginPath();
   ctx.arc(1, -38, 6.2, 0, Math.PI * 2);
@@ -515,37 +698,47 @@ function drawPerson(
   ctx.arc(0, -40, 6.3, Math.PI * 0.9, Math.PI * 2.05);
   ctx.fill();
 
-  // Raised arm + firki spool
-  const armAngle = clamp((lookY - 220) * 0.003, -0.55, 0.25) - (pulling ? 0.3 : 0);
+  // Raised arm + taped pulling hand
+  const armAngle = clamp((lookY - 220) * 0.003, -0.55, 0.25) - (pulling ? 0.35 : 0);
+  const hx = 14 - recoil * 4.5;
+  const hy = -30 + armAngle * 14 + recoil * 3;
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(4, -27);
-  ctx.lineTo(13, -30 + armAngle * 14);
+  ctx.lineTo(hx, hy);
   ctx.stroke();
 
-  // Spinning Wooden Charkhi / Firki Spool in hand
-  const sx = 15.5;
-  const sy = -30 + armAngle * 14;
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.rotate(spoolRot);
-  ctx.fillStyle = PALETTE.turmeric;
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(-3.2, 0);
-  ctx.lineTo(3.2, 0);
-  ctx.moveTo(0, -3.2);
-  ctx.lineTo(0, 3.2);
-  ctx.stroke();
-  ctx.restore();
+  // White finger-tape wrist/hand guard (patti) or small hand firki on rivals
+  if (withHelper) {
+    ctx.fillStyle = PALETTE.paper;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.save();
+    ctx.translate(hx + 2, hy);
+    ctx.rotate(spoolRot);
+    ctx.fillStyle = spoolAccent;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-3, 0);
+    ctx.lineTo(3, 0);
+    ctx.moveTo(0, -3);
+    ctx.lineTo(0, 3);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   ctx.restore();
 }
@@ -563,29 +756,58 @@ function drawStringLine(
   reducedMotion: boolean,
   slackRatio = 0,
   tautSlash = false,
+  pechaPoint: Point2D | null = null,
+  kitAccent = '#e4572e',
+  hotManjha = false,
 ): void {
   const { PALETTE } = PATANG_CONFIG;
-  const mx = (ax + kx) * 0.5;
-  const baseSag = tautSlash ? 4 : slackRatio > 0 ? 22 : 12;
+  const baseSag = tautSlash ? 3 : slackRatio > 0 ? 22 : 12;
   const sag = baseSag + (reducedMotion ? 0 : Math.sin(time * 3 + seed) * 2.2);
-  const my = (ay + ky) * 0.5 + sag;
 
   // Bridle knot just in front of kite nose/belly
   const bx = kx + (ax - kx) * 0.045;
   const by = ky + (ay - ky) * 0.045;
 
+  const traceManjhaCurve = (offsetX: number, offsetY: number) => {
+    ctx.beginPath();
+    ctx.moveTo(ax + offsetX, ay + offsetY);
+    if (pechaPoint) {
+      // Real bent-string Pecha knot with microscopic sawing tremor!
+      const vib = reducedMotion ? 0 : Math.sin(time * 62 + seed) * (hotManjha ? 2.1 : 1.4);
+      const px = pechaPoint.x + vib + offsetX;
+      const py = pechaPoint.y + vib * 0.5 + offsetY;
+      const m1x = (ax + px) * 0.5;
+      const m1y = (ay + py) * 0.5 + sag * 0.45;
+      const m2x = (px + bx) * 0.5;
+      const m2y = (py + by) * 0.5 + sag * 0.35;
+      ctx.quadraticCurveTo(m1x, m1y, px, py);
+      ctx.quadraticCurveTo(m2x, m2y, bx + offsetX, by + offsetY);
+    } else {
+      const mx = (ax + bx) * 0.5 + offsetX;
+      const my = (ay + by) * 0.5 + sag + offsetY;
+      ctx.quadraticCurveTo(mx, my, bx + offsetX, by + offsetY);
+    }
+  };
+
   ctx.save();
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
   // Soft cast shadow
   ctx.strokeStyle = 'rgba(59,42,32,0.16)';
   ctx.lineWidth = inDuel || tautSlash ? 4.4 : 2.6;
-  ctx.beginPath();
-  ctx.moveTo(ax + 2, ay + 2);
-  ctx.quadraticCurveTo(mx + 2, my + 2, bx + 2, by + 2);
+  traceManjhaCurve(2, 2);
   ctx.stroke();
 
-  // Dark core (gold-crimson when swoop-slashing, crimson in duel, sky-teal on dheel!)
+  // Outer hot aura when glass-coated Manjha is burning hot in sustained sawing
+  if (hotManjha && inDuel && !flashing) {
+    ctx.strokeStyle = 'rgba(255, 207, 77, 0.42)';
+    ctx.lineWidth = 6.2;
+    traceManjhaCurve(0, 0);
+    ctx.stroke();
+  }
+
+  // Primary Manjha color (Flashing damage / Slash gold / Pecha duel / Dheel sky / Kit tint)
   ctx.strokeStyle = flashing
     ? PALETTE.plum
     : tautSlash
@@ -595,11 +817,23 @@ function drawStringLine(
         : slackRatio > 0.3
           ? '#0284c7'
           : PALETTE.ink;
-  ctx.lineWidth = inDuel || tautSlash ? 3.2 : 1.9;
-  ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.quadraticCurveTo(mx, my, bx, by);
+  ctx.lineWidth = inDuel || tautSlash ? 3.1 : 1.9;
+  traceManjhaCurve(0, 0);
   ctx.stroke();
+
+  // Thin colored glass-coated manjha sheen along string
+  ctx.strokeStyle = flashing
+    ? '#fffaf0'
+    : tautSlash || hotManjha
+      ? '#fff3b0'
+      : inDuel
+        ? 'rgba(255,235,140,0.9)'
+        : kitAccent;
+  ctx.globalAlpha = inDuel || tautSlash ? 0.92 : 0.45;
+  ctx.lineWidth = 1.0;
+  traceManjhaCurve(-0.5, -0.5);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 
   // Authentic two-point Kanni V-bridle attached to kite spine
   ctx.lineWidth = 1.3;
@@ -609,14 +843,6 @@ function drawStringLine(
   ctx.lineTo(kx, ky - 6);
   ctx.moveTo(bx, by);
   ctx.lineTo(kx, ky + 6);
-  ctx.stroke();
-
-  // Thin sunlit top edge
-  ctx.strokeStyle = inDuel || tautSlash ? 'rgba(255,235,140,0.85)' : 'rgba(255,250,240,0.65)';
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(ax - 0.6, ay - 0.6);
-  ctx.quadraticCurveTo(mx - 0.6, my - 0.6, bx - 0.6, by - 0.6);
   ctx.stroke();
 
   ctx.restore();
@@ -638,16 +864,22 @@ function drawPatangKite(
   const w = 16;
   const h = 19;
 
-  // Yaw squash formula from Section 6
-  const flutter = reducedMotion ? 0 : Math.sin(time * 2.2 + kite.seed) * 0.28;
-  const rawYaw = flutter + kite.vx / 500;
-  const yaw = clamp(rawYaw, -0.78, 0.78);
-  const scaleX = clamp(Math.cos(yaw), 0.35, 1);
+  // Aerodynamic nose tilt (bankAngle) + gentle wind flutter yaw
+  const flutter = reducedMotion ? 0 : Math.sin(time * 2.4 + kite.seed) * 0.24;
+  const yaw = clamp(flutter + kite.vx / 480, -0.78, 0.78);
+  const scaleX = clamp(Math.cos(yaw), 0.36, 1);
+  const tiltAngle = kite.cut ? kite.cutRot : kite.bankAngle + yaw * 0.18;
 
   const customSprite = spriteKey ? patangAssets.get(spriteKey) : null;
-  const patSpec = isPlayer ? KITE_PATTERNS[patternId] ?? KITE_PATTERNS.cheekh : null;
-  const mainC = patSpec ? patSpec.primary : primaryColor;
-  const secC = patSpec ? patSpec.secondary : PALETTE.cream;
+  const patSpec = KITE_PATTERNS[patternId] ?? KITE_PATTERNS.cheekh;
+  const mainC = isPlayer ? patSpec.primary : primaryColor;
+  const secC = isPlayer
+    ? patSpec.secondary
+    : patternId === 'kaala'
+      ? '#ffcf4d'
+      : patternId === 'chand'
+        ? '#ffd97d'
+        : '#ffe6b0';
 
   ctx.save();
   ctx.globalAlpha = kite.alpha;
@@ -676,7 +908,7 @@ function drawPatangKite(
   // Soft drop shadow
   ctx.save();
   ctx.translate(5, 7);
-  ctx.rotate(kite.cut ? kite.cutRot : yaw * 0.3);
+  ctx.rotate(tiltAngle);
   ctx.scale(scaleX, 1);
   ctx.fillStyle = 'rgba(59,42,32,0.18)';
   ctx.beginPath();
@@ -688,30 +920,58 @@ function drawPatangKite(
   ctx.fill();
   ctx.restore();
 
-  // Body transform
-  ctx.rotate(kite.cut ? kite.cutRot : yaw * 0.34);
+  // Trailing severed Manjha string whip when this kite has been cut!
+  if (kite.cut && !isPlayer) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 250, 240, 0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-2, 0);
+    const wave = reducedMotion ? 4 : Math.sin(time * 11 + kite.seed) * 7;
+    ctx.bezierCurveTo(-10, 12, wave - 6, 26, wave + 4, 38);
+    ctx.stroke();
+    ctx.restore();
+  }
 
-  // 6-bead two-tone tail waving behind the kite
-  const windBend = clamp(windAt(time) * 0.22 - kite.vx * 0.04, -10, 10);
+  // Body transform
+  ctx.rotate(tiltAngle);
+
+  // Flowing two-tone paper Puchhada tail & ribbon trailing motion
+  const windBend = clamp(windAt(time) * 0.25 - kite.vx * 0.048, -13, 13);
   ctx.save();
   ctx.fillStyle = mainC;
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(0, h - 1);
-  ctx.lineTo(-4.5, h + 7);
-  ctx.lineTo(4.5, h + 7);
+  ctx.lineTo(-4.8, h + 7.5);
+  ctx.lineTo(4.8, h + 7.5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  for (let b = 0; b < 6; b++) {
-    const tb = (b + 1) / 6;
-    const bx = windBend * tb * tb + Math.sin(time * 6 + b + kite.seed) * (reducedMotion ? 0 : 1.8);
-    const by = h + 9 + b * 4.5;
+  // Silky waving tail ribbon + paper tassels
+  ctx.strokeStyle = secC;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, h + 7);
+  const w1 = windBend * 0.45 + (reducedMotion ? 0 : Math.sin(time * 7 + kite.seed) * 3.5);
+  const w2 = windBend + (reducedMotion ? 0 : Math.cos(time * 5.5 + kite.seed) * 4.5);
+  ctx.quadraticCurveTo(w1, h + 18, w2, h + 30);
+  ctx.stroke();
+
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  for (let b = 0; b < 3; b++) {
+    const tb = (b + 1) / 3;
+    const bx = w2 * tb * tb;
+    const by = h + 11 + b * 7;
     ctx.fillStyle = b % 2 === 0 ? mainC : secC;
     ctx.beginPath();
-    ctx.arc(bx, by, 2.3 - b * 0.14, 0, Math.PI * 2);
+    ctx.arc(bx, by, 2.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -731,8 +991,7 @@ function drawPatangKite(
   const bot: [number, number] = [j[4] * 0.4, h + j[5] * 0.4];
   const left: [number, number] = [-w + j[6] * 0.4, -1 + j[7] * 0.4];
 
-  if (isPlayer && patternId === 'tiranga') {
-    // 3 horizontal festival diamond bands (Saffron, Cream, Leaf Green)
+  if (patternId === 'tiranga') {
     ctx.fillStyle = mainC;
     ctx.beginPath();
     ctx.moveTo(...top);
@@ -785,7 +1044,7 @@ function drawPatangKite(
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = isPlayer ? secC : '#f8e3ba';
+    ctx.fillStyle = secC;
     ctx.beginPath();
     ctx.moveTo(...left);
     ctx.lineTo(0, 0);
@@ -795,7 +1054,7 @@ function drawPatangKite(
   }
 
   // Hero crescent emblem on Chand-Tara pattern
-  if (isPlayer && patternId === 'chand') {
+  if (patternId === 'chand') {
     ctx.fillStyle = PALETTE.gold;
     ctx.beginPath();
     ctx.arc(0, -1, 5.2, 0, Math.PI * 2);
@@ -806,25 +1065,38 @@ function drawPatangKite(
     ctx.fill();
   }
 
-  // Glossy rim aura on hero player kite
-  if (isPlayer) {
-    ctx.fillStyle = 'rgba(255,255,255,0.34)';
-    ctx.beginPath();
-    ctx.moveTo(top[0], top[1] + 2);
-    ctx.lineTo(left[0] + 4, left[1]);
-    ctx.lineTo(-2, -1);
-    ctx.closePath();
-    ctx.fill();
-  }
+  // Sunlit translucent tissue gleam across upper windward edge
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.beginPath();
+  ctx.moveTo(top[0], top[1] + 2);
+  ctx.lineTo(left[0] + 4, left[1]);
+  ctx.lineTo(-2, -1);
+  ctx.closePath();
+  ctx.fill();
 
-  // Bent bamboo cross-bow spar + spine
-  ctx.strokeStyle = patternId === 'kaala' && isPlayer ? 'rgba(255,207,77,0.8)' : 'rgba(59,42,32,0.72)';
+  // Authentic white corner reinforcement paper patches ("Papdi / Tape")
+  ctx.fillStyle = 'rgba(255, 250, 240, 0.85)';
+  ctx.beginPath();
+  ctx.moveTo(...top);
+  ctx.lineTo(top[0] + 3.6, top[1] + 5.2);
+  ctx.lineTo(top[0] - 3.6, top[1] + 5.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(...bot);
+  ctx.lineTo(bot[0] + 3.2, bot[1] - 4.4);
+  ctx.lineTo(bot[0] - 3.2, bot[1] - 4.4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bent bamboo Kaman cross-bow spar + vertical Thadda spine
+  ctx.strokeStyle = patternId === 'kaala' ? 'rgba(255,207,77,0.82)' : 'rgba(59,42,32,0.72)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(...top);
   ctx.lineTo(...bot);
   ctx.moveTo(...left);
-  ctx.quadraticCurveTo(0, -10, ...right);
+  ctx.quadraticCurveTo(0, -10.5, ...right);
   ctx.stroke();
 
   // Hand-inked outer diamond outline (2.3px)
@@ -947,8 +1219,8 @@ function drawTimingGauge(ctx: CanvasRenderingContext2D, state: PatangSimulationS
   ctx.fill();
   ctx.stroke();
 
-  // Clear action cue right above the gauge
-  ctx.font = '700 11px var(--font-mukta), sans-serif';
+  // Clear pill-backed action cue right above the gauge
+  ctx.font = '700 10.5px var(--font-mukta), sans-serif';
   ctx.textAlign = 'center';
   const cueText = anyRivalWarn
     ? '⚠ RIVAL PULL! TAP DHEEL OR PERFECT!'
@@ -957,21 +1229,30 @@ function drawTimingGauge(ctx: CanvasRenderingContext2D, state: PatangSimulationS
       : hitReady
         ? state.slackCharge >= 60
           ? '⚡ WHIP KHEENCH NOW!'
-          : 'TAP KHEENCH NOW!'
+          : state.angleAdv === 'upper'
+            ? 'UPPER CUT +18%! KHEENCH!'
+            : 'TAP KHEENCH NOW!'
         : state.combo > 0
           ? `WAIT FOR GREEN · COMBO x${state.combo}`
-          : 'WAIT FOR GREEN · OR DHEEL TO DODGE';
-  ctx.lineWidth = 3.2;
-  ctx.strokeStyle = PALETTE.paper;
-  ctx.strokeText(cueText, LOGICAL_WIDTH * 0.5, gy - 8);
+          : state.hotManjha
+            ? 'HOT MANJHA +22%! WAIT GREEN'
+            : 'WAIT FOR GREEN · OR DHEEL TO DODGE';
+  const cueW = Math.min(LOGICAL_WIDTH - 24, Math.max(176, ctx.measureText(cueText).width + 20));
+  ctx.fillStyle = anyRivalWarn ? '#fff1f0' : perfectReady ? '#fff9db' : 'rgba(255, 250, 240, 0.94)';
+  ctx.strokeStyle = anyRivalWarn ? PALETTE.chili : PALETTE.ink;
+  ctx.lineWidth = 1.6;
+  drawRoundedRect(ctx, LOGICAL_WIDTH * 0.5 - cueW * 0.5, gy - 20, cueW, 16, 8);
+  ctx.fill();
+  ctx.stroke();
+
   ctx.fillStyle = anyRivalWarn
     ? PALETTE.chili
     : perfectReady
-      ? PALETTE.turmeric
+      ? '#b45309'
       : hitReady
-        ? PALETTE.leaf
+        ? '#15803d'
         : PALETTE.ink;
-  ctx.fillText(cueText, LOGICAL_WIDTH * 0.5, gy - 8);
+  ctx.fillText(cueText, LOGICAL_WIDTH * 0.5, gy - 8.5);
 
   ctx.restore();
 }
@@ -981,7 +1262,7 @@ export function renderPatangScene(
   state: PatangSimulationState,
   reducedMotion: boolean,
 ): void {
-  const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H, AX, AY, RIVAL_AY, PALETTE } = PATANG_CONFIG;
+  const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H, AX, RIVAL_AY, PALETTE } = PATANG_CONFIG;
   const t = state.time;
   const isDusk = state.level.sky === 'dusk';
 
@@ -1008,7 +1289,12 @@ export function renderPatangScene(
   drawCloudCluster(ctx, ((240 + drift * 6) % 460) - 50 + camOffset * 0.03, 66, 0.72, '#fffef8', '#dceaf5');
   drawCloudCluster(ctx, ((155 + drift * 8) % 460) - 50 + camOffset * 0.05, 138, 1.05, '#fffaf0', '#d7e5f2');
 
-  // 4) Ambient far kites (scale 0.26 to 0.48, alpha .75, parallax 0.07)
+  // 4) Ambient far kites & pigeon flocks (parallax 0.06-0.07)
+  if (isDusk) {
+    drawDuskLanterns(ctx, t, camOffset, reducedMotion);
+  }
+  drawBirdFlocks(ctx, t, camOffset, reducedMotion);
+
   const ambientColors = [PALETTE.chili, PALETTE.turmeric, PALETTE.leaf, PALETTE.plum];
   for (let i = 0; i < 4; i++) {
     const scale = 0.26 + i * 0.065;
@@ -1065,8 +1351,9 @@ export function renderPatangScene(
   // 7) Rooftops (parallax 0.02)
   drawRooftops(ctx, camOffset, t, reducedMotion, isDusk);
 
-  // 8) People with ground shadows and shaded clothes
+  // 8) People with ground shadows, leaning pull posture & spinning Charkhi helper
   const activeRivalSet = new Set(state.duels.map((d) => d.rivalIndex));
+  const kitAccent = MANJHA_KITS[state.kitId]?.accent ?? PALETTE.chili;
   drawPerson(
     ctx,
     AX - 6,
@@ -1075,8 +1362,11 @@ export function renderPatangScene(
     PALETTE.cream,
     '#ebd6b0',
     state.player.y,
-    state.cooldown > 0.2 || state.dashTimer > 0,
+    state.cooldown > 0.14 || state.dashTimer > 0,
     state.spoolAngle,
+    state.pullRecoil,
+    kitAccent,
+    true,
   );
   for (const r of state.rivals) {
     const customAvatar = patangAssets.get(r.spec.avatarKey || `rival-${state.level.id}.webp`);
@@ -1091,34 +1381,92 @@ export function renderPatangScene(
         r.spec.color,
         'rgba(59,42,32,0.22)',
         r.y,
-        activeRivalSet.has(r.index),
+        r.tactic === 'windup' || r.tactic === 'pulling',
+        t * 2,
+        r.tactic === 'pulling' ? 0.85 : 0,
+        r.spec.color,
+        false,
       );
     }
   }
 
-  // 9) Strings (draw rival strings, then player string)
+  // 9) Strings starting cleanly out of each flyer's raised hand + feeder line from Charkhi
+  const duelByRival = new Map<number, Point2D>();
+  for (const d of state.duels) {
+    duelByRival.set(d.rivalIndex, d.hitPoint);
+  }
+  const primaryDuelPoint = state.duels[0]?.hitPoint ?? null;
+
+  const pPulling = state.cooldown > 0.14 || state.dashTimer > 0;
+  const pArmAngle = clamp((state.player.y - 220) * 0.003, -0.55, 0.25) - (pPulling ? 0.35 : 0);
+  const pHandX = AX - 6 + (14 - state.pullRecoil * 4.5);
+  const pHandY = PATANG_CONFIG.GY - 4 + (-30 + pArmAngle * 14 + state.pullRecoil * 3);
+
+  // Subtle feeder cotton line connecting helper's Charkhi up to flyer's taped hand
+  if (!state.player.cut) {
+    ctx.save();
+    ctx.strokeStyle = kitAccent;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(AX - 19, PATANG_CONFIG.GY - 20);
+    ctx.quadraticCurveTo(AX - 8, PATANG_CONFIG.GY - 15, pHandX, pHandY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   for (const r of state.rivals) {
-    if (!r.alive) continue;
+    const rPulling = r.tactic === 'windup' || r.tactic === 'pulling';
+    const rRecoil = r.tactic === 'pulling' ? 0.85 : 0;
+    const rArmAngle = clamp((r.y - 220) * 0.003, -0.55, 0.25) - (rPulling ? 0.35 : 0);
+    const rHandX = r.spec.ax - (16 - rRecoil * 4.5);
+    const rHandY = PATANG_CONFIG.GY - 4 + (-30 + rArmAngle * 14 + rRecoil * 3);
+
+    if (!r.alive) {
+      if (r.stubPoint && r.stubTimer && r.stubTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = clamp(r.stubTimer / 0.72, 0, 1);
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.82)';
+        ctx.lineWidth = 1.6;
+        const frac = clamp(r.stubTimer / 0.72, 0, 1);
+        const endX = rHandX + (r.stubPoint.x - rHandX) * frac;
+        const endY = rHandY + (r.stubPoint.y - rHandY) * frac;
+        ctx.beginPath();
+        ctx.moveTo(rHandX, rHandY);
+        ctx.quadraticCurveTo(
+          (rHandX + endX) * 0.5 + Math.sin(t * 24) * 8,
+          (rHandY + endY) * 0.5 + 16,
+          endX,
+          endY,
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+      continue;
+    }
     drawStringLine(
       ctx,
-      r.spec.ax,
-      RIVAL_AY,
+      rHandX,
+      rHandY,
       r.x,
       r.y,
       activeRivalSet.has(r.index),
-      r.tactic === 'windup' || r.tactic === 'pulling',
+      rPulling,
       t,
       r.seed,
       reducedMotion,
       r.tactic === 'dheel' ? 0.6 : 0,
       r.tactic === 'pulling',
+      duelByRival.get(r.index) ?? null,
+      r.spec.color,
+      state.hotManjha,
     );
   }
   if (!state.player.cut) {
     drawStringLine(
       ctx,
-      AX,
-      AY,
+      pHandX,
+      pHandY,
       state.player.x,
       state.player.y,
       state.duels.length > 0,
@@ -1128,32 +1476,64 @@ export function renderPatangScene(
       reducedMotion,
       state.dheelActive ? 1 : 0,
       state.dashTimer > 0,
+      primaryDuelPoint,
+      kitAccent,
+      state.hotManjha,
     );
   }
 
-  // 10) Duel spark with fast concentric glow (mobile-friendly, zero per-frame gradient allocation)
+  // 10) Duel spark with fast concentric glow + peripheral green/gold strike ring
+  const effZoneSpark = getEffectiveZone(state);
+  const effSpeedSpark = getEffectiveSpeed(state);
+  const mSpark = markerAt(state.clock, effSpeedSpark);
+  const inGreenSpark = state.duels.length > 0 && inZone(mSpark, state.zoneCenter, effZoneSpark);
+  const inGoldSpark = state.duels.length > 0 && inPerfectZone(mSpark, state.zoneCenter, effZoneSpark);
+
   for (const d of state.duels) {
     const { x: hx, y: hy } = d.hitPoint;
     const sparkRadius = reducedMotion ? 15 : 17 + Math.sin(t * 28) * 3.5;
-    ctx.fillStyle = 'rgba(228,87,46,0.28)';
+
+    if (inGreenSpark) {
+      ctx.strokeStyle = inGoldSpark ? '#ffffff' : PALETTE.leaf;
+      ctx.lineWidth = inGoldSpark ? 3 : 2.2;
+      ctx.beginPath();
+      ctx.arc(hx, hy, sparkRadius + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = inGoldSpark
+      ? 'rgba(255,207,77,0.45)'
+      : state.hotManjha
+        ? 'rgba(242,169,0,0.34)'
+        : 'rgba(228,87,46,0.28)';
     ctx.beginPath();
     ctx.arc(hx, hy, sparkRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255,207,77,0.85)';
+    ctx.fillStyle = inGreenSpark ? '#ffe57f' : 'rgba(255,207,77,0.85)';
     ctx.beginPath();
     ctx.arc(hx, hy, sparkRadius * 0.52, 0, Math.PI * 2);
     ctx.fill();
 
     // Crisp 4-point spark star
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = inGoldSpark ? 2.2 : 1.8;
     ctx.beginPath();
     ctx.moveTo(hx - 7, hy);
     ctx.lineTo(hx + 7, hy);
     ctx.moveTo(hx, hy - 7);
     ctx.lineTo(hx, hy + 7);
     ctx.stroke();
+
+    if (d.advantage === 'upper') {
+      ctx.font = '700 8.5px var(--font-mukta), sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = PALETTE.gold;
+      ctx.strokeStyle = PALETTE.ink;
+      ctx.lineWidth = 2.4;
+      ctx.strokeText('▲ UPPER', hx, hy - sparkRadius - 4);
+      ctx.fillText('▲ UPPER', hx, hy - sparkRadius - 4);
+    }
   }
 
   // 10b) Visual "CROSS HERE" guide on nearest rival string when not yet in a duel
@@ -1204,7 +1584,7 @@ export function renderPatangScene(
       t,
       reducedMotion,
       r.spec.spriteKey || `kite-rival-${r.index + 1}.webp`,
-      'cheekh',
+      r.pattern,
       rivalAura,
     );
     if (!r.alive && r.cut && r.catchable && !r.caught && r.y < 360) {
@@ -1284,7 +1664,32 @@ export function renderPatangScene(
     }
   }
 
-  // 11b) Drifting Thermal Breeze Ring (+12% string recovery)
+  // 11b) Subtle Steering Wind Lead Reticle (when guiding kite in open flight)
+  if (
+    state.outcome === 'none' &&
+    !state.player.cut &&
+    (state.pointerGuiding || Math.hypot(state.target.x - state.player.x, state.target.y - state.player.y) > 22)
+  ) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 250, 240, 0.55)';
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(state.player.x, state.player.y);
+    ctx.lineTo(state.target.x, state.target.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255, 207, 77, 0.25)';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(state.target.x, state.target.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 11c) Drifting Thermal Breeze Ring (+12% string recovery)
   drawThermalGust(ctx, state, reducedMotion);
 
   // 12) Timing gauge

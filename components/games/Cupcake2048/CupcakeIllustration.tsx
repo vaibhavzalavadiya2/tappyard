@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 interface CupcakeProps {
   value: number;
   className?: string;
 }
 
-export default function CupcakeIllustration({ value, className = 'w-10 h-10' }: CupcakeProps) {
+function CupcakeIllustration({ value, className = 'w-10 h-10' }: CupcakeProps) {
   switch (value) {
     case 2:
       // Vanilla Joy - Cream frosting with colorful rainbow sprinkles
@@ -216,3 +216,5 @@ export default function CupcakeIllustration({ value, className = 'w-10 h-10' }: 
       );
   }
 }
+
+export default memo(CupcakeIllustration);

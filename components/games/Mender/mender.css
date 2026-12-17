@@ -200,6 +200,7 @@
   align-items: center;
   justify-content: center;
   gap: 1rem;
+  min-width: 14.5rem;
   background: #ffe4a4;
   color: #2a3028;
   border-radius: 5px;
@@ -207,6 +208,10 @@
   font-size: 0.89rem;
   font-weight: 700;
   margin-top: 1.2rem;
+}
+.mdr-chapter-pill:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 .mdr-scrim {
   position: absolute;

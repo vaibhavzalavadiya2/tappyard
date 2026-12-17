@@ -112,17 +112,21 @@ export default function Playground() {
       );
     }
     el.addEventListener('webglcontextlost', lost);
-    import('@/game/mender/runtime')
-      .then(({ startRuntime }) => {
-        if (!alive) return;
-        runtime.current = startRuntime(el, pin, setHud);
-        setReady(true);
-      })
-      .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : 'Could not open the crossing.');
-      });
+    // Yield one animation frame so initial hero paint completes before WebGL scene compilation.
+    const raf = window.requestAnimationFrame(() => {
+      import('@/game/mender/runtime')
+        .then(({ startRuntime }) => {
+          if (!alive) return;
+          runtime.current = startRuntime(el, pin, setHud);
+          setReady(true);
+        })
+        .catch((err) => {
+          if (alive) setError(err instanceof Error ? err.message : 'Could not open the crossing.');
+        });
+    });
     return () => {
       alive = false;
+      window.cancelAnimationFrame(raf);
       stop();
       el.removeEventListener('webglcontextlost', lost);
     };
@@ -390,59 +394,64 @@ export default function Playground() {
             {ready ? continueLabel : 'Opening the crossing…'} <ArrowRight size={17} />
           </button>
 
-          {ready && (
-            <div className="mdr-chapter-row" role="group" aria-label="Choose chapter">
-              <button
-                type="button"
-                className={`mdr-chapter-pill ${hud.chapterId === 1 ? 'active' : ''}`}
-                onClick={() => runtime.current?.switchChapter(1)}
-              >
-                Ch 1 · The Broken Path
-              </button>
-              <button
-                type="button"
-                className={`mdr-chapter-pill ${hud.chapterId === 2 ? 'active' : ''}`}
-                onClick={() => runtime.current?.switchChapter(2)}
-              >
-                <Sprout size={14} /> Ch 2 · The Whispering Grove
-              </button>
-              <button
-                type="button"
-                className={`mdr-chapter-pill ${hud.chapterId === 3 ? 'active' : ''}`}
-                onClick={() => runtime.current?.switchChapter(3)}
-              >
-                <Cog size={14} /> Ch 3 · The Forgotten Works
-              </button>
-              <button
-                type="button"
-                className={`mdr-chapter-pill ${hud.chapterId === 4 ? 'active' : ''}`}
-                onClick={() => runtime.current?.switchChapter(4)}
-              >
-                <Wind size={14} /> Ch 4 · The Stormbound Isles
-              </button>
-              <button
-                type="button"
-                className={`mdr-chapter-pill ${hud.chapterId === 5 ? 'active' : ''}`}
-                onClick={() => runtime.current?.switchChapter(5)}
-              >
-                <Waves size={14} /> Ch 5 · The Sea of Memories
-              </button>
-              <button
-                type="button"
-                className={`mdr-chapter-pill ${hud.chapterId === 6 ? 'active' : ''}`}
-                onClick={() => runtime.current?.switchChapter(6)}
-              >
-                <Sparkles size={14} /> Ch 6 · The Last Thread
-              </button>
-              <button
-                type="button"
-                className={`mdr-chapter-pill mdr-open-pill ${hud.chapterId === 7 ? 'active' : ''}`}
-                onClick={() => runtime.current?.switchChapter(7)}
-              >
-                <Compass size={14} /> Open World · Aeral Archipelago
-              </button>
-            </div>
-          )}
+          <div className="mdr-chapter-row" role="group" aria-label="Choose chapter">
+            <button
+              type="button"
+              disabled={!ready}
+              className={`mdr-chapter-pill ${hud.chapterId === 1 ? 'active' : ''}`}
+              onClick={() => runtime.current?.switchChapter(1)}
+            >
+              Ch 1 · The Broken Path
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
+              className={`mdr-chapter-pill ${hud.chapterId === 2 ? 'active' : ''}`}
+              onClick={() => runtime.current?.switchChapter(2)}
+            >
+              <Sprout size={14} /> Ch 2 · The Whispering Grove
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
+              className={`mdr-chapter-pill ${hud.chapterId === 3 ? 'active' : ''}`}
+              onClick={() => runtime.current?.switchChapter(3)}
+            >
+              <Cog size={14} /> Ch 3 · The Forgotten Works
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
+              className={`mdr-chapter-pill ${hud.chapterId === 4 ? 'active' : ''}`}
+              onClick={() => runtime.current?.switchChapter(4)}
+            >
+              <Wind size={14} /> Ch 4 · The Stormbound Isles
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
+              className={`mdr-chapter-pill ${hud.chapterId === 5 ? 'active' : ''}`}
+              onClick={() => runtime.current?.switchChapter(5)}
+            >
+              <Waves size={14} /> Ch 5 · The Sea of Memories
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
+              className={`mdr-chapter-pill ${hud.chapterId === 6 ? 'active' : ''}`}
+              onClick={() => runtime.current?.switchChapter(6)}
+            >
+              <Sparkles size={14} /> Ch 6 · The Last Thread
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
+              className={`mdr-chapter-pill mdr-open-pill ${hud.chapterId === 7 ? 'active' : ''}`}
+              onClick={() => runtime.current?.switchChapter(7)}
+            >
+              <Compass size={14} /> Open World · Aeral Archipelago
+            </button>
+          </div>
         </section>
       ) : hud.mode === 'paused' ? (
         <section className="mdr-scrim">

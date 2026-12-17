@@ -32,6 +32,9 @@ export class ClutchMasterRuntime {
   private rafId: number | null = null;
   private lastTs = 0;
   private hudThrottle = 0;
+  private menuRenderAccum = 0;
+  private staticFrameRendered = false;
+  private lastRenderScreen = '';
   private resizeObserver: ResizeObserver | null = null;
   private disposed = false;
 
@@ -89,7 +92,10 @@ export class ClutchMasterRuntime {
     document.addEventListener('visibilitychange', this.handleVisibility);
 
     if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
-      this.resizeObserver = new ResizeObserver(() => this.renderer.resize());
+      this.resizeObserver = new ResizeObserver(() => {
+        this.staticFrameRendered = false;
+        this.renderer.resize();
+      });
       this.resizeObserver.observe(canvas.parentElement);
     } else {
       window.addEventListener('resize', this.handleResize);
@@ -97,6 +103,7 @@ export class ClutchMasterRuntime {
   }
 
   private handleResize = (): void => {
+    this.staticFrameRendered = false;
     this.renderer.resize();
   };
 
@@ -205,26 +212,34 @@ export class ClutchMasterRuntime {
     const dt = clamp(Number.isFinite(rawDt) ? rawDt : 0.016, 0, MAX_FRAME_DT);
 
     if (!document.hidden) {
-      this.updateRampedInputs(dt);
-      const prevScreen = this.sim.screen;
-      this.sim.stepFrame(dt);
-
-      // Process discrete sound & haptic events triggered by simulation
-      while (this.sim.pendingSoundEvents.length > 0) {
-        const ev = this.sim.pendingSoundEvents.shift()!;
-        this.audio.playEvent(ev);
+      const screen = this.sim.screen;
+      if (screen !== this.lastRenderScreen) {
+        this.lastRenderScreen = screen;
+        this.staticFrameRendered = false;
+        this.menuRenderAccum = 0.05;
       }
 
-      // Sync completion progression immediately when run ends
-      if (prevScreen === 'playing' && this.sim.screen === 'results') {
-        this.platform.gameplayStop();
-        this.platform.saveProgress(this.sim.progress);
-        this.onProgressUpdate({ ...this.sim.progress });
-        const finalScore = this.sim.getHudSnapshot().results?.breakdown.finalScore || 0;
-        if (finalScore > 0) {
-          this.platform.saveBest(finalScore);
+      if (screen === 'playing') {
+        this.updateRampedInputs(dt);
+        this.sim.stepFrame(dt);
+
+        // Process discrete sound & haptic events triggered by simulation
+        while (this.sim.pendingSoundEvents.length > 0) {
+          const ev = this.sim.pendingSoundEvents.shift()!;
+          this.audio.playEvent(ev);
         }
-        this.emitHudNow();
+
+        // Sync completion progression immediately when run ends
+        if (this.sim.screen === 'results') {
+          this.platform.gameplayStop();
+          this.platform.saveProgress(this.sim.progress);
+          this.onProgressUpdate({ ...this.sim.progress });
+          const finalScore = this.sim.getHudSnapshot().results?.breakdown.finalScore || 0;
+          if (finalScore > 0) {
+            this.platform.saveBest(finalScore);
+          }
+          this.emitHudNow();
+        }
       }
 
       // Continuous procedural engine / wind / tire synthesis
@@ -243,23 +258,49 @@ export class ClutchMasterRuntime {
         brake: this.sim.inputs.brake,
       });
 
-      this.renderer.render({
-        vehicle: this.sim.vehicle,
-        cameraMode: this.sim.settings.cameraMode,
-        isMenu: this.sim.screen === 'menu',
-        speedKmh: this.sim.vehicle.speedKmh,
-        clutchVibration: this.sim.clutch.vibration,
-        engineStalled: this.sim.engine.stalled,
-        engineRunning: this.sim.engine.running,
-        exhaustFlash: this.sim.exhaustFlashPending,
-        dt,
-      });
-      this.sim.exhaustFlashPending = false;
+      const isPlaying = this.sim.screen === 'playing';
+      let shouldRender = isPlaying;
+      let renderDt = dt;
 
-      this.hudThrottle += dt;
-      if (this.hudThrottle >= 1 / 30) {
-        this.hudThrottle = 0;
-        this.onHudUpdate(this.sim.getHudSnapshot());
+      if (this.sim.screen === 'menu') {
+        if (this.sim.settings.reducedMotion) {
+          shouldRender = !this.staticFrameRendered;
+          renderDt = 0;
+        } else {
+          this.menuRenderAccum += dt;
+          if (this.menuRenderAccum >= 0.05 || !this.staticFrameRendered) {
+            renderDt = this.menuRenderAccum;
+            this.menuRenderAccum = 0;
+            shouldRender = true;
+          }
+        }
+      } else if (!isPlaying) {
+        shouldRender = !this.staticFrameRendered;
+        renderDt = 0;
+      }
+
+      if (shouldRender) {
+        this.staticFrameRendered = true;
+        this.renderer.render({
+          vehicle: this.sim.vehicle,
+          cameraMode: this.sim.settings.cameraMode,
+          isMenu: this.sim.screen === 'menu',
+          speedKmh: this.sim.vehicle.speedKmh,
+          clutchVibration: this.sim.clutch.vibration,
+          engineStalled: this.sim.engine.stalled,
+          engineRunning: this.sim.engine.running,
+          exhaustFlash: this.sim.exhaustFlashPending,
+          dt: renderDt,
+        });
+        this.sim.exhaustFlashPending = false;
+      }
+
+      if (this.sim.screen === 'playing') {
+        this.hudThrottle += dt;
+        if (this.hudThrottle >= 1 / 30) {
+          this.hudThrottle = 0;
+          this.onHudUpdate(this.sim.getHudSnapshot());
+        }
       }
     }
 
@@ -555,6 +596,8 @@ export class ClutchMasterRuntime {
     if (this.sim.screen === 'menu') {
       this.sim.setupMenuPreview();
       this.renderer.updateVehicleSpecAppearance(this.sim.spec);
+      this.staticFrameRendered = false;
+      this.emitHudNow();
     }
   }
 
@@ -569,6 +612,7 @@ export class ClutchMasterRuntime {
     };
     this.audio.applySettings(this.sim.settings.audio);
     this.renderer.applyQuality(this.sim.settings.graphicsQuality, this.sim.settings.reducedMotion);
+    this.staticFrameRendered = false;
     this.platform.saveSettings(this.sim.settings);
     this.onSettingsUpdate({ ...this.sim.settings });
     this.emitHudNow();

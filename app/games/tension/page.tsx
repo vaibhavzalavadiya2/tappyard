@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
-import TensionLoader from '@/components/games/Tension/TensionLoader';
+import TensionClient from '@/components/games/Tension/TensionClient';
 import GameHeader from '@/components/tappyard/GameHeader';
 import GameContentBelowFold from '@/components/tappyard/GameContentBelowFold';
 import { GAME_CONTENT_DATA } from '@/data/gameContent';
@@ -59,7 +59,7 @@ export default function TensionPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#14182b] text-[#f8fafc] overflow-x-hidden">
       <GameHeader title="TENSION" category="Arcade" gameId="tension" />
-      <TensionLoader fontClassName={`${fredoka.variable} ${spaceGrotesk.variable}`} />
+      <TensionClient fontClassName={`${fredoka.variable} ${spaceGrotesk.variable}`} />
       <GameContentBelowFold data={GAME_CONTENT_DATA['tension']} />
     </div>
   );

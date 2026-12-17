@@ -11,25 +11,26 @@ import type {
 
 function createRoadAsphaltTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext('2d')!;
 
   // Rich weathered slate asphalt base
   ctx.fillStyle = '#333a44';
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 256, 256);
 
-  // Subtle asphalt aggregate grain
-  for (let i = 0; i < 4200; i++) {
-    const x = (i * 97) % 512;
-    const y = (i * 193) % 512;
-    const shade = (i % 3 === 0) ? 62 : 42;
-    ctx.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 9})`;
-    ctx.fillRect(x, y, 2, 2);
+  // Batched asphalt aggregate grain (2 passes instead of per-pixel fillStyle strings)
+  ctx.fillStyle = '#3e4247';
+  for (let i = 0; i < 600; i++) {
+    ctx.fillRect((i * 53) % 256, (i * 97) % 256, 1, 1);
+  }
+  ctx.fillStyle = '#2a2e33';
+  for (let i = 0; i < 600; i++) {
+    ctx.fillRect((i * 79 + 13) % 256, (i * 131 + 7) % 256, 1, 1);
   }
 
   // Subtle tire wear wheel paths in lane
-  const wear = ctx.createLinearGradient(0, 0, 512, 0);
+  const wear = ctx.createLinearGradient(0, 0, 256, 0);
   wear.addColorStop(0.0, 'rgba(20,24,30,0)');
   wear.addColorStop(0.24, 'rgba(18,22,28,0.22)');
   wear.addColorStop(0.38, 'rgba(20,24,30,0)');
@@ -37,21 +38,21 @@ function createRoadAsphaltTexture(): THREE.CanvasTexture {
   wear.addColorStop(0.76, 'rgba(18,22,28,0.22)');
   wear.addColorStop(1.0, 'rgba(20,24,30,0)');
   ctx.fillStyle = wear;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 256, 256);
 
   // Outer amber/white edge lines matching scenic highway reference
   ctx.fillStyle = '#e8b339';
-  ctx.fillRect(14, 0, 8, 512);
-  ctx.fillRect(490, 0, 8, 512);
+  ctx.fillRect(7, 0, 4, 256);
+  ctx.fillRect(245, 0, 4, 256);
 
   ctx.fillStyle = '#edf2f7';
-  ctx.fillRect(30, 0, 8, 512);
-  ctx.fillRect(474, 0, 8, 512);
+  ctx.fillRect(15, 0, 4, 256);
+  ctx.fillRect(237, 0, 4, 256);
 
   // Center dashed lane divider
   ctx.fillStyle = '#e5ebf2';
-  for (let y = 20; y < 512; y += 128) {
-    ctx.fillRect(251, y, 10, 68);
+  for (let y = 10; y < 256; y += 64) {
+    ctx.fillRect(125, y, 5, 34);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -64,16 +65,18 @@ function createRoadAsphaltTexture(): THREE.CanvasTexture {
 
 function createGrassTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
+  c.width = 128;
+  c.height = 128;
   const ctx = c.getContext('2d')!;
   ctx.fillStyle = '#4e7c38';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2000; i++) {
-    const x = (i * 53) % 256;
-    const y = (i * 117) % 256;
-    ctx.fillStyle = i % 2 === 0 ? '#5c8c42' : '#436e30';
-    ctx.fillRect(x, y, 3, 4);
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#5c8c42';
+  for (let i = 0; i < 240; i++) {
+    ctx.fillRect((i * 29) % 128, (i * 61) % 128, 2, 2);
+  }
+  ctx.fillStyle = '#436e30';
+  for (let i = 0; i < 240; i++) {
+    ctx.fillRect((i * 43 + 9) % 128, (i * 83 + 5) % 128, 2, 2);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -141,12 +144,12 @@ export class ClutchMasterRenderer {
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: quality !== 'low',
+      antialias: quality === 'high' || quality === 'medium',
       powerPreference: 'high-performance',
     });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.24;
-    this.renderer.shadowMap.enabled = quality !== 'low';
+    this.renderer.shadowMap.enabled = quality === 'high';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
@@ -182,7 +185,7 @@ export class ClutchMasterRenderer {
 
     this.sunLight = new THREE.DirectionalLight('#fff4db', 2.35);
     this.sunLight.position.set(-45, 65, -28);
-    this.sunLight.castShadow = quality !== 'low';
+    this.sunLight.castShadow = quality === 'high';
     this.sunLight.shadow.mapSize.width = quality === 'high' ? 1024 : 512;
     this.sunLight.shadow.mapSize.height = quality === 'high' ? 1024 : 512;
     this.sunLight.shadow.camera.near = 2;
@@ -209,8 +212,8 @@ export class ClutchMasterRenderer {
     const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
     const cap = quality === 'high' ? 2.0 : quality === 'medium' ? 1.5 : 1.0;
     this.renderer.setPixelRatio(Math.min(dpr, cap));
-    this.renderer.shadowMap.enabled = quality !== 'low';
-    this.sunLight.castShadow = quality !== 'low';
+    this.renderer.shadowMap.enabled = quality === 'high';
+    this.sunLight.castShadow = quality === 'high';
     this.resize();
   }
 

@@ -6,6 +6,7 @@ import { AIM_MAX_X, AIM_MIN_X, ROUNDS } from '@/lib/pop-cascade/constants';
 import { canPop, clamp, drop, pick, pop, reroll } from '@/lib/pop-cascade/sim';
 import type { RelicId, RunPhase, RunState } from '@/lib/pop-cascade/types';
 import { addRecentGameId, incrementGamePlayCount, setGameBestScore } from '@/lib/highScores';
+import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { Pause, Volume2, VolumeX } from 'lucide-react';
 import DraftOverlay from './overlays/Draft';
 import EndOverlay from './overlays/End';
@@ -68,6 +69,12 @@ export default function PopCascadeGame({ fontClassName }: PopCascadeGameProps) {
       setIsNewBest(beatBest);
       setGameBestScore('pop-cascade', run.stats.bestDrop);
       recordRunEnd(roundsCleared, run.stats.bestDrop, won);
+      trackGameRunEnd('pop-cascade', {
+        round: run.round,
+        bestDrop: run.stats.bestDrop,
+        drops: run.stats.drops,
+        won: won ? 1 : 0,
+      });
     },
   });
 
@@ -77,6 +84,7 @@ export default function PopCascadeGame({ fontClassName }: PopCascadeGameProps) {
     startNewRun();
     addRecentGameId('pop-cascade');
     incrementGamePlayCount('pop-cascade');
+    trackGameRunStart('pop-cascade');
     setOverlaySync(null);
   }, [setOverlaySync, startNewRun]);
 
@@ -91,6 +99,12 @@ export default function PopCascadeGame({ fontClassName }: PopCascadeGameProps) {
         setIsNewBest(beatBest);
         setGameBestScore('pop-cascade', run.stats.bestDrop);
         recordRunEnd(ROUNDS, run.stats.bestDrop, true);
+        trackGameRunEnd('pop-cascade', {
+          round: ROUNDS,
+          bestDrop: run.stats.bestDrop,
+          drops: run.stats.drops,
+          won: 1,
+        });
         setOverlaySnapshot({
           ...run,
           relics: { ...run.relics },
