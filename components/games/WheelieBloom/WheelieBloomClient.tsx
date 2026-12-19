@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { HelpCircle, Pause, Play, RotateCcw, Share2, Volume2, VolumeX, X } from 'lucide-react';
 import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
 import { shareScoreChallenge } from '@/lib/challenge';
@@ -47,7 +49,25 @@ const INITIAL_HUD: WheelieBloomHudSnapshot = {
   tutorialStep: 0,
 };
 
+const RooftopRush = dynamic(() => import('./RooftopRush'), {
+  ssr: false,
+  loading: () => <main className="wb-stage grid place-items-center text-white">Loading Rooftop Rush…</main>,
+});
+
 export default function WheelieBloomClient({ fontClassName = '' }: WheelieBloomClientProps) {
+  return <Suspense fallback={<main className="wb-stage grid place-items-center text-white">Loading Wheelie Bloom…</main>}>
+    <ModeSwitch fontClassName={fontClassName} />
+  </Suspense>;
+}
+
+function ModeSwitch({fontClassName}: {fontClassName: string}) {
+  const query = useSearchParams();
+  const [classic, setClassic] = useState(query.get('challenge') === '1');
+  return classic ? <Classic fontClassName={fontClassName} onSwitch={() => setClassic(false)} /> :
+    <RooftopRush fontClassName={fontClassName} onSwitch={() => setClassic(true)} />;
+}
+
+function Classic({ fontClassName, onSwitch }: { fontClassName: string; onSwitch: () => void }) {
   const stageRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<WheelieBloomEngine | null>(null);
@@ -244,6 +264,7 @@ export default function WheelieBloomClient({ fontClassName = '' }: WheelieBloomC
             </p>
           </div>
           <div className="wb-dock" data-wb-ui="true">
+            <button className="wb-control wb-display" onClick={onSwitch}>Rooftop Rush</button>
             <button className="wb-control wb-display" onClick={() => setGarageOpen(true)}>Garage &amp; missions</button>
           </div>
         </div>

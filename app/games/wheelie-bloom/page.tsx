@@ -17,7 +17,7 @@ const barlowExtraBold = localFont({
 const GAME_URL = `${SITE_URL}/games/wheelie-bloom`;
 const PAGE_TITLE = 'Wheelie Bloom – Free Online Motorcycle Stunt Game';
 const PAGE_DESC =
-  'Perform motorcycle wheelies, launch colorful fireworks and trigger huge star chain reactions in this free online arcade bike game—no download.';
+  'Jump rooftop gaps, land flips and beat your time in Wheelie Bloom Rooftop Rush. Switch to Classic for 60-second firework challenges. Play free online.';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,

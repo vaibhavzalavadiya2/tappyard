@@ -1,0 +1,198 @@
+.rr-stage.wb-stage {
+  min-height:245px;
+  color:#fff7de; isolation:isolate; background:#211938; container-type:size;
+  --sun:#ffda4f;
+}
+.rr-stage canvas {width:100%;height:100%;display:block;pointer-events:none}
+.rr-stage button {
+  font:inherit; text-transform:uppercase; cursor:pointer; touch-action:none;
+  -webkit-tap-highlight-color:transparent; user-select:none;
+}
+.rr-stage button:focus-visible {outline:3px solid #fff;outline-offset:4px}
+.rr-stage button:hover {filter:brightness(1.13)}
+.rr-top,.rr-dashboard {
+  position:absolute;left:clamp(15px,3vw,48px);right:clamp(15px,3vw,48px);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.rr-top {top:max(12px,2.4cqh);gap:14px}
+.rr-speed {color:var(--sun);font-size:clamp(12px,1.45vw,18px);white-space:nowrap}
+.rr-speed b {color:#fff7de;font:inherit;font-size:clamp(28px,4vw,51px);line-height:1}
+.rr-actions {display:flex;gap:6px}
+.rr-actions button,.rr-switch {
+  background:#16122ca6;border:1px solid #fff6df52;border-radius:40px;
+  height:40px;min-width:40px;display:grid;place-items:center;
+}
+.rr-actions svg {width:18px;height:18px}
+.rr-distance {width:min(28%,365px);position:absolute;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:.04em}
+.rr-distance>div:first-child {display:flex;justify-content:space-between;line-height:1.2;margin-bottom:6px}
+.rr-distance span {display:flex;align-items:center;gap:4px}
+.rr-line {position:relative;height:5px;background:#ffeed445;border-radius:8px}
+.rr-line div {height:100%;background:var(--sun);border-radius:inherit}
+.rr-line i {position:absolute;top:50%;width:9px;height:9px;transform:translate(-50%,-50%) rotate(45deg);
+  background:#36224b;border:1.5px solid #ffeaca;border-radius:2px}
+.rr-line i.rr-clear {background:var(--sun);border-color:#fff7ba}
+.rr-start,.rr-flash {
+  position:absolute;top:17%;left:8%;text-align:left;pointer-events:none;
+  text-shadow:0 .04em #351735,0 .085em #351735;
+}
+.rr-kicker {display:flex;align-items:center;gap:10px;font-size:clamp(13px,2.35cqh,20px);letter-spacing:.19em;color:var(--sun)}
+.rr-kicker i {width:30px;height:3px;transform:skewX(-20deg);background:currentColor}
+.rr-start h1 {font:inherit;font-size:min(11.5cqh,9.5cqw);line-height:.96;letter-spacing:-.027em;margin:.08em 0 .22em;white-space:nowrap}
+.rr-start em {font:inherit;color:var(--sun)}
+.rr-start p {display:flex;align-items:center;gap:4px;font-size:clamp(16px,3.2cqh,25px);letter-spacing:.055em;text-shadow:0 2px 4px #521931}
+.rr-start svg {color:var(--sun)}
+.rr-flash {top:18%;left:50%;transform:translateX(-50%);color:var(--sun);font-size:clamp(24px,6cqh,54px);white-space:nowrap}
+.rr-dashboard {bottom:max(14px,env(safe-area-inset-bottom),3cqh)}
+.rr-stage .rr-pedal {
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  width:clamp(144px,17vw,216px);height:clamp(55px,9cqh,78px);border-radius:16px;
+  border:2px solid #ffe3c48a;box-shadow:inset 0 -5px #09082461,0 4px 12px #0e092a6b;
+  background:#382237eb;font-size:clamp(24px,4cqh,38px);letter-spacing:.035em;
+}
+.rr-pedal kbd {white-space:nowrap;font:600 13px system-ui;letter-spacing:0;background:#07061b25;padding:4px 6px;border-radius:6px}
+.rr-stage .rr-gas {background:var(--sun);color:#221633;border-color:#ffeda1}
+.rr-pedal[aria-pressed=true] {transform:translateY(3px);box-shadow:0 0 26px #ffac3670;filter:brightness(1.12)}
+.rr-stage .rr-brake[aria-pressed=true] {background:#e34032}
+.rr-stage .rr-switch {font-size:16px;letter-spacing:.04em;padding:0 16px}
+.rr-clock {font-size:22px;text-shadow:0 2px #150e27}
+.rr-overlay {position:absolute;inset:0;display:grid;place-items:safe center;background:#100e2a91;overflow:auto;touch-action:pan-y}
+.rr-card {text-align:center;width:min(90%,375px);border:1px solid #ffc959a1;background:#17132af5;border-radius:20px;padding:24px;margin:12px}
+.rr-card .rr-kicker,.rr-card button {justify-content:center}
+.rr-card h2 {font:inherit;color:var(--sun);font-size:clamp(38px,8cqh,55px);line-height:1.1;margin:10px 0}
+.rr-card p {font:500 14px/1.5 system-ui;text-transform:none;margin-bottom:16px}
+.rr-card button {display:flex;gap:8px;align-items:center;width:100%;padding:10px;font-size:20px;border:1px solid #ffffff36;border-radius:10px;margin-top:8px}
+.rr-primary {background:var(--sun);color:#1e1124}
+@container (aspect-ratio < 1/1) {
+  .rr-start {left:0;width:100%;text-align:center;top:17%}
+  .rr-start p,.rr-kicker {justify-content:center}
+  .rr-start h1 {font-size:min(14.5cqw,10cqh);margin:.15em 0 .3em}
+  .rr-dashboard {bottom:max(4cqh,env(safe-area-inset-bottom))}
+}
+@container (width < 615px) {
+  .rr-stage .rr-pedal {width:29%;height:clamp(54px,9cqh,75px)}
+  .rr-pedal kbd {display:none}
+  .rr-distance {position:static;transform:none;flex:1;max-width:175px;white-space:nowrap;font-size:12px}
+  .rr-top {gap:9px}
+  .rr-actions button {width:34px;min-width:34px;height:34px}
+  .rr-actions {gap:4px}
+  .rr-stage .rr-switch {font-size:14px;padding:0 10px}
+}
+@container (height < 450px) {
+  .rr-top {top:7px}
+  .rr-start {top:20%}
+  .rr-stage .rr-pedal {height:44px}
+  .rr-dashboard {bottom:8px}
+  .rr-kicker {font-size:12px}
+  .rr-actions button {height:35px;min-width:35px}
+}
+
+.rr-start small,.rr-flash small {
+  display:block;font:600 clamp(12px,2cqh,16px)/1.4 system-ui;text-transform:none;
+  color:#fff9ec;text-shadow:0 1px 4px #2f142c;margin-top:4px;
+}
+.rr-flash {text-align:center;line-height:1;width:96%;font-size:min(8.5cqw,6cqh,54px)}
+.rr-flash small {white-space:normal;max-width:95%;width:fit-content;margin:8px auto 0;
+  background:#1b1234c9;padding:5px 12px;border-radius:14px}
+.rr-retry {position:absolute;bottom:6%;left:50%;transform:translateX(-50%);display:flex;align-items:center;
+  white-space:nowrap;gap:14px}
+.rr-retry .rr-primary {display:flex;align-items:center;gap:10px;padding:10px 22px;border-radius:12px;
+  font-size:25px;box-shadow:inset 0 -4px #551b3350}
+.rr-retry kbd {font:700 14px system-ui;border:1px solid #2515356b;padding:1px 6px;border-radius:5px}
+.rr-stage .rr-air {font-size:clamp(18px,2.1vw,28px);gap:8px}
+@container (width < 615px) {
+  .rr-retry kbd {display:none}
+  .rr-stage .rr-air {font-size:5.1cqw}
+  .rr-start small {display:inline-block;padding:4px 10px;background:#30152f99;border-radius:10px}
+  .rr-line i {width:7px;height:7px}
+  .rr-actions button:focus-visible {outline-offset:0}
+}
+@container (height < 450px) {
+  .rr-start small {display:none}
+  .rr-flash {top:19%}
+  .rr-flash small {margin-top:4px}
+}
+
+.rr-course {
+  position:absolute;right:6%;bottom:20%;display:flex;align-items:stretch;
+  width:clamp(265px,25cqw,325px);text-align:center;border-radius:16px;
+  background:linear-gradient(115deg,#251c42f7,#110f27fa);border:1px solid #ffe8af75;
+  box-shadow:0 7px 20px #160c2845;
+}
+.rr-course>div {flex:1;padding:10px 0;line-height:1.15}
+.rr-course span,.rr-fork>span {display:block;color:var(--sun);letter-spacing:.09em;font-size:14px}
+.rr-course strong {display:block;font:inherit;font-size:clamp(24px,2.45cqw,32px);line-height:1.2}
+.rr-course small {color:#e1d9f5;font:600 12px/1.25 system-ui;text-transform:none;display:block;margin-top:3px}
+.rr-course button {width:48px;display:grid;place-items:center;color:var(--sun);border-radius:15px}
+.rr-course button:hover {background:#ffefba20}
+.rr-course button svg {width:28px;height:28px;stroke-width:3}
+.rr-fork {position:absolute;left:50%;bottom:0;transform:translateX(-50%);text-align:center}
+.rr-fork>span {color:#fff9df;text-shadow:0 2px #1c113d;margin-bottom:4px}
+.rr-fork>div {display:flex;border-radius:12px;padding:4px;gap:3px;background:#16112cee;border:1px solid #ffedc852}
+.rr-fork button {height:42px;white-space:nowrap;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;gap:5px;padding:0 11px;font-size:18px}
+.rr-fork svg {width:17px;height:17px;stroke-width:2.7}
+.rr-fork kbd {font:600 12px system-ui;padding:2px 4px;border-radius:4px;border:1px solid currentColor}
+.rr-fork button[aria-pressed=true] {background:#ffbd4b;color:#241437}
+.rr-fork button:last-child[aria-pressed=true] {background:#69edff}
+.rr-flash.rr-clear {color:#84ffd6}
+.rr-flash.rr-danger {color:#fff1db;text-shadow:0 .06em #b32837,0 .1em #51142b}
+.rr-danger small {background:#931f36ed}
+@container (aspect-ratio < 1/1) {
+  .rr-start {top:12%}
+  .rr-course {right:50%;bottom:auto;top:38%;transform:translateX(50%);width:min(86%,285px)}
+  .rr-course>div {padding:7px 0}
+}
+@container (width < 670px) {
+  .rr-fork>span {font-size:clamp(11px,3.2cqw,14px);letter-spacing:.03em}
+  .rr-fork>div {flex-direction:column;padding:3px}
+  .rr-fork button {width:31cqw;padding:0 2px;height:35px;font-size:16px}
+  .rr-fork kbd {display:none}
+  .rr-retry {gap:8px}
+  .rr-retry .rr-primary {padding:10px 14px;font-size:21px}
+}
+@container (height < 500px) and (aspect-ratio >= 1/1) {
+  .rr-course {bottom:24%;width:clamp(205px,38cqw,245px);right:4%}
+  .rr-course>div {padding:6px 0}
+  .rr-course strong {font-size:21px}
+  .rr-course span {font-size:12px}
+  .rr-course button {width:41px}
+  .rr-fork button {height:34px}
+  .rr-fork>span {margin-bottom:1px}
+  .rr-card {padding:10px 18px}
+  .rr-card p {margin-bottom:6px}
+  .rr-card button {padding:6px}
+}
+@container (height < 630px) and (aspect-ratio < 1/1) {
+  .rr-course {top:36%}
+  .rr-course>div {padding:5px 0}
+  .rr-start small {display:none}
+  .rr-start {top:14%}
+  .rr-start h1 {font-size:8.2cqh;margin:.05em 0}
+}
+@container (aspect-ratio < 1/1) and (aspect-ratio >= 3/5) {
+  .rr-start {top:11%}
+  .rr-start h1 {font-size:8.4cqh;margin:.07em 0 .14em}
+  .rr-start small {display:none}
+  .rr-course {top:32%}
+}
+@container (aspect-ratio < 1/1) and (height < 530px) {
+  .rr-course small {display:none}
+  .rr-course strong {font-size:20px}
+}
+@container (width < 980px) {
+  .rr-pedal kbd {display:none}
+  .rr-stage .rr-pedal {font-size:clamp(22px,4cqh,32px)}
+  .rr-stage .rr-air {font-size:clamp(16px,4.9cqw,23px)}
+}
+@container (height < 350px) {
+  .rr-start {top:18%}
+  .rr-fork>div {flex-direction:row}
+  .rr-fork button {width:auto;font-size:14px;padding:0 6px}
+  .rr-fork svg {display:none}
+  .rr-fork>span {font-size:11px}
+  .rr-course {bottom:22%}
+  .rr-stage .rr-pedal {font-size:20px}
+  .rr-card h2 {font-size:30px;margin:3px 0}
+  .rr-card p {line-height:1.23}
+  .rr-card button {font-size:17px;padding:4px}
+}

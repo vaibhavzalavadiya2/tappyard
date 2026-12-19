@@ -6,47 +6,48 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     gameTitle: 'Wheelie Bloom',
     category: 'Arcade',
     canonicalUrl: 'https://tappyard.com/games/wheelie-bloom',
-    introHeading: 'Play Wheelie Bloom — Free Online Motorcycle Stunt & Firework Arcade Game',
+    introHeading: 'Play Wheelie Bloom — Rooftop Rush and Classic',
     introText:
-      'Wheelie Bloom is a retro screen-printed 2D motorcycle arcade game where precision wheelies paint the midnight city skyline with fireworks. Ride a vermilion stunt scrambler across a rooftop road, hold to lean back and raise the front tire, then release to slam onto the asphalt and launch a glowing vertical firework. Every landing height maps directly to your charge duration, challenging you to detonate golden four-pointed stars, crisp white precision targets, wide-linking blue stars, and rare rainbow blooms in sparkling 60-second runs with zero downloads.',
+      'Pick one of three Rooftop Rush courses. Learn the four jumps on Sunset Run (205 m), dodge cargo at the docks on Harbor Dash (390 m), or tackle two forks and back-to-back jumps on Neon Heights (632 m). Select Play Classic for the original midnight ride with fireworks, a garage and daily challenges.',
     howToPlay:
-      'Observe incoming star formations across the midnight sky and hold anywhere on the screen (or Space / W / Up Arrow) to perform a wheelie. Longer holds climb higher and lift the thin golden prediction ring upward; release timing controls where the front tire contacts the asphalt and fires straight skyward. Wait for the front tire to touch down for the impact starburst and rising comet trail, trigger sequential chain reactions across connected clusters, stack consecutive-launch multipliers up to 5×, and chase personal bests in fast 60-second sessions.',
+      'Use the arrows beside the course name to choose a ride. Build speed before a ramp, release at the edge to level out and accelerate as the tires touch down. At a fork, the low road offers shorter jumps and more speed checks. The skyway skips a gate but needs a strong takeoff. In Classic, line up the golden ring with a star and release to launch a firework.',
     controls: {
       touch:
-        'Touch and hold anywhere inside the open game canvas to raise the front wheel and charge explosion height; lift your finger to slam down and launch.',
+        'Hold Gas to accelerate or Brake to slow down. Tap Low road or Skyway before the fork countdown ends. In the air, Gas turns the bike backward and Brake turns it forward. In Classic, hold anywhere on the sky to charge a firework.',
       keyboardMouse:
-        'Hold mouse button, Spacebar, W, or Up Arrow to wheelie and charge; release to launch. Press P or Escape anytime to pause, toggle sound, reduced motion, screen shake, or visual quality.',
+        'Use D or Right Arrow for gas and A or Left Arrow for brake. Choose the skyway with W or Up Arrow and the low road with S or Down Arrow. Press R to retry and P or Escape to pause. Classic uses Space, W, Up Arrow or a held mouse button to charge. Release to launch.',
     },
     tips: [
-      'Do not always hold for max charge—short taps nail low single stars and pairs, while long holds climb up to high crowns and sweeping constellations.',
-      'Watch the thin golden prediction ring and dashed chain lines: hitting a single connecting blue star can ignite both neighboring clusters for huge 5× and 8× blooms.',
-      'Center your burst inside the core of a star for a +50 Perfect Hit bonus, crisp bell chime, and extra secondary chain reach.',
-      'Aim for consistency over greed: a completely missed firework resets your consecutive launch multiplier without taking away points you already earned.',
+      'Learn the first ramp before attempting a flip. There is a safety deck beneath it.',
+      'Hold gas up to the arrow sign to clear stacked cargo. Releasing too early can send the rear tire into a crate.',
+      'Slow to the posted speed when a gate warning appears. Blue paint reduces grip, so brake earlier on those sections. Accelerate once the lights turn green.',
+      'Keep the wheels parallel to the roof for a perfect landing. A rough landing costs speed.',
+      'In Classic, target blue stars to connect clusters. A centered firework earns a Perfect Hit bonus.',
     ],
     faqs: [
       {
-        question: 'How does the one-button wheelie targeting system work?',
+        question: 'How do I do a backflip or frontflip in Rooftop Rush?',
         answer:
-          'Hold duration controls vertical firework explosion height (from low-altitude singles up to high constellations), while release timing controls horizontal launch position based on the exact moment your front tire touches the road.',
+          'Keep holding Gas after takeoff for a backflip, or switch to Brake for a frontflip. Release as the bike comes around. A flip counts when you land safely.',
       },
       {
-        question: 'What do the different star shapes and colors do in Wheelie Bloom?',
+        question: 'Where are the fireworks and my garage?',
         answer:
-          'Golden 4-point stars award 100 points and chain to nearby stars. Smaller 8-point white stars are precision targets worth 250 points. Blue stars carry an outer dashed ring and wide chain radius to bridge separated clusters, while rare rainbow stars spark multicolor finale blasts.',
+          'Choose Play Classic on the starting screen, after a run or from the pause menu. Classic keeps its own scores, garage, missions and daily ride.',
       },
       {
-        question: 'How long is a Wheelie Bloom run?',
+        question: 'How do checkpoints work in Rooftop Rush?',
         answer:
-          'After two brief guided practice shots for first-time riders, every competitive run lasts 60 seconds and finishes with a short decorative skyline finale using your best firework pattern before displaying your final score, best chain, perfect hits, and accuracy.',
+          'Green flags mark checkpoints on Harbor Dash and Neon Heights. After a crash, Retry restores your time and landed tricks at the last flag. The restart icon takes you back to the start. Checkpoints last only for the current run and reset when you leave the course.',
       },
       {
-        question: 'Does Wheelie Bloom work smoothly on mobile phones without downloads?',
+        question: 'Can I play on a phone?',
         answer:
-          'Yes. Wheelie Bloom runs natively on HTML5 Canvas 2D with pooled particles, pre-rendered parallax city strips, responsive camera scaling across portrait phones, landscape phones, tablets, and desktops, plus optional calm-motion and sound toggles saved locally.',
+          'Both modes support touch controls. Rooftop Rush needs a browser with WebGL 2. You can still choose Classic if 3D graphics are unavailable.',
       },
     ],
     about: {
-      genre: 'Motorcycle Stunt & Firework Chain Reaction Arcade',
+      genre: 'Motorcycle Stunts & Firework Arcade',
       platform: 'Web browser (Mobile Portrait/Landscape, Tablet & Desktop)',
       price: 'Free (Zero Downloads or Mandatory Accounts)',
       developer: 'TAPPYARD',
