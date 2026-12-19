@@ -13,6 +13,21 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  'wheelie-bloom': {
+    id: 'wheelie-bloom',
+    tagline: 'Ride. Charge. Light Up the Sky.',
+    heroTag: 'NEW MOTORCYCLE ARCADE',
+    controlsShort: 'Hold to Wheelie · Release to Launch',
+    controlsLines: [
+      'Mobile & Mouse: Touch and hold anywhere on the midnight sky to raise the front wheel and charge firework height',
+      'Release to slam the front tire onto the road and launch a vertical golden firework straight into approaching star clusters',
+      'Keyboard: Hold Space, W, or ArrowUp to wheelie and release to launch; press P or Escape to pause anytime',
+    ],
+    sessionInfo: '60s Arcade · Daily ride · Chain reactions',
+    hasDailyMode: true,
+    scoreUnit: 'pts',
+    nextGameId: 'clutch-master',
+  },
   'clutch-master': {
     id: 'clutch-master',
     tagline: 'Feel the engine. Find the bite.',

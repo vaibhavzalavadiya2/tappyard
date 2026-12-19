@@ -65,6 +65,7 @@ function readInitialBestScores(): Record<GameStatId, number> {
     'slip-shatter': 0,
     'clutch-master': 0,
     'pop-cascade': 0,
+    'wheelie-bloom': 0,
     '2048-puzzle': 0,
     'cupcake-2048': 0,
     'color-zen': 0,

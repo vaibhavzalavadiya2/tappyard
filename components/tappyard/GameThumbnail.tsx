@@ -30,6 +30,7 @@ const KNOWN_GAME_THUMBS = new Set([
   'slip-shatter',
   'clutch-master',
   'pop-cascade',
+  'wheelie-bloom',
   '2048-puzzle',
   'cupcake-2048',
   'color-zen',

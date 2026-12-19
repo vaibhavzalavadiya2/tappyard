@@ -7,7 +7,7 @@ import DailyChallengeCard from './DailyChallengeCard';
 import { Sparkles } from 'lucide-react';
 
 // Top 3 distinct spotlight games alongside Today's Daily Challenge
-const SPOTLIGHT_GAME_IDS = ['clutch-master', 'slip-shatter', 'jelly-bounce'];
+const SPOTLIGHT_GAME_IDS = ['clutch-master', 'wheelie-bloom', 'slip-shatter'];
 
 export default function FeaturedGames() {
   const featuredThree = useMemo(() => {

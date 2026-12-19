@@ -1,6 +1,58 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  'wheelie-bloom': {
+    gameId: 'wheelie-bloom',
+    gameTitle: 'Wheelie Bloom',
+    category: 'Arcade',
+    canonicalUrl: 'https://tappyard.com/games/wheelie-bloom',
+    introHeading: 'Play Wheelie Bloom — Free Online Motorcycle Stunt & Firework Arcade Game',
+    introText:
+      'Wheelie Bloom is a retro screen-printed 2D motorcycle arcade game where precision wheelies paint the midnight city skyline with fireworks. Ride a vermilion stunt scrambler across a rooftop road, hold to lean back and raise the front tire, then release to slam onto the asphalt and launch a glowing vertical firework. Every landing height maps directly to your charge duration, challenging you to detonate golden four-pointed stars, crisp white precision targets, wide-linking blue stars, and rare rainbow blooms in sparkling 60-second runs with zero downloads.',
+    howToPlay:
+      'Observe incoming star formations across the midnight sky and hold anywhere on the screen (or Space / W / Up Arrow) to perform a wheelie. Longer holds climb higher and lift the thin golden prediction ring upward; release timing controls where the front tire contacts the asphalt and fires straight skyward. Wait for the front tire to touch down for the impact starburst and rising comet trail, trigger sequential chain reactions across connected clusters, stack consecutive-launch multipliers up to 5×, and chase personal bests in fast 60-second sessions.',
+    controls: {
+      touch:
+        'Touch and hold anywhere inside the open game canvas to raise the front wheel and charge explosion height; lift your finger to slam down and launch.',
+      keyboardMouse:
+        'Hold mouse button, Spacebar, W, or Up Arrow to wheelie and charge; release to launch. Press P or Escape anytime to pause, toggle sound, reduced motion, screen shake, or visual quality.',
+    },
+    tips: [
+      'Do not always hold for max charge—short taps nail low single stars and pairs, while long holds climb up to high crowns and sweeping constellations.',
+      'Watch the thin golden prediction ring and dashed chain lines: hitting a single connecting blue star can ignite both neighboring clusters for huge 5× and 8× blooms.',
+      'Center your burst inside the core of a star for a +50 Perfect Hit bonus, crisp bell chime, and extra secondary chain reach.',
+      'Aim for consistency over greed: a completely missed firework resets your consecutive launch multiplier without taking away points you already earned.',
+    ],
+    faqs: [
+      {
+        question: 'How does the one-button wheelie targeting system work?',
+        answer:
+          'Hold duration controls vertical firework explosion height (from low-altitude singles up to high constellations), while release timing controls horizontal launch position based on the exact moment your front tire touches the road.',
+      },
+      {
+        question: 'What do the different star shapes and colors do in Wheelie Bloom?',
+        answer:
+          'Golden 4-point stars award 100 points and chain to nearby stars. Smaller 8-point white stars are precision targets worth 250 points. Blue stars carry an outer dashed ring and wide chain radius to bridge separated clusters, while rare rainbow stars spark multicolor finale blasts.',
+      },
+      {
+        question: 'How long is a Wheelie Bloom run?',
+        answer:
+          'After two brief guided practice shots for first-time riders, every competitive run lasts 60 seconds and finishes with a short decorative skyline finale using your best firework pattern before displaying your final score, best chain, perfect hits, and accuracy.',
+      },
+      {
+        question: 'Does Wheelie Bloom work smoothly on mobile phones without downloads?',
+        answer:
+          'Yes. Wheelie Bloom runs natively on HTML5 Canvas 2D with pooled particles, pre-rendered parallax city strips, responsive camera scaling across portrait phones, landscape phones, tablets, and desktops, plus optional calm-motion and sound toggles saved locally.',
+      },
+    ],
+    about: {
+      genre: 'Motorcycle Stunt & Firework Chain Reaction Arcade',
+      platform: 'Web browser (Mobile Portrait/Landscape, Tablet & Desktop)',
+      price: 'Free (Zero Downloads or Mandatory Accounts)',
+      developer: 'TAPPYARD',
+      lastUpdated: 'December 2026',
+    },
+  },
   'pop-cascade': {
     gameId: 'pop-cascade',
     gameTitle: 'Pop Cascade',

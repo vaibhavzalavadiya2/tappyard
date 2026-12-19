@@ -338,6 +338,28 @@ export const GAMES_CATALOGUE: GameItem[] = [
     accentColor: '#ff5fc8',
     updatedAt: '2026-12-17T18:30:00+05:30',
   },
+  {
+    id: 'wheelie-bloom',
+    title: 'Wheelie Bloom',
+    description:
+      'Perform motorcycle wheelies, launch colorful fireworks and trigger huge star chain reactions in this free online arcade bike game—no download.',
+    category: 'Arcade',
+    secondaryCategories: ['Casual'],
+    thumbnail: 'wheelie-bloom',
+    route: '/games/wheelie-bloom',
+    sourceType: 'owned',
+    featured: true,
+    tags: [
+      'Motorcycle Game',
+      'Wheelie Stunt',
+      'Fireworks Chain Reaction',
+      'Precision Timing',
+      'Arcade Browser Game',
+    ],
+    badge: 'NEW',
+    accentColor: '#ffd34e',
+    updatedAt: '2026-12-19T10:30:00+05:30',
+  },
 ];
 
 export function getFeaturedGames(): GameItem[] {

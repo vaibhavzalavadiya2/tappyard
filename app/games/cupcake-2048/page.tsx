@@ -5,7 +5,7 @@ import { SITE_URL } from '@/data/homeFaqs';
 
 const GAME_URL = `${SITE_URL}/games/cupcake-2048`;
 const PAGE_DESC =
-  'Join the cupcakes in Cupcake 2048! Merge frosting tiles to unlock the 2048 Diamond Cupcake free online with instant undos & zero downloads.';
+  'Join the cupcakes in Cupcake 2048! Merge frosting tiles to unlock the 2048 Diamond Cupcake free online with instant undos and zero downloads.';
 
 export const metadata: Metadata = {
   title: 'Cupcake 2048 - Join Cupcakes & Play Free Online',
