@@ -125,7 +125,7 @@ const { sample, height } = load(resolve('game/rooftop-rush/track.ts'));
 
 // Ride using only ordinary inputs. Choose a branch late enough that an
 // accidental change to a previously locked fork would invalidate the run.
-function finishRoute(run, mask, early=0, visit=()=>{}) {
+function finishRoute(run, mask, early=0, visit=()=>{}, boost=false) {
   const b=run.bike;
   for (let i=0;i<70/STEP && !b.finished && !b.crash;i++) {
     const fork=run.course.forks[run.upcoming];
@@ -136,6 +136,7 @@ function finishRoute(run, mask, early=0, visit=()=>{}) {
     const input=gate && gate.x-b.x<24 ? brake :
       b.air || (ramp && ramp.end-b.x<early) ? coast : gas;
     const last=run.saved.x;
+    if (boost && input===gas) run.stunts.ignite(b);
     run.step(input);
     if (run.saved.x!==last) visit(run);
   }
@@ -215,3 +216,110 @@ for(let i=0;i<600&&!cargoHit.bike.crash;i++) {
 assert.equal(cargoHit.bike.crash,'Hit cargo');
 assert.equal(cargoHit.bike.jumps,0);
 console.log('P2 passed: every route, each checkpoint, early release, branch locking, cargo and gate collisions');
+
+function advance(run, input, seconds) {
+  for (let i=0;i<Math.round(seconds/STEP);i++) run.step(input);
+}
+const burst=new Ride(courses[0]);
+assert.ok(burst.stunts.ignite(burst.bike));
+assert.equal(burst.stunts.tanks,0);
+advance(burst,coast,0.7);
+assert.ok(burst.bike.vx>ride(createBike(),gas,0.7).vx);
+assert.ok(!burst.stunts.ignite(burst.bike));
+burst.step(brake);
+assert.equal(burst.stunts.boostUntil,0);
+assert.ok(!burst.stunts.canBoost(burst.bike));
+const balance=new Ride(courses[0]);
+advance(balance,gas,1.9);
+assert.equal(balance.stunts.score,100);
+advance(balance,brake,1.6);
+assert.equal(balance.stunts.lastMove,'Stoppie');
+assert.equal(balance.stunts.score,340);
+assert.equal(balance.stunts.tanks,1.5);
+advance(balance,coast,6);
+assert.equal(balance.stunts.combo,0);
+assert.equal(balance.stunts.petals,0);
+assert.equal(balance.stunts.score,340);
+
+const jumpBoost=new Ride(courses[0]);
+advance(jumpBoost,gas,2);
+assert.ok(jumpBoost.stunts.ignite(jumpBoost.bike));
+advance(jumpBoost,gas,0.55);
+assert.ok(jumpBoost.bike.air>0 && !jumpBoost.stunts.boostUntil);
+assert.ok(!jumpBoost.stunts.ignite(jumpBoost.bike));
+const chain=new Ride(courses[0]);
+const awards=[];
+for(let i=0;i<20/STEP && !chain.bike.finished;i++) {
+  const s=chain.stunts;
+  const before=s.score;
+  chain.step(level(chain.bike));
+  if(s.score>before) awards.push(s.lastPoints);
+}
+assert.deepEqual(awards,[100,300,900,1200,750]);
+assert.equal(chain.stunts.score,3250);
+assert.equal(chain.stunts.tanks,2);
+assert.equal(chain.stunts.blooms,1);
+assert.ok(chain.bike.finished && chain.stunts.bloomUntil<chain.bike.time);
+assert.ok(!chain.stunts.ignite(chain.bike));
+
+const turns=new Ride(courses[0]);
+for(let i=0;i<20/STEP && !turns.bike.finished;i++) {
+  const b=turns.bike;
+  turns.step(!b.air?gas:b.air>0.93?coast:b.jumps%2?brake:gas);
+  if(b.jumps===1) assert.equal(turns.stunts.lastPoints,800);
+}
+assert.equal(turns.bike.flips,4);
+assert.ok(turns.stunts.score>chain.stunts.score);
+const failedFlip=new Ride(courses[0]);
+for(let i=0;i<5/STEP;i++) failedFlip.step(failedFlip.bike.air<0.62?gas:coast);
+assert.ok(failedFlip.bike.crash);
+assert.equal(failedFlip.stunts.score,100);
+assert.equal(failedFlip.stunts.combo,0);
+const uneven=new Ride(courses[0]);
+for(let i=0;i<5/STEP && !uneven.bike.jumps;i++) uneven.step(uneven.bike.air<0.4?gas:coast);
+assert.equal(uneven.bike.result,'Landed');
+assert.equal(uneven.stunts.score,100);
+assert.equal(uneven.stunts.combo,0);
+assert.equal(uneven.stunts.petals,0);
+assert.match(guidance(uneven).hint,/combo/);
+
+const free=new Ride(courses[0]);
+for(let i=0;i<8/STEP && !free.stunts.blooms;i++) free.step(level(free.bike));
+assert.equal(free.stunts.blooms,1);
+free.stunts.tanks=0;
+advance(free,gas,0.1);
+assert.ok(free.stunts.ignite(free.bike));
+assert.ok(!free.stunts.ignite(free.bike));
+assert.equal(free.stunts.tanks,0);
+advance(free,coast,1.25);
+assert.ok(free.stunts.canBoost(free.bike));
+advance(free,brake,5);
+assert.ok(free.bike.time>=free.stunts.bloomUntil && !free.stunts.canBoost(free.bike));
+
+const red=new Ride(courses[1]);
+red.bike=createBike(112);
+red.bike.vx=19;
+assert.ok(red.stunts.ignite(red.bike));
+advance(red,gas,1.5);
+assert.equal(red.bike.crash,'Gate closed');
+assert.equal(red.stunts.boostUntil,0);
+for (const course of courses) {
+  for (const mask of course.routes.keys()) {
+    const normal=finishRoute(new Ride(course),mask);
+    const run=new Ride(course);
+    let bank;
+    const fast=finishRoute(run,mask,0,r=>{bank=r.stunts.checkpoint();},true);
+    assert.ok(fast<normal && run.stunts.bestCombo<=5);
+    console.log(course.name,mask,'with nitro (s)',fast.toFixed(2));
+    if (!bank) continue;
+    run.retry();
+    assert.deepEqual(run.stunts.checkpoint(),bank);
+    assert.equal(run.stunts.combo+run.stunts.petals+run.stunts.bloomUntil+run.stunts.boostUntil,0);
+    advance(run,gas,1);
+    assert.equal(run.stunts.score,bank.score,'repeat wheelie at checkpoint');
+    run.retry();
+    assert.deepEqual(run.stunts.checkpoint(),bank);
+    finishRoute(run,mask,0,undefined,true);
+  }
+}
+console.log('P3 passed: nitro, stunt awards, combos, Bloom, expiry, gates and checkpoint recovery');

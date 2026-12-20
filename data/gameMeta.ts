@@ -20,6 +20,8 @@ export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
     controlsShort: 'D / → Gas · A / ← Brake · Release to land',
     controlsLines: [
       'Hold Gas (D or →) to accelerate. Brake (A or ←) slows the bike.',
+      'Tap Nitro (N or Space) on the ground. Stunts refill your two charges.',
+      'Link three stunts to activate Bloom for six seconds of double points and free nitro.',
       'In the air, Gas spins backward and Brake spins forward. Release both to level out.',
       'Before a fork, tap Skyway (W or ↑) or Low road (S or ↓). The skyway has longer jumps.',
       'Hold gas to the arrows to clear cargo. Slow to the posted speed to open red gates.',

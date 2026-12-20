@@ -13,15 +13,16 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       'Use the arrows beside the course name to choose a ride. Build speed before a ramp, release at the edge to level out and accelerate as the tires touch down. At a fork, the low road offers shorter jumps and more speed checks. The skyway skips a gate but needs a strong takeoff. In Classic, line up the golden ring with a star and release to launch a firework.',
     controls: {
       touch:
-        'Hold Gas to accelerate or Brake to slow down. Tap Low road or Skyway before the fork countdown ends. In the air, Gas turns the bike backward and Brake turns it forward. In Classic, hold anywhere on the sky to charge a firework.',
+        'Hold Gas to accelerate or Brake to slow down. Tap Nitro for a burst on the ground. Tap Low road or Skyway before the fork countdown ends. In the air, Gas turns the bike backward and Brake turns it forward. In Classic, hold anywhere on the sky to charge a firework.',
       keyboardMouse:
-        'Use D or Right Arrow for gas and A or Left Arrow for brake. Choose the skyway with W or Up Arrow and the low road with S or Down Arrow. Press R to retry and P or Escape to pause. Classic uses Space, W, Up Arrow or a held mouse button to charge. Release to launch.',
+        'Use D or Right Arrow for gas and A or Left Arrow for brake. Press N or Space for nitro. Choose the skyway with W or Up Arrow and the low road with S or Down Arrow. Press R to retry and P or Escape to pause. Classic uses Space, W, Up Arrow or a held mouse button to charge. Release to launch.',
     },
     tips: [
       'Learn the first ramp before attempting a flip. There is a safety deck beneath it.',
       'Hold gas up to the arrow sign to clear stacked cargo. Releasing too early can send the rear tire into a crate.',
       'Slow to the posted speed when a gate warning appears. Blue paint reduces grip, so brake earlier on those sections. Accelerate once the lights turn green.',
       'Keep the wheels parallel to the roof for a perfect landing. A rough landing costs speed.',
+      'Earn nitro with a wheelie, a front-wheel balance, a landed flip or a perfect landing. You can store two charges. Braking or leaving the roof cuts the boost short.',
       'In Classic, target blue stars to connect clusters. A centered firework earns a Perfect Hit bonus.',
     ],
     faqs: [
@@ -31,6 +32,11 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
           'Keep holding Gas after takeoff for a backflip, or switch to Brake for a frontflip. Release as the bike comes around. A flip counts when you land safely.',
       },
       {
+        question: 'How do I activate Bloom mode?',
+        answer:
+          'Link three scoring stunts to trigger six seconds of double points and free nitro. Your combo climbs to ×5. Each stunt gives you six seconds to score again. An ordinary landing without a flip breaks the chain.',
+      },
+      {
         question: 'Where are the fireworks and my garage?',
         answer:
           'Choose Play Classic on the starting screen, after a run or from the pause menu. Classic keeps its own scores, garage, missions and daily ride.',
@@ -38,7 +44,7 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       {
         question: 'How do checkpoints work in Rooftop Rush?',
         answer:
-          'Green flags mark checkpoints on Harbor Dash and Neon Heights. After a crash, Retry restores your time and landed tricks at the last flag. The restart icon takes you back to the start. Checkpoints last only for the current run and reset when you leave the course.',
+          'Green flags mark checkpoints on Harbor Dash and Neon Heights. Retry restores your time, landed tricks, points and nitro charges at the last flag. Active boosts, Bloom and your current combo reset. The restart icon takes you back to the start. Checkpoints last only for the current run.',
       },
       {
         question: 'Can I play on a phone?',

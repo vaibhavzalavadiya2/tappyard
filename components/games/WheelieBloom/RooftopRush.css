@@ -196,3 +196,70 @@
   .rr-card p {line-height:1.23}
   .rr-card button {font-size:17px;padding:4px}
 }
+
+.rr-stunts {
+  position:absolute;top:calc(100% + 8px);left:0;right:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:space-between;line-height:1;
+  font-size:clamp(16px,2cqw,24px);letter-spacing:.025em;
+}
+.rr-score,.rr-flowers {
+  display:flex;align-items:center;gap:7px;border-radius:9px;
+  background:#17122bd9;padding:6px 10px;min-height:32px;
+}
+.rr-score {position:relative;color:#fff7de}
+.rr-score span {position:relative;color:var(--sun);min-width:1.25em;text-align:center}
+.rr-score i {position:absolute;left:0;bottom:-4px;height:3px;background:currentColor;border-radius:4px}
+.rr-score small {
+  position:absolute;left:0;top:calc(100% + 5px);white-space:nowrap;font-size:.85em;
+  color:var(--sun);text-shadow:0 2px 2px #220e37,0 0 5px #220e37;
+}
+.rr-flowers {color:#ffd2e7;font-size:.88em}
+.rr-flowers span {display:flex;gap:4px}
+.rr-flowers i {height:13px;width:9px;transform:skew(-14deg);background:#ffffff3b;border-radius:3px}
+.rr-flowers .rr-lit {background:#ff88bd;box-shadow:0 0 8px #ff569e99}
+.rr-bloom .rr-flowers {background:#ff9aca;color:#2e1538;box-shadow:0 0 20px #ff75c9a3}
+.rr-card .rr-result,.rr-flash .rr-result {
+  font:inherit;text-transform:uppercase;color:var(--sun);font-size:clamp(16px,2.6cqh,21px);margin:10px 0;
+}
+.rr-stage .rr-nitro {
+  position:absolute;bottom:calc(100% + 11px);right:0;width:clamp(102px,14cqw,148px);
+  background:linear-gradient(120deg,#202142,#0d1d36);color:#6afaff;border:2px solid currentColor;
+  border-radius:13px;padding:7px 10px;font-size:clamp(17px,2.4cqh,21px);line-height:1;
+  box-shadow:0 4px 12px #08092077;
+}
+.rr-nitro span {display:flex;align-items:center;justify-content:center;gap:5px}
+.rr-nitro kbd {font:600 12px system-ui;border:1px solid #ffffff52;border-radius:4px;padding:0 4px}
+.rr-nitro:disabled {cursor:default;border-color:#ffffff50;color:#c2bfd8}
+.rr-stage .rr-free {color:#ffadd8}
+.rr-fuel {margin-top:5px}
+.rr-fuel i {height:5px;flex:1;background:#ffffff35;border-radius:3px;overflow:hidden}
+.rr-fuel b {display:block;height:100%;background:#62fcff}
+.rr-free .rr-fuel b {background:currentColor}
+@media (prefers-reduced-motion:no-preference) {
+  .rr-score small {animation:rr-award .26s ease-out;transform-origin:left}
+  @keyframes rr-award {from {transform:translateY(6px) scale(1.3)}}
+}
+@container (aspect-ratio >= 1/1) {
+  .rr-course {bottom:max(22%,calc(12cqh + 85px))}
+}
+@container (height < 375px) {
+  .rr-stunts {top:calc(100% + 2px);font-size:15px}
+  .rr-score,.rr-flowers {min-height:25px;padding:3px 6px}
+}
+@container (width < 880px) {
+  .rr-nitro kbd {display:none}
+  .rr-stage .rr-nitro {padding:6px;width:clamp(88px,27cqw,122px);min-height:44px}
+}
+@container (width < 500px) {
+  .rr-flash {top:max(19%,120px)}
+  .rr-stunts {top:calc(100% + 4px)}
+  .rr-nitro span {gap:3px}
+  .rr-stage .rr-nitro {font-size:16px;white-space:nowrap}
+}
+@container (width < 360px) {
+  .rr-fork>span>span,.rr-nitro.rr-free svg {display:none}
+  .rr-fork button {gap:3px;font-size:15px}
+  .rr-stunts {font-size:15px}
+  .rr-top {gap:6px}
+  .rr-distance span {gap:1px}
+}

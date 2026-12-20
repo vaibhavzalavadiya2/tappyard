@@ -27,7 +27,9 @@ export function guidance(ride: Ride) {
     return {label:'Brake · '+gate.limit+' km/h',hint:'Slow down to open the gate · '+Math.ceil(gate.x-b.x)+' m',tone:'danger'};
   }
   if (saved.x && b.time-saved.time<0.85) return {label:'Checkpoint',hint:saved.x+' m'};
-  if (b.time-b.landedAt<0.83) return {label:b.result,hint:''};
+  if (b.time-b.landedAt<0.83) {
+    return {label:b.result,hint:b.result==='Landed'?'Level out sooner to keep your combo':''};
+  }
 
   const lip = route.launches.find(s=>s.end+0.65>=b.x);
   if (lip && lip.end-b.x<18) {

@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, ChevronsRight, Flag, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, ChevronsRight, Flag, Flower2, Pause, Play, RotateCcw, Volume2, VolumeX, Zap } from 'lucide-react';
 import { runtime, initial, type Command } from '@/game/rooftop-rush/runtime';
 import { courses } from '@/game/rooftop-rush/courses';
 import { LOCK_DISTANCE } from '@/game/rooftop-rush/ride';
+import { BLOOM_TARGET } from '@/game/rooftop-rush/stunts';
 import './RooftopRush.css';
 
 export default function RooftopRush({fontClassName,onSwitch}:{fontClassName:string;onSwitch:()=>void}) {
@@ -38,6 +39,8 @@ export default function RooftopRush({fontClassName,onSwitch}:{fontClassName:stri
   const ride=hud.phase==='ride';
   const paused=hud.phase==='paused';
   const crashed=hud.phase==='crash';
+  const blooming=hud.bloom>0;
+  const summary=<p className="rr-result">{hud.score} pts · Best ×{hud.bestCombo} · {hud.blooms} {hud.blooms===1?'Bloom':'Blooms'}</p>;
   const pedal=(key:Command,name:string,shortcut:string)=>(
     <button className={'rr-pedal rr-'+key+(hud.air?' rr-air':'')} aria-label={name} aria-pressed={hud[key]}
       onPointerDown={e=>{
@@ -79,6 +82,20 @@ export default function RooftopRush({fontClassName,onSwitch}:{fontClassName:stri
           <button aria-label="Restart ride" title="Restart (R)" onClick={()=>game.current?.restart()}><RotateCcw/></button>
           {ride && <button aria-label="Pause ride" onClick={()=>game.current?.pause()}><Pause/></button>}
         </div>
+        {ride && <div className={'rr-stunts'+(blooming?' rr-bloom':'')}>
+          <div className="rr-score">
+            {hud.score} pts
+            {hud.combo>0 && <span>×{hud.combo}<i style={{width:hud.link*100+'%'}}/></span>}
+            {hud.points>0 && <small key={hud.score}>+{hud.points} {hud.move}</small>}
+          </div>
+          <div className="rr-flowers"><Flower2 size={18}/>
+            {blooming ? 'Bloom ×2 · '+hud.bloom.toFixed(1)+' s' : <>Bloom
+              <span aria-label={hud.petals+' of '+BLOOM_TARGET+' stunts'}>
+                {Array.from({length:BLOOM_TARGET},(_,i)=><i key={i} className={hud.petals>i?'rr-lit':''}/>)}
+              </span>
+            </>}
+          </div>
+        </div>}
       </div>
       {ready && <>
         <div className="rr-start">
@@ -106,7 +123,7 @@ export default function RooftopRush({fontClassName,onSwitch}:{fontClassName:stri
         {pedal('brake','Brake','A / ←')}
         {ready ? <button className="rr-switch" onClick={onSwitch}>Play Classic</button> :
           fork ? <div className="rr-fork" role="group" aria-label="Route at next fork">
-            <span>{hud.elapsed.toFixed(1)} s · Fork in {Math.max(1,fork.start-hud.metres-LOCK_DISTANCE)} m</span>
+            <span><span>{hud.elapsed.toFixed(1)} s · </span>Fork in {Math.max(1,fork.start-hud.metres-LOCK_DISTANCE)} m</span>
             <div>
               <button aria-pressed={!high} onClick={()=>game.current?.choose(false)}>
                 <ArrowRight/> Low road <kbd>S</kbd>
@@ -117,11 +134,21 @@ export default function RooftopRush({fontClassName,onSwitch}:{fontClassName:stri
             </div>
           </div> : <span className="rr-clock">{hud.elapsed.toFixed(1)} s</span>}
         {pedal('gas','Gas','D / →')}
+        <button className={'rr-nitro'+(blooming?' rr-free':'')} aria-label="Nitro"
+          title="Nitro (N or Space) · Earn more by landing stunts"
+          disabled={!hud.canBoost} onClick={()=>game.current?.nitro()}>
+          <span><Zap size={17} fill="currentColor"/>{blooming?'Free nitro':'Nitro'} <kbd>N</kbd></span>
+          <span className="rr-fuel" aria-label={blooming?'Free':hud.tanks+' of 2 charges'}>
+            {hud.boost>0 ? <i><b style={{width:hud.boost*100+'%'}}/></i> :
+              [0,1].map(i=><i key={i}><b style={{width:(blooming?1:Math.max(0,Math.min(1,hud.tanks-i)))*100+'%'}}/></i>)}
+          </span>
+        </button>
       </div>}
     </>}
     {crashed && !failed && <>
       <div className="rr-flash rr-crash" role="status">{hud.label}
         <small>{hud.metres} m · {hud.hint}</small>
+        {summary}
       </div>
       <div className="rr-retry">
         <button className="rr-primary" onClick={()=>game.current?.retry()}><RotateCcw/> {hud.checkpoint?'Retry '+hud.checkpoint+' m':'Retry'} <kbd>R</kbd></button>
@@ -133,12 +160,16 @@ export default function RooftopRush({fontClassName,onSwitch}:{fontClassName:stri
         <div className="rr-kicker">{course.name}</div>
         <h2>{failed?'3D unavailable':paused?'Paused':'Finish!'}</h2>
         {failed ? <p>Rooftop Rush needs WebGL 2. Classic is available here.</p> : <>
+          {summary}
           <p>{hud.metres} m · {hud.elapsed.toFixed(2)} s · Best wheelie {hud.wheelie.toFixed(1)} s<br/>
             {hud.jumps} {hud.jumps===1?'jump':'jumps'} · {hud.perfect} perfect · {hud.flips} {hud.flips===1?'flip':'flips'}</p>
           {course.forks.length>0 && <p>{course.forks.map((f,i)=>f.start<=hud.metres?
             (hud.mask & (1<<i)?'Skyway':'Low road'):'Upcoming fork').join(' · ')}
             {hud.retries>0 && ' · Checkpoint run'}</p>}
-          {paused && <button className="rr-primary" onClick={()=>game.current?.pause()}><Play/> Resume</button>}
+          {paused && <>
+            <p>Link three stunts within six seconds of each other for double points and free nitro. Tap Nitro or press N on the ground.</p>
+            <button className="rr-primary" onClick={()=>game.current?.pause()}><Play/> Resume</button>
+          </>}
           {!paused && next && <button className="rr-primary" onClick={()=>select(index+1)}>
             Next · {next.name}<ArrowRight/></button>}
           <button className={paused||next?'':'rr-primary'} onClick={()=>game.current?.restart()}><RotateCcw/> Ride again</button>

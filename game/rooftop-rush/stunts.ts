@@ -45,7 +45,8 @@ export class Stunts {
     this.combo = Math.min(MAX_COMBO, this.combo + 1);
     this.bestCombo = Math.max(this.bestCombo, this.combo);
     this.linkUntil = b.time + LINK_SECONDS;
-    if (b.time >= this.bloomUntil && ++this.petals >= BLOOM_TARGET) {
+    if (b.time >= this.bloomUntil) this.petals++;
+    if (this.petals >= BLOOM_TARGET) {
       this.bloomUntil = b.time + BLOOM_SECONDS;
       this.blooms++;
       this.petals = 0;
