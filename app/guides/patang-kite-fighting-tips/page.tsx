@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import ContentArticleShell from '@/components/tappyard/ContentArticleShell';
 import { SITE_URL } from '@/data/homeFaqs';
-import { CheckCircle2, Wind } from 'lucide-react';
+import { Wind } from 'lucide-react';
 
 const PAGE_URL = `${SITE_URL}/guides/patang-kite-fighting-tips`;
 const TITLE = 'Patang Kite Fighting Tips - Kheench & Pech Guide';
 const DESC =
-  'Master Patang online! Learn kheench timing, dheel string preservation, wind drift steering, and multi-kite pech strategy to win rooftop duels cleanly.';
+  'Master Patang online! Learn kheench timing, dheel string preservation, wind drift steering, and Festival pech strategy to win rooftop duels cleanly.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -34,10 +34,10 @@ export default function PatangTipsGuidePage() {
       pageUrl={PAGE_URL}
       breadcrumbCategory={{ name: 'Arcade', href: '/category/arcade' }}
       breadcrumbCurrent="Patang Kite Fighting Tips"
-      headline="Patang Kite Fighting Tips: How to Read the Wind, Time Kheench Pulls & Win 3-Star Duels"
+      headline="Patang Kite Fighting Tips: How to Read the Wind, Time Kheench Pulls & Build a Streak"
       badgeText="Kite Fighting Strategy Guide"
       badgeIcon={<Wind className="w-3.5 h-3.5" />}
-      introText="Learn the rooftop timing mechanics behind Patang—how kite spring lag and crosswinds shift your angle, why rushing a pull drains your own string, and how to conquer tough rivals like Dadi and Pinku's three-kite squad with plenty of manja left."
+      introText="Start with a controlled turn in Free Flight. Then use short pulls and well-timed slack to keep a single string flying through a succession of Festival rivals."
       articleDescription={DESC}
       articleImagePath="/og/patang-og.png"
       datePublished="2026-12-05"
@@ -52,55 +52,26 @@ export default function PatangTipsGuidePage() {
       accentTextClass="text-orange-300"
     >
       <section className="space-y-4">
-        <h2 className="typo-section-heading text-xl sm:text-2xl text-white">
-          1. Understand Pech Geometry Before Crossing Strings
-        </h2>
+        <h2 className="typo-section-heading text-xl sm:text-2xl text-white">Learn the turn in Free Flight</h2>
         <p className="typo-body text-sm text-slate-300 leading-relaxed">
-          In a traditional Indian kite duel, cutting a rival patang begins well before strings lock together. Every kite in Patang trails a continuous line from its terrace anchor up to the diamond spar. Because the crossing engine tests true segment intersection between your anchor line and each opponent line, flying cleanly above or slightly past the upper half of a rival string creates a wider crossing target than skimming near the rooftop rail.
+          Choose any paper design on the rooftop. All four fly the same way, so pick the one you can spot most easily against the clouds. Start Free Flight and let the patang drift for a moment. Watch how the wind indicator changes direction and how the curve in your line follows it. Then drag a short distance to the right of the kite. The pointed end turns first. The body follows, carrying a little momentum when you lift your finger.
         </p>
         <p className="typo-body text-sm text-slate-300 leading-relaxed">
-          When you steer toward an opponent on the sky canvas, remember that your kite responds with realistic spring lag and wind drift. Leading your drag slightly ahead of a moving kite keeps your line anchored across theirs long enough to trigger two clean timing cycles without getting bumped off by sudden gusts.
+          Try the same turn again while giving Dheel. The reel pays out line and the paper turns more readily. Leave the steering alone for a moment to see the kite spin. Wait until the nose points towards an empty patch of sky and tap Kheench. The line tightens and sends the patang in that direction. Repeat the exercise until you can choose where the kite goes on the first pull. On a keyboard, try holding E, releasing it, then tapping Space. Use the arrow keys to guide the next turn.
         </p>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="typo-section-heading text-xl sm:text-2xl text-white">
-          2. Kheench Discipline vs. Costly Dheel Penalties
-        </h2>
+        <h2 className="typo-section-heading text-xl sm:text-2xl text-white">Set up your first pech</h2>
         <p className="typo-body text-sm text-slate-300 leading-relaxed">
-          Once red sparks appear at the crossing point, patience separates quick one-star scrambles from crisp three-star cuts. Missing the green sweet spot triggers Dheel (-12 player string and resets your combo to zero), whereas waiting half a beat lets you land a full -34 Kheench strike cleanly:
-        </p>
-        <ul className="space-y-2.5 text-sm text-slate-300">
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-orange-400 shrink-0 mt-1" />
-            <span>
-              <strong className="text-white">Respect the 0.38s Cooldown:</strong> After a successful Kheench pull, watch where the green zone jumps next (it shifts anywhere along the middle 20% to 80% track) instead of mashing Space or the button twice.
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-orange-400 shrink-0 mt-1" />
-            <span>
-              <strong className="text-white">Build Passive Edge With Combos:</strong> Every landed pull raises your passive string sawing rate by +15%, wearing down sturdy high-strength rivals like Dadi&apos;s purple patang faster during brief crossing windows.
-            </span>
-          </li>
-          <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-orange-400 shrink-0 mt-1" />
-            <span>
-              <strong className="text-white">Aim for 70%+ String Remaining:</strong> Cutting Kaka or Dadi in two or three accurate pulls leaves plenty of manja intact to secure the three-star rating for that rooftop duel.
-            </span>
-          </li>
-        </ul>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="typo-section-heading text-xl sm:text-2xl text-white">
-          3. Beating Multi-Kite Squads Like Pinku and Gang
-        </h2>
-        <p className="typo-body text-sm text-slate-300 leading-relaxed">
-          Three-versus-one rooftop rounds punish flying straight down the center lane, where two or three enemy lines cross your anchor simultaneously and stack rapid passive damage against your string. Instead, steer near the far-left edge or high upper-left pocket first to isolate the nearest yellow patang cleanly in a one-on-one duel before sweeping east toward the green and sky-blue kites.
+          Open the pause menu, return to the rooftop and pick Play Festival. Find the rival kite and trace its blue line down to the buildings. Your cream line comes from below the screen. The easiest opening is usually to steer right, a little above your opponent, until the lines intersect. A bright spark marks the crossing. This is the moment to make your first short pull. You can keep steering while you work the line.
         </p>
         <p className="typo-body text-sm text-slate-300 leading-relaxed">
-          [PLACEHOLDER FOR OWNER — add your personal rooftop tricks, favourite Gujarat wind-reading cues, or video walkthrough notes here.] Ready to dive into the cultural roots behind every festival duel? Read our companion festival guide below or jump straight back onto the terrace.
+          Follow the small bar beneath the rival name. Each successful pull takes a bite out of it. Let go between taps so your kite can turn back across the rival if they move away. If the spark disappears, reposition for the next crossing. Keeping Kheench held as you chase spends line quickly, and the strain can cost you the match even with plenty of space between the kites.
+        </p>
+        <h2 className="typo-section-heading text-xl sm:text-2xl text-white">Protect your string and keep flying</h2>
+        <p className="typo-body text-sm text-slate-300 leading-relaxed">
+          When a pull warning flashes red during contact, hold Dheel through the attack. Slack protects your line and a successful slip wears down the other string. Look again at the spark before going back on the offensive. If the lines have separated, take the chance to climb above the other kite and set up a fresh crossing from a better angle.
+        </p>
+        <p className="typo-body text-sm text-slate-300 leading-relaxed">
+          After a cut you have a few seconds before the next rival enters. Follow the falling kite with your own to recover some string strength. Aim just below it to allow for the time it takes your patang to change direction. A catch can restore up to twenty two percentage points. Every cut counts towards your streak even if you miss the catch. As the opponents get quicker, a little extra string can buy you another crossing and a new personal best.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">

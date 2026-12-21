@@ -2,6 +2,7 @@
 // Exact back-to-front draw order with parallax depth, seeded hand-inked jitter,
 // cached paper grain texture, optional [HUMAN] asset overrides, and reduced-motion support.
 
+import { drawCity, drawPennant } from './sky';
 import { patangAssets } from './assets';
 import { KITE_PATTERNS, MANJHA_KITS, PATANG_CONFIG } from './config';
 import {
@@ -13,10 +14,16 @@ import {
   markerAt,
   windAt,
 } from './logic';
-import type { KiteEntity, KitePatternId, PatangSimulationState, Point2D } from './types';
+import { handOffset, leanAngle, lineCurve, nearestLine, type LineCurve } from './flight';
+import type { KiteEntity, KitePatternId, PatangSimulationState } from './types';
 
 let dayBgCanvas: HTMLCanvasElement | null = null;
 let duskBgCanvas: HTMLCanvasElement | null = null;
+function aspectCorrection(ctx: CanvasRenderingContext2D) {
+  return clamp(ctx.canvas.width * PATANG_CONFIG.LOGICAL_HEIGHT /
+    (ctx.canvas.height * PATANG_CONFIG.LOGICAL_WIDTH), 0.5, 1.12);
+}
+
 function getBgCanvas(sky: 'day' | 'dusk' = 'day'): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   if (sky === 'day' && dayBgCanvas) return dayBgCanvas;
@@ -35,8 +42,8 @@ function getBgCanvas(sky: 'day' | 'dusk' = 'day'): HTMLCanvasElement | null {
       skyGrad.addColorStop(0.72, '#f28735');
       skyGrad.addColorStop(1, '#ffe29c');
     } else {
-      skyGrad.addColorStop(0, '#3a9fe0');
-      skyGrad.addColorStop(0.45, '#72c5f2');
+      skyGrad.addColorStop(0, '#186ec1');
+      skyGrad.addColorStop(0.45, '#6ec6f5');
       skyGrad.addColorStop(0.82, '#ffecc7');
       skyGrad.addColorStop(1, '#ffd9a8');
     }
@@ -60,10 +67,6 @@ function getBgCanvas(sky: 'day' | 'dusk' = 'day'): HTMLCanvasElement | null {
     bctx.arc(sunX, sunY, 108, 0, Math.PI * 2);
     bctx.fill();
 
-    bctx.fillStyle = sky === 'dusk' ? '#ffe89c' : '#fff8df';
-    bctx.beginPath();
-    bctx.arc(sunX, sunY, sky === 'dusk' ? 28 : 22, 0, Math.PI * 2);
-    bctx.fill();
   }
   if (sky === 'dusk') duskBgCanvas = c;
   else dayBgCanvas = c;
@@ -192,23 +195,27 @@ function drawCloudCluster(
 ): void {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
-
-  // Shade underbelly
-  ctx.fillStyle = shade;
+  ctx.scale(scale, scale * 0.54);
+  const light = ctx.createLinearGradient(0, -24, 0, 18);
+  light.addColorStop(0, highlight);
+  light.addColorStop(0.48, highlight);
+  light.addColorStop(1, shade);
+  ctx.fillStyle = light;
+  ctx.globalAlpha = 0.78;
   ctx.beginPath();
-  ctx.arc(-22, 6, 15, 0, Math.PI * 2);
-  ctx.arc(0, 4, 21, 0, Math.PI * 2);
-  ctx.arc(24, 7, 14, 0, Math.PI * 2);
-  ctx.rect(-24, 6, 50, 12);
+  ctx.moveTo(-61, 13);
+  ctx.bezierCurveTo(-54, 11, -42, 9, -38, 4);
+  ctx.bezierCurveTo(-35, -3, -29, -7, -22, -5);
+  ctx.bezierCurveTo(-14, -32, 6, -29, 11, -10);
+  ctx.bezierCurveTo(20, -13, 26, -8, 28, 0);
+  ctx.bezierCurveTo(39, -2, 38, 9, 61, 10);
+  ctx.quadraticCurveTo(7, 20, -61, 13);
   ctx.fill();
-
-  // Warm sunlit puffs
+  ctx.globalAlpha = 0.48;
   ctx.fillStyle = highlight;
   ctx.beginPath();
-  ctx.arc(-20, 2, 14, 0, Math.PI * 2);
-  ctx.arc(0, -3, 20, 0, Math.PI * 2);
-  ctx.arc(22, 2, 13, 0, Math.PI * 2);
+  ctx.ellipse(30, 19, 43, 1.6, -0.04, 0, Math.PI * 2);
+  ctx.ellipse(-7, 23, 24, 1.2, -0.06, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -342,6 +349,8 @@ function drawRooftops(
 ): void {
   const { GY, PALETTE } = PATANG_CONFIG;
   const px = camX * 0.02;
+  const breeze = windAt(time);
+  const flutterAt = (index: number) => breeze * 0.13 + (reducedMotion ? 0 : Math.sin(time * 6 + index) * 1.3);
 
   const customLeft = patangAssets.get('roof-left.webp');
   const customRight = patangAssets.get('roof-right.webp');
@@ -441,7 +450,7 @@ function drawRooftops(
       ctx.beginPath();
       ctx.moveTo(bx, GY + 6);
       ctx.lineTo(bx + 12, GY + 6);
-      ctx.lineTo(bx + 6, GY + 15);
+      ctx.lineTo(bx + 6 + flutterAt(b), GY + 15);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -465,7 +474,7 @@ function drawRooftops(
     ctx.strokeRect(311, GY - 41, 42, 6);
 
     // Clothesline between chimney pole & water tank
-    const flutter = reducedMotion ? 0 : Math.sin(time * 4.5) * 2.5;
+    const flutter = flutterAt(2);
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -563,7 +572,7 @@ function drawRooftops(
       ctx.beginPath();
       ctx.moveTo(bx, GY + 6);
       ctx.lineTo(bx + 12, GY + 6);
-      ctx.lineTo(bx + 6, GY + 15);
+      ctx.lineTo(bx + 6 + flutterAt(b), GY + 15);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -660,7 +669,7 @@ function drawPerson(
   ctx.fill();
 
   // Dynamic body lean: leans back (-0.18 rad) on KHEENCH yank, forward on DHEEL
-  const lean = pulling || recoil > 0.15 ? -0.18 * Math.max(0.6, recoil) : 0.04;
+  const lean = leanAngle(pulling, recoil);
   ctx.rotate(lean);
 
   // Legs (braced wide during pull!)
@@ -699,9 +708,7 @@ function drawPerson(
   ctx.fill();
 
   // Raised arm + taped pulling hand
-  const armAngle = clamp((lookY - 220) * 0.003, -0.55, 0.25) - (pulling ? 0.35 : 0);
-  const hx = 14 - recoil * 4.5;
-  const hy = -30 + armAngle * 14 + recoil * 3;
+  const { x: hx, y: hy } = handOffset(lookY, pulling, recoil);
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2.6;
   ctx.beginPath();
@@ -745,48 +752,20 @@ function drawPerson(
 
 function drawStringLine(
   ctx: CanvasRenderingContext2D,
-  ax: number,
-  ay: number,
-  kx: number,
-  ky: number,
+  {a, b, c}: LineCurve,
+  kite: KiteEntity,
   inDuel: boolean,
   flashing: boolean,
-  time: number,
-  seed: number,
-  reducedMotion: boolean,
-  slackRatio = 0,
-  tautSlash = false,
-  pechaPoint: Point2D | null = null,
-  kitAccent = '#e4572e',
-  hotManjha = false,
+  slack: boolean,
+  tautSlash: boolean,
+  kitAccent: string,
+  hotManjha: boolean,
 ): void {
   const { PALETTE } = PATANG_CONFIG;
-  const baseSag = tautSlash ? 3 : slackRatio > 0 ? 22 : 12;
-  const sag = baseSag + (reducedMotion ? 0 : Math.sin(time * 3 + seed) * 2.2);
-
-  // Bridle knot just in front of kite nose/belly
-  const bx = kx + (ax - kx) * 0.045;
-  const by = ky + (ay - ky) * 0.045;
-
   const traceManjhaCurve = (offsetX: number, offsetY: number) => {
     ctx.beginPath();
-    ctx.moveTo(ax + offsetX, ay + offsetY);
-    if (pechaPoint) {
-      // Real bent-string Pecha knot with microscopic sawing tremor!
-      const vib = reducedMotion ? 0 : Math.sin(time * 62 + seed) * (hotManjha ? 2.1 : 1.4);
-      const px = pechaPoint.x + vib + offsetX;
-      const py = pechaPoint.y + vib * 0.5 + offsetY;
-      const m1x = (ax + px) * 0.5;
-      const m1y = (ay + py) * 0.5 + sag * 0.45;
-      const m2x = (px + bx) * 0.5;
-      const m2y = (py + by) * 0.5 + sag * 0.35;
-      ctx.quadraticCurveTo(m1x, m1y, px, py);
-      ctx.quadraticCurveTo(m2x, m2y, bx + offsetX, by + offsetY);
-    } else {
-      const mx = (ax + bx) * 0.5 + offsetX;
-      const my = (ay + by) * 0.5 + sag + offsetY;
-      ctx.quadraticCurveTo(mx, my, bx + offsetX, by + offsetY);
-    }
+    ctx.moveTo(a.x + offsetX, a.y + offsetY);
+    ctx.quadraticCurveTo(c.x + offsetX, c.y + offsetY, b.x + offsetX, b.y + offsetY);
   };
 
   ctx.save();
@@ -795,8 +774,8 @@ function drawStringLine(
 
   // Soft cast shadow
   ctx.strokeStyle = 'rgba(59,42,32,0.16)';
-  ctx.lineWidth = inDuel || tautSlash ? 4.4 : 2.6;
-  traceManjhaCurve(2, 2);
+  ctx.lineWidth = inDuel || tautSlash ? 2.4 : 1.25;
+  traceManjhaCurve(0.7, 0.8);
   ctx.stroke();
 
   // Outer hot aura when glass-coated Manjha is burning hot in sustained sawing
@@ -814,10 +793,10 @@ function drawStringLine(
       ? PALETTE.gold
       : inDuel
         ? PALETTE.chili
-        : slackRatio > 0.3
+        : slack
           ? '#0284c7'
           : PALETTE.ink;
-  ctx.lineWidth = inDuel || tautSlash ? 3.1 : 1.9;
+  ctx.lineWidth = inDuel || tautSlash ? 2.1 : 1.25;
   traceManjhaCurve(0, 0);
   ctx.stroke();
 
@@ -830,8 +809,8 @@ function drawStringLine(
         ? 'rgba(255,235,140,0.9)'
         : kitAccent;
   ctx.globalAlpha = inDuel || tautSlash ? 0.92 : 0.45;
-  ctx.lineWidth = 1.0;
-  traceManjhaCurve(-0.5, -0.5);
+  ctx.lineWidth = 0.65;
+  traceManjhaCurve(-0.3, -0.3);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
@@ -839,10 +818,10 @@ function drawStringLine(
   ctx.lineWidth = 1.3;
   ctx.strokeStyle = inDuel ? PALETTE.chili : PALETTE.ink;
   ctx.beginPath();
-  ctx.moveTo(bx, by);
-  ctx.lineTo(kx, ky - 6);
-  ctx.moveTo(bx, by);
-  ctx.lineTo(kx, ky + 6);
+  const dx = Math.sin(kite.bankAngle) * 6, dy = Math.cos(kite.bankAngle) * 6;
+  ctx.moveTo(kite.x + dx, kite.y - dy);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineTo(kite.x - dx, kite.y + dy);
   ctx.stroke();
 
   ctx.restore();
@@ -861,8 +840,8 @@ function drawPatangKite(
 ): void {
   if (kite.alpha <= 0.02) return;
   const { PALETTE } = PATANG_CONFIG;
-  const w = 16;
-  const h = 19;
+  const w = isPlayer ? 20 : 17;
+  const h = isPlayer ? 21 : 18;
 
   // Aerodynamic nose tilt (bankAngle) + gentle wind flutter yaw
   const flutter = reducedMotion ? 0 : Math.sin(time * 2.4 + kite.seed) * 0.24;
@@ -884,6 +863,8 @@ function drawPatangKite(
   ctx.save();
   ctx.globalAlpha = kite.alpha;
   ctx.translate(kite.x, kite.y);
+  // Preserve the diamond silhouette when the arena is taller on phones.
+  ctx.scale(1, aspectCorrection(ctx));
 
   // Tactical aura ring behind kite (dheel soar, swoop slash, rival attack, exposed, or catchable trophy!)
   if (auraMode !== 'none') {
@@ -907,7 +888,7 @@ function drawPatangKite(
 
   // Soft drop shadow
   ctx.save();
-  ctx.translate(5, 7);
+  ctx.translate(1.4, 1.6);
   ctx.rotate(tiltAngle);
   ctx.scale(scaleX, 1);
   ctx.fillStyle = 'rgba(59,42,32,0.18)';
@@ -937,7 +918,7 @@ function drawPatangKite(
   ctx.rotate(tiltAngle);
 
   // Flowing two-tone paper Puchhada tail & ribbon trailing motion
-  const windBend = clamp(windAt(time) * 0.25 - kite.vx * 0.048, -13, 13);
+  const windBend = kite.cut ? windAt(time) * 0.38 : kite.tailBend;
   ctx.save();
   ctx.fillStyle = mainC;
   ctx.strokeStyle = PALETTE.ink;
@@ -950,28 +931,19 @@ function drawPatangKite(
   ctx.fill();
   ctx.stroke();
 
-  // Silky waving tail ribbon + paper tassels
-  ctx.strokeStyle = secC;
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0, h + 7);
-  const w1 = windBend * 0.45 + (reducedMotion ? 0 : Math.sin(time * 7 + kite.seed) * 3.5);
-  const w2 = windBend + (reducedMotion ? 0 : Math.cos(time * 5.5 + kite.seed) * 4.5);
-  ctx.quadraticCurveTo(w1, h + 18, w2, h + 30);
-  ctx.stroke();
-
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 0.9;
-  ctx.stroke();
-
-  for (let b = 0; b < 3; b++) {
-    const tb = (b + 1) / 3;
-    const bx = w2 * tb * tb;
-    const by = h + 11 + b * 7;
-    ctx.fillStyle = b % 2 === 0 ? mainC : secC;
+  // Two strips cut from the same tissue, with a travelling fold along each.
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = side < 0 ? secC : mainC;
     ctx.beginPath();
-    ctx.arc(bx, by, 2.1, 0, Math.PI * 2);
+    for (let i = 0; i <= 20; i++) {
+      const u = (i <= 10 ? i : 20 - i) / 10;
+      const ripple = reducedMotion ? 0 : Math.sin(time * 8 - u * 6 + kite.seed + side * 0.4);
+      const x = side * (1.5 + u * 2) + windBend * u * u + ripple * u * 4;
+      const y = h + 7 + (side > 0 ? 19 : 25) * u - Math.abs(windBend) * 0.35 * u;
+      ctx.lineTo(x + (i <= 10 ? -1 : 1) * (1.6 - u), y);
+    }
+    ctx.closePath();
+    ctx.lineWidth = 0.45;
     ctx.fill();
     ctx.stroke();
   }
@@ -1065,6 +1037,33 @@ function drawPatangKite(
     ctx.fill();
   }
 
+  // The paper bows between the spine and the tips as the bridle loads up.
+  const shade = ctx.createLinearGradient(-w, -4, w, 4);
+  shade.addColorStop(0, 'rgba(255,246,200,.56)');
+  shade.addColorStop(0.38, 'rgba(255,251,228,.08)');
+  shade.addColorStop(0.5, 'rgba(255,248,211,.4)');
+  shade.addColorStop(0.52, 'rgba(78,24,26,.22)');
+  shade.addColorStop(0.83, 'rgba(78,24,26,.06)');
+  shade.addColorStop(1, 'rgba(68,20,26,.42)');
+  ctx.beginPath();
+  ctx.moveTo(...top);
+  ctx.lineTo(...right);
+  ctx.lineTo(...bot);
+  ctx.lineTo(...left);
+  ctx.closePath();
+  ctx.fillStyle = shade;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,230,.38)';
+  ctx.lineWidth = 0.45;
+  for (const side of [-1, 1]) {
+    for (let i = 1; i < 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, -h + i * 7);
+      ctx.quadraticCurveTo(side * 7, -10 + 5*i - kite.tension * 3, side * (w-1), -1);
+      ctx.stroke();
+    }
+  }
+
   // Sunlit translucent tissue gleam across upper windward edge
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
   ctx.beginPath();
@@ -1096,12 +1095,12 @@ function drawPatangKite(
   ctx.moveTo(...top);
   ctx.lineTo(...bot);
   ctx.moveTo(...left);
-  ctx.quadraticCurveTo(0, -10.5, ...right);
+  ctx.quadraticCurveTo(0, -9 - 5 * kite.tension, ...right);
   ctx.stroke();
 
-  // Hand-inked outer diamond outline (2.3px)
+  // A narrow paper hem leaves room for the illuminated panels.
   ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 2.3;
+  ctx.lineWidth = 1.25;
   ctx.lineJoin = 'round';
   ctx.beginPath();
   ctx.moveTo(...top);
@@ -1126,6 +1125,7 @@ function drawThermalGust(
 
   ctx.save();
   ctx.translate(g.x, g.y);
+  ctx.scale(1, aspectCorrection(ctx));
 
   // Warm emerald-gold shimmer ring
   ctx.fillStyle = 'rgba(255, 207, 77, 0.2)';
@@ -1262,17 +1262,23 @@ export function renderPatangScene(
   state: PatangSimulationState,
   reducedMotion: boolean,
 ): void {
-  const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H, AX, RIVAL_AY, PALETTE } = PATANG_CONFIG;
+  const { LOGICAL_WIDTH: W, LOGICAL_HEIGHT: H, AX, PALETTE } = PATANG_CONFIG;
   const t = state.time;
   const isDusk = state.level.sky === 'dusk';
 
   // Parallax camera offset slightly tracks player kite X around center
-  const camOffset = (W * 0.5 - state.player.x) * 0.65;
+  const camOffset = reducedMotion ? 0 : (W * 0.5 - state.player.x) * 0.65;
 
   // 1 & 2) Cached sky gradient (day or sunset dusk) + sun glow + sun
   const bg = getBgCanvas(isDusk ? 'dusk' : 'day');
   if (bg) {
     ctx.drawImage(bg, 0, 0, W, H);
+    const radius = isDusk ? 28 : 22;
+    ctx.fillStyle = isDusk ? '#ffe89c' : '#fff8df';
+    ctx.beginPath();
+    ctx.ellipse(isDusk ? 255 : 78, isDusk ? 196 : 74, radius,
+      radius * aspectCorrection(ctx), 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   ctx.save();
@@ -1284,10 +1290,14 @@ export function renderPatangScene(
   }
 
   // 3) 3 layers of shaded clouds (parallax 0.015 to 0.05)
-  const drift = reducedMotion ? 0 : t;
-  drawCloudCluster(ctx, ((70 + drift * 4) % 440) - 40 + camOffset * 0.015, 92, 0.85, '#fffdf5', '#e4eff7');
-  drawCloudCluster(ctx, ((240 + drift * 6) % 460) - 50 + camOffset * 0.03, 66, 0.72, '#fffef8', '#dceaf5');
-  drawCloudCluster(ctx, ((155 + drift * 8) % 460) - 50 + camOffset * 0.05, 138, 1.05, '#fffaf0', '#d7e5f2');
+  const drift = reducedMotion ? 0 : state.windTravel;
+  const light = isDusk ? '#ffcea2' : '#fffdf5';
+  const shadow = isDusk ? '#ad6b89' : '#b3d8ec';
+  drawCloudCluster(ctx, 19 + drift * 0.12 + camOffset * 0.04, 94, 1.14, light, shadow);
+  drawCloudCluster(ctx, 266 + drift * 0.21 + camOffset * 0.07, 58, 0.82, light, shadow);
+  drawCloudCluster(ctx, 94 + drift * 0.26 + camOffset * 0.1, 157, 0.74, light, shadow);
+  drawCloudCluster(ctx, 304 + drift * 0.1, 226, 1.34, light, shadow);
+  drawCloudCluster(ctx, 22 + drift * 0.16, 249, 1.7, light, shadow);
 
   // 4) Ambient far kites & pigeon flocks (parallax 0.06-0.07)
   if (isDusk) {
@@ -1303,23 +1313,23 @@ export function renderPatangScene(
     const bobY = reducedMotion ? 0 : Math.cos(t * (0.9 + i * 0.15) + i) * 7;
     drawMiniAmbientKite(
       ctx,
-      baseAx + bobX,
+      baseAx + bobX + drift * 0.17,
       118 + (i % 2) * 34 + bobY,
       scale,
       ambientColors[i],
-      Math.sin(t + i) * 0.14,
+      (reducedMotion ? 0 : Math.sin(t + i) * 0.14) + state.windX * 0.006,
     );
   }
 
   // 5) Wind streaks
-  const wSpd = windAt(t);
+  const wSpd = state.windX;
   if (!reducedMotion) {
-    ctx.strokeStyle = 'rgba(255,250,240,0.34)';
+    ctx.strokeStyle = 'rgba(255,250,240,' + Math.abs(wSpd) * 0.009 + ')';
     ctx.lineWidth = 1.4;
     ctx.lineCap = 'round';
     for (let i = 0; i < 5; i++) {
       const sy = 80 + i * 48;
-      const sx = (((t * (45 + i * 8) * Math.sign(wSpd || 1) + i * 83) % (W + 80)) + (W + 80)) % (W + 80) - 40;
+      const sx = (((drift * (1.6 + i * 0.4) + i * 83) % (W + 80)) + (W + 80)) % (W + 80) - 40;
       const dir = wSpd >= 0 ? 1 : -1;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
@@ -1347,6 +1357,9 @@ export function renderPatangScene(
     2,
     'skyline-1.webp',
   );
+
+  drawCity(ctx, isDusk, camOffset);
+  drawPennant(ctx, wSpd, t, reducedMotion);
 
   // 7) Rooftops (parallax 0.02)
   drawRooftops(ctx, camOffset, t, reducedMotion, isDusk);
@@ -1391,16 +1404,8 @@ export function renderPatangScene(
   }
 
   // 9) Strings starting cleanly out of each flyer's raised hand + feeder line from Charkhi
-  const duelByRival = new Map<number, Point2D>();
-  for (const d of state.duels) {
-    duelByRival.set(d.rivalIndex, d.hitPoint);
-  }
-  const primaryDuelPoint = state.duels[0]?.hitPoint ?? null;
-
-  const pPulling = state.cooldown > 0.14 || state.dashTimer > 0;
-  const pArmAngle = clamp((state.player.y - 220) * 0.003, -0.55, 0.25) - (pPulling ? 0.35 : 0);
-  const pHandX = AX - 6 + (14 - state.pullRecoil * 4.5);
-  const pHandY = PATANG_CONFIG.GY - 4 + (-30 + pArmAngle * 14 + state.pullRecoil * 3);
+  const playerLine = lineCurve(state);
+  const {x: pHandX, y: pHandY} = playerLine.a;
 
   // Subtle feeder cotton line connecting helper's Charkhi up to flyer's taped hand
   if (!state.player.cut) {
@@ -1417,10 +1422,8 @@ export function renderPatangScene(
 
   for (const r of state.rivals) {
     const rPulling = r.tactic === 'windup' || r.tactic === 'pulling';
-    const rRecoil = r.tactic === 'pulling' ? 0.85 : 0;
-    const rArmAngle = clamp((r.y - 220) * 0.003, -0.55, 0.25) - (rPulling ? 0.35 : 0);
-    const rHandX = r.spec.ax - (16 - rRecoil * 4.5);
-    const rHandY = PATANG_CONFIG.GY - 4 + (-30 + rArmAngle * 14 + rRecoil * 3);
+    const line = lineCurve(state, r);
+    const {x: rHandX, y: rHandY} = line.a;
 
     if (!r.alive) {
       if (r.stubPoint && r.stubTimer && r.stubTimer > 0) {
@@ -1444,42 +1447,13 @@ export function renderPatangScene(
       }
       continue;
     }
-    drawStringLine(
-      ctx,
-      rHandX,
-      rHandY,
-      r.x,
-      r.y,
-      activeRivalSet.has(r.index),
-      rPulling,
-      t,
-      r.seed,
-      reducedMotion,
-      r.tactic === 'dheel' ? 0.6 : 0,
-      r.tactic === 'pulling',
-      duelByRival.get(r.index) ?? null,
-      r.spec.color,
-      state.hotManjha,
-    );
+    drawStringLine(ctx, line, r, activeRivalSet.has(r.index), rPulling,
+      r.tactic === 'dheel', r.tactic === 'pulling', r.spec.color, state.hotManjha);
   }
   if (!state.player.cut) {
-    drawStringLine(
-      ctx,
-      pHandX,
-      pHandY,
-      state.player.x,
-      state.player.y,
-      state.duels.length > 0,
-      state.stringFlashTimer > 0,
-      t,
-      state.player.seed,
-      reducedMotion,
-      state.dheelActive ? 1 : 0,
-      state.dashTimer > 0,
-      primaryDuelPoint,
-      kitAccent,
-      state.hotManjha,
-    );
+    drawStringLine(ctx, playerLine, state.player, state.duels.length > 0,
+      state.stringFlashTimer > 0, state.dheelActive, state.dashTimer > 0 || state.pullRecoil > 0.3,
+      kitAccent, state.hotManjha);
   }
 
   // 10) Duel spark with fast concentric glow + peripheral green/gold strike ring
@@ -1491,6 +1465,10 @@ export function renderPatangScene(
 
   for (const d of state.duels) {
     const { x: hx, y: hy } = d.hitPoint;
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.scale(1, aspectCorrection(ctx));
+    ctx.translate(-hx, -hy);
     const sparkRadius = reducedMotion ? 15 : 17 + Math.sin(t * 28) * 3.5;
 
     if (inGreenSpark) {
@@ -1534,17 +1512,20 @@ export function renderPatangScene(
       ctx.strokeText('▲ UPPER', hx, hy - sparkRadius - 4);
       ctx.fillText('▲ UPPER', hx, hy - sparkRadius - 4);
     }
+    ctx.restore();
   }
 
   // 10b) Visual "CROSS HERE" guide on nearest rival string when not yet in a duel
   if (state.duels.length === 0 && state.outcome === 'none' && !state.player.cut) {
-    const targetRival = state.rivals.find((r) => r.alive);
-    if (targetRival) {
-      const gx = targetRival.spec.ax * 0.38 + targetRival.x * 0.62;
-      const gy = RIVAL_AY * 0.38 + targetRival.y * 0.62;
+    const aim = nearestLine(state);
+    if (aim) {
+      const {x: gx, y: gy} = aim;
       const pulseR = reducedMotion ? 13 : 13 + Math.sin(t * 5) * 2.2;
       const distPlayerToGuide = Math.hypot(state.player.x - gx, state.player.y - gy);
       ctx.save();
+      ctx.translate(gx, gy);
+      ctx.scale(1, aspectCorrection(ctx));
+      ctx.translate(-gx, -gy);
       ctx.setLineDash([4, 3]);
       ctx.strokeStyle = PALETTE.paper;
       ctx.lineWidth = 2.2;
@@ -1668,7 +1649,7 @@ export function renderPatangScene(
   if (
     state.outcome === 'none' &&
     !state.player.cut &&
-    (state.pointerGuiding || Math.hypot(state.target.x - state.player.x, state.target.y - state.player.y) > 22)
+    state.duels.length === 0 && Math.hypot(state.target.x - state.player.x, state.target.y - state.player.y) > 30
   ) {
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 250, 240, 0.55)';
@@ -1728,16 +1709,19 @@ export function renderPatangScene(
     const a = clamp(w.life / w.maxLife, 0, 1);
     ctx.save();
     ctx.globalAlpha = Math.min(1, a * 1.4);
-    ctx.translate(w.x, w.y);
-    ctx.scale(w.scale, w.scale);
-    ctx.font = '700 20px var(--font-yatra-one), Georgia, serif';
+    const width = Math.min(258, w.text.length * 11) * w.scale;
+    const x = clamp(w.x, width / 2 + 6, W - width / 2 - 6);
+    const y = clamp(w.y - 25, 47, 290);
+    ctx.translate(x, y);
+    ctx.scale(w.scale, w.scale * aspectCorrection(ctx));
+    ctx.font = 'bold 15px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 4;
-    ctx.strokeStyle = PALETTE.paper;
-    ctx.strokeText(w.text, 0, 0);
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.strokeText(w.text, 0, 0, width / w.scale);
     ctx.fillStyle = w.color;
-    ctx.fillText(w.text, 0, 0);
+    ctx.fillText(w.text, 0, 0, width / w.scale);
     ctx.restore();
   }
 

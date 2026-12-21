@@ -209,7 +209,7 @@ export const GAMES_CATALOGUE: GameItem[] = [
     id: 'patang',
     title: 'Patang',
     description:
-      'Play Patang, a free Indian kite fighting game online! Cross strings over Gujarat rooftops, time KHEENCH pulls on green, cut rivals & shout Kai Po Che!',
+      'Play Patang, a free Indian kite fighting game online. Cross strings over Ahmedabad, cut rival kites in Festival or practice turns in Free Flight.',
     category: 'Arcade',
     secondaryCategories: ['Casual'],
     thumbnail: 'patang',

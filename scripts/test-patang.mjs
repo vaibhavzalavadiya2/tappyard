@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -43,6 +44,7 @@ function createTsLoader() {
     fn(
       moduleObj.exports,
       (spec) => {
+        if (spec === 'three') return THREE;
         const res = resolveTarget(spec, absPath);
         return res ? loadTs(res) : require(spec);
       },
@@ -59,12 +61,15 @@ const { PATANG_CONFIG } = loadTs('lib/games/patang/config.ts');
 const { LEVELS } = loadTs('lib/games/patang/levels.ts');
 const {
   createInitialSimulation,
+  getEffectiveSpeed,
   inZone,
   isUttarayanSpecialActive,
   markerAt,
   segHit,
   starsFor,
   stepPatangSimulation,
+  setPatangDheel,
+  triggerSwoopKheench,
   triggerKheench,
 } = loadTs('lib/games/patang/logic.ts');
 
@@ -190,4 +195,143 @@ console.log('3. Level validation & Uttarayan seasonal date window: OK');
   }
 }
 console.log('4. Duel damage, perfect player wins & passive no-stalemate resolution: OK');
+const { hand, lineCurve, linePoint, nearestLine } = loadTs('lib/games/patang/flight.ts');
+const steady = () => 0.5;
+function simulate(s, frames, hz = 60) {
+  for (let i=0;i<frames;i++) stepPatangSimulation(s, 1/hz, steady);
+}
+{
+  const flights = [30,60,120].map(hz => {
+    const s = createInitialSimulation(LEVELS[0]);
+    s.target = { x: 228, y: 96 };
+    simulate(s,1,hz);
+    assert.ok(s.player.x < 104 && s.player.vx > 0, 'instant jump to cursor');
+    simulate(s,hz-1,hz);
+    assert.ok(s.player.x > 210 && s.player.y < 115);
+    assert.ok(s.player.lineLength > 275 && s.player.tension >= 0 && s.player.tension <= 1);
+    return s;
+  });
+  for (const s of flights) {
+    assert.ok(Math.abs(s.player.x-flights[0].player.x)<1);
+    assert.ok(Math.abs(s.player.y-flights[0].player.y)<1);
+  }
+  const s=flights[1], before=s.player.lineLength;
+  setPatangDheel(s,true,steady);
+  simulate(s,24);
+  assert.ok(s.player.lineLength>before+15 && s.spoolSpeed<0);
+  assert.ok(s.player.tension<0.1 && s.player.y<90);
+  const loose=lineCurve(s);
+  assert.ok(linePoint(loose,0.5).y>(loose.a.y+loose.b.y)/2+10);
+  assert.deepEqual(loose.a,hand(s));
+  setPatangDheel(s,false);
+  simulate(s,12);
+  assert.ok(s.spoolSpeed>0 && s.player.tension>0.15);
+  assert.ok(triggerSwoopKheench(s,steady));
+  assert.ok(!triggerSwoopKheench(s,steady),'dash cooldown');
+  assert.ok(nearestLine(s));
+}
+console.log('5. Flight at 30/60/120 Hz, line payout, sag, tension, dash cooldown: OK');
+{
+  const s=createInitialSimulation(LEVELS[0]);
+  s.target={x:330,y:205};
+  simulate(s,60);
+  assert.equal(s.duels.length,1);
+  const contact=s.duels[0].hitPoint;
+  for(const curve of [lineCurve(s),lineCurve(s,s.rivals[0])]) {
+    let error=Infinity;
+    for(let i=0;i<=500;i++) {
+      const v=linePoint(curve,i/500);
+      error=Math.min(error,Math.hypot(v.x-contact.x,v.y-contact.y));
+    }
+    assert.ok(error<0.7,'contact spark must lie on the painted line');
+  }
+  setPatangDheel(s,true,steady);
+  s.rivals[0].tactic='windup';
+  const ev=stepPatangSimulation(s,1/60,steady);
+  assert.ok(ev.dheelDodged);
+  assert.equal(s.rivals[0].tactic,'exposed');
+  simulate(s,3);
+  assert.equal(s.dodgedPulls,1);
+  setPatangDheel(s,false);
+  s.zoneCenter=markerAt(s.clock,getEffectiveSpeed(s));
+  const speed=s.player.vx;
+  assert.ok(triggerKheench(s,steady).hit);
+  assert.ok(s.player.vx<speed-60,'pull toward hand');
+  s.rivals[0].s=0;
+  simulate(s,10);
+  assert.ok(s.rivals[0].cut && s.rivals[0].stubPoint);
+  assert.ok(s.rivals[0].catchable);
+  s.player.x=s.rivals[0].x;
+  s.player.y=s.rivals[0].y;
+  simulate(s,5);
+  assert.equal(s.caughtKites,1,'catch once after the cut');
+}
+console.log('6. Visible Pecha, held Dheel counter, recoil, severing and catch: OK');
+{
+  const {Flight, neutral, STEP} = loadTs('lib/games/patang/rooftop/match.ts');
+  const {Manja, pech, origin} = loadTs('lib/games/patang/rooftop/aero.ts');
+  const {Vector3} = THREE;
+  const a = new Manja(), b = new Manja();
+  function lines(height) {
+    a.shape(new Vector3(-5,0,0),new Vector3(5,10,-20),24,0,4);
+    b.shape(new Vector3(5,height,0),new Vector3(-5,10+height,-20),24,0,4);
+  }
+  lines(6);
+  assert.equal(pech(a,b,false),null,'overpass at different altitude');
+  lines(0);
+  const hit = pech(a,b,false);
+  assert.ok(hit && [a,b].every(thread=>thread.points.some(p=>p.distanceTo(hit)<.001)));
+
+  const advance = (f, seconds, controls) => {
+    for(let i=0;i<Math.round(seconds/STEP);i++) f.step({...neutral(),...controls});
+  };
+  const f = new Flight('free');
+  advance(f, .9,{aim:{x:.85,y:.22}});
+  assert.ok(f.player.x>.42 && f.player.y<.38 && f.player.x<.85);
+  advance(f,1,{slack:true});
+  assert.ok(f.length>60 && Math.abs(f.spin)>2);
+  assert.ok(f.body.position.distanceTo(origin)<f.length && f.body.load===0,'loose line cannot push');
+  assert.ok(f.line.points[16].y < (origin.y+f.body.position.y)/2,'line sags');
+  advance(f,8,{pull:true});
+  assert.ok(f.length===12 && f.tension>.9 && f.strength===100 && !f.contact);
+
+  assert.ok(f.body.position.distanceTo(origin)<=f.length*1.0241);
+  const slip = new Flight('festival');
+  advance(slip,3.59,{dx:1});
+  advance(slip,.5,{slack:true});
+  assert.ok(slip.events.includes('dodge'));
+  const lost = new Flight('festival');
+  advance(lost,8,{pull:true});
+  assert.ok(lost.over && lost.events.filter(e=>e==='lost').length===1);
+  const idle = new Flight('festival');
+  advance(idle,60,{slack:true});
+  assert.equal(idle.cuts,0,'permanent slack cannot farm cuts');
+  for(const edge of [.29,.62]) for(let seed=0;seed<8;seed++) {
+    const run = new Flight('festival',seed);
+    run.edge=edge;
+    for (let i=0;i<30/STEP;i++) {
+      run.step({...neutral(),dx:run.cuts%2?-1:1,pull:!!run.contact && i%60<18,slack:run.warning||run.attack>0});
+    }
+    assert.ok(run.cuts>=3 && !run.over);
+  }
+  const grip = new Flight('free');
+  advance(grip,.15,{pull:true});
+  assert.ok(grip.stroke>.8 && grip.body.reelSpeed<0);
+  advance(grip,.5,{slack:true});
+  assert.ok(grip.feeding>.9 && grip.stroke<.01 && grip.body.reelSpeed>0);
+  const roof = new Manja();
+  roof.shape(origin,new Vector3(30,5,-40),65,4,0);
+  for(const p of roof.points) {
+    if(p.z<-6 && p.z>-10 && p.x>3.5) assert.ok(p.y>2.76,'line clears parapet');
+  }
+  const catchRun = new Flight('festival');
+  catchRun.falling=2.09;
+  catchRun.strength=63;
+  catchRun.opponent.copy(catchRun.body.position);
+  advance(catchRun,.1,{});
+  assert.ok(catchRun.caught && catchRun.strength===85);
+  advance(catchRun,2.1,{});
+  assert.ok(!catchRun.caught && !catchRun.falling && catchRun.enemy===100);
+}
+console.log('Rooftop flight, curved collisions, slack, overpull, defense, consecutive cuts and catches passed.');
 console.log('All Patang unit tests passed.');

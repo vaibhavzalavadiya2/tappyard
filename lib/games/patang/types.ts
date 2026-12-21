@@ -60,6 +60,9 @@ export interface KiteEntity {
   vx: number;
   vy: number;
   bankAngle: number;
+  lineLength: number;
+  tension: number;
+  tailBend: number;
   s: number;
   maxS: number;
   cut: boolean;
@@ -81,6 +84,7 @@ export interface RivalState extends KiteEntity {
   alive: boolean;
   tactic: RivalTactic;
   tacticTimer: number;
+  contactGrace: number;
   catchable: boolean;
   caught: boolean;
   stubPoint?: Point2D;
@@ -140,8 +144,6 @@ export interface PatangSimulationState {
   target: Point2D;
   rivals: RivalState[];
   duels: ActiveDuel[];
-  lastDuelRivals: ActiveDuel[];
-  pechaGraceTimer: number;
   gust: ThermalGust;
   dheelActive: boolean;
   slackCharge: number;
@@ -154,6 +156,7 @@ export interface PatangSimulationState {
   dashTimer: number;
   dashCooldown: number;
   windX: number;
+  windTravel: number;
   spoolAngle: number;
   combo: number;
   perfectPulls: number;

@@ -41,6 +41,7 @@ import {
   totalPatangStars,
   triggerKheench,
   triggerSwoopKheench,
+  windAt,
 } from '@/lib/games/patang/logic';
 import { renderPatangScene } from '@/lib/games/patang/renderer';
 import type {
@@ -80,6 +81,7 @@ interface HudSnapshot {
   hotManjha: boolean;
   upperAdv: boolean;
   windKnots: number;
+  lineLoad: number;
   windDir: 'E' | 'W';
   rivalsLeft: number;
   totalRivals: number;
@@ -151,6 +153,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     hotManjha: false,
     upperAdv: false,
     windKnots: 6,
+    lineLoad: 3,
     windDir: 'E',
     rivalsLeft: 1,
     totalRivals: 1,
@@ -190,6 +193,11 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
   const activePattern = KITE_PATTERNS[kitePattern];
 
   const setScreenSync = useCallback((next: PatangScreen) => {
+    keysRef.current.clear();
+    dragPointerRef.current = null;
+    dheelPointerRef.current = null;
+    simRef.current.pointerGuiding = false;
+    simRef.current.dheelActive = false;
     screenRef.current = next;
     setScreen(next);
   }, []);
@@ -281,7 +289,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
   }, []);
 
   const syncHudFromSim = useCallback((sim: PatangSimulationState) => {
-    const playerPct = Math.max(0, Math.round(sim.player.s));
+    const playerPct = sim.player.s > 0 ? Math.max(1, Math.round(sim.player.s)) : 0;
     const duelLive = sim.duels.length > 0 && sim.outcome === 'none';
     const effZone = getEffectiveZone(sim);
     const effSpeed = getEffectiveSpeed(sim);
@@ -305,6 +313,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     const slackCharge = Math.round(sim.slackCharge);
     const manjhaHeat = Math.round(sim.manjhaHeat);
     const windKnots = Math.round(Math.abs(sim.windX) * 0.45) + 4;
+    const lineLoad = Math.round(sim.player.tension * 10);
     const windDir: 'E' | 'W' = sim.windX >= 0 ? 'E' : 'W';
     const spoolDeg = Math.round((sim.spoolAngle * 57.3) / 18) * 18;
 
@@ -341,6 +350,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         prev.hotManjha === sim.hotManjha &&
         prev.upperAdv === (sim.angleAdv === 'upper') &&
         prev.windKnots === windKnots &&
+        prev.lineLoad === lineLoad &&
         prev.windDir === windDir &&
         prev.rivalsLeft === rivalsLeft &&
         prev.totalRivals === sim.rivals.length &&
@@ -367,6 +377,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         hotManjha: sim.hotManjha,
         upperAdv: sim.angleAdv === 'upper',
         windKnots,
+        lineLoad,
         windDir,
         rivalsLeft,
         totalRivals: sim.rivals.length,
@@ -381,6 +392,13 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
       };
     });
   }, []);
+
+  function returnToMenu() {
+    simRef.current = createInitialSimulation(currentLevel, kitIdRef.current, kitePatternRef.current);
+    syncHudFromSim(simRef.current);
+    setResultInfo(null);
+    setScreenSync('menu');
+  }
 
   const openIntroForLevel = useCallback(
     (levelId: number) => {
@@ -645,6 +663,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
 
         const prevCuts = sim.rivals.filter((r) => !r.alive).length;
         const ev = stepPatangSimulation(sim, dt);
+        patangAudio.updateWind(sim.windX, sim.player.tension);
         const nowCuts = sim.rivals.filter((r) => !r.alive).length;
 
         const effZone = getEffectiveZone(sim);
@@ -662,13 +681,13 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         // Subtle tactile Charkhi ratchet clicks when feeding Dheel or yanking Kheench
         if (Math.abs(sim.spoolAngle - lastSpoolTickRef.current) >= 2.8) {
           lastSpoolTickRef.current = sim.spoolAngle;
-          if (sim.dheelActive || sim.pullRecoil > 0.25 || sim.dashTimer > 0) {
-            patangAudio.playSpoolClick(sim.dheelActive);
+          if (Math.abs(sim.spoolSpeed) > 4) {
+            patangAudio.playSpoolClick(sim.spoolSpeed < 0);
           }
         }
         if (sim.duels.length > 0 && sim.outcome === 'none') {
           sawSoundClockRef.current += dt;
-          if (sawSoundClockRef.current >= 0.24) {
+          if (sawSoundClockRef.current >= 0.36 - sim.player.tension * 0.2) {
             sawSoundClockRef.current = 0;
             patangAudio.playSawSpark(sim.hotManjha);
           }
@@ -705,7 +724,8 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         syncHudFromSim(sim);
       } else if (mode === 'menu' || mode === 'intro') {
         sim.time += dt;
-        sim.windX = Math.sin(sim.time * 0.6) * 24;
+        sim.windX = windAt(sim.time);
+        sim.windTravel += sim.windX * dt;
         for (const r of sim.rivals) {
           if (!r.alive) continue;
           const sp = r.spec;
@@ -748,6 +768,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
       return;
     }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (dragPointerRef.current !== null) return;
     dragPointerRef.current = e.pointerId;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -764,10 +785,10 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
   };
 
   const releaseCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (dragPointerRef.current !== e.pointerId) return;
     if (e.pointerType !== 'mouse' || !glideSteerRef.current) {
       simRef.current.pointerGuiding = false;
     }
-    if (dragPointerRef.current !== e.pointerId) return;
     dragPointerRef.current = null;
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -795,6 +816,8 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
     }
   };
 
+  const lastCut = hud.rivalsLeft === 0;
+  const canCatch = lastCut && hud.rivals.some(r => r.catchable);
   const nextLevelObj = PATANG_LEVELS.find((l) => l.id === currentLevel.id + 1);
   const totalEarnedStars = totalPatangStars(storage);
 
@@ -805,7 +828,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
       data-screen={screen}
     >
       {/* Unified Theater Container: Focused Single-Column on Mobile/Tablet, 3-Column Championship Console on lg Desktop */}
-      <div className="relative flex h-full w-full max-w-[440px] lg:max-w-[980px] items-center justify-center gap-5">
+      <div className="relative flex h-full w-full max-w-[560px] lg:max-w-[1080px] items-center justify-center gap-5">
         {/* LEFT DESKTOP PANEL: Charkhi Spool, Manjha Kit & Wind Telemetry */}
         <aside className="hidden lg:flex h-full max-h-[640px] w-[236px] shrink-0 flex-col justify-between gap-2.5 overflow-y-auto py-1 pr-0.5">
           <div className="pt-card flex flex-col gap-2.5 rounded-2xl p-3.5">
@@ -948,10 +971,10 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
         </aside>
 
         {/* CENTER ARENA COLUMN (Preserved for Mobile, Tablet & Desktop) */}
-        <div className="relative flex h-full w-full max-w-[440px] flex-col items-center justify-between gap-1.5 sm:gap-2">
+        <div className="relative flex h-full w-full max-w-[560px] flex-col items-center justify-between gap-1.5 sm:gap-2">
           {/* Top Paper-and-Ink Compact HUD Strip */}
           <div className="flex w-full shrink-0 items-center justify-between gap-1.5 px-0.5 sm:px-1">
-            <div className="flex items-center gap-1 rounded-full border-2 border-[#3b2a20] bg-[#fffaf0] px-2 sm:px-2.5 py-1 text-xs font-bold shadow-[0_3px_0_#3b2a20] shrink-0">
+            <div className="flex min-w-0 items-center gap-1 rounded-full border-2 border-[#3b2a20] bg-[#fffaf0] px-2 sm:px-2.5 py-1 text-xs font-bold shadow-[0_3px_0_#3b2a20]">
               <span className="sm:hidden">D{currentLevel.id}</span>
               <span className="hidden sm:inline">Duel {currentLevel.id}</span>
               <span className="text-[#e4572e]">·</span>
@@ -1056,6 +1079,10 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                       </span>
                     )}
                   </div>
+                  <div className="pt-tension" aria-label={'Line tension ' + hud.lineLoad * 10 + '%'}>
+                    {hud.lineLoad <= 1 ? 'Slack' : hud.lineLoad >= 7 ? 'Taut' : 'Line'}
+                    <span><i style={{width: hud.lineLoad * 10 + '%'}} /></span>
+                  </div>
                   <div className="flex items-center gap-1 rounded-full border border-[#3b2a20]/80 bg-[#fffaf0]/90 px-2 py-0.5 text-[10px] font-bold shadow-xs">
                     <span className="tabular-nums">{hud.score.toLocaleString()} pts</span>
                     {hud.combo >= 2 && (
@@ -1071,7 +1098,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
               {screen === 'menu' && (
                 <div
                   data-testid="pt-menu"
-                  className="absolute inset-0 z-20 flex flex-col justify-between gap-1.5 sm:gap-2 bg-[#fff1d6]/72 backdrop-blur-[2px] p-2.5 sm:p-3.5"
+                  className="pt-scroll absolute inset-0 z-20 flex flex-col justify-between gap-1.5 sm:gap-2 bg-[#fff1d6]/72 backdrop-blur-[2px] p-2.5 sm:p-3.5"
                 >
                   <div className="pt-card rounded-2xl px-3 py-2 text-center">
                     <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#3b2a20] bg-[#f2a900] px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#3b2a20]">
@@ -1213,12 +1240,12 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
               {screen === 'intro' && (
                 <div
                   data-testid="pt-intro"
-                  className="absolute inset-0 z-20 flex flex-col justify-between bg-[#3b2a20]/25 p-3.5 sm:p-4 backdrop-blur-[1.5px]"
+                  className="pt-scroll absolute inset-0 z-20 flex flex-col justify-between bg-[#3b2a20]/25 p-3.5 sm:p-4 backdrop-blur-[1.5px]"
                 >
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => setScreenSync('menu')}
+                      onClick={returnToMenu}
                       className="pt-btn rounded-full bg-[#fffaf0] px-3 py-1 text-xs font-bold cursor-pointer"
                     >
                       ← Rivals
@@ -1268,7 +1295,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
               {screen === 'paused' && (
                 <div
                   data-testid="pt-paused"
-                  className="absolute inset-0 z-20 flex items-center justify-center bg-[#3b2a20]/45 p-5 backdrop-blur-xs"
+                  className="pt-scroll absolute inset-0 z-20 flex items-center justify-center bg-[#3b2a20]/45 p-5 backdrop-blur-xs"
                 >
                   <div className="pt-card flex w-full max-w-[270px] flex-col items-center gap-3 rounded-2xl p-5 text-center">
                     <h2 className="pt-display text-3xl text-[#3b2a20]">PAUSED</h2>
@@ -1294,7 +1321,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                     </button>
                     <button
                       type="button"
-                      onClick={() => setScreenSync('menu')}
+                      onClick={returnToMenu}
                       className="pt-btn w-full rounded-xl bg-[#fffaf0] py-2 text-xs font-bold text-[#3b2a20] cursor-pointer"
                     >
                       Choose Rival
@@ -1308,7 +1335,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                 <div
                   data-testid="pt-result"
                   data-outcome={resultInfo.outcome}
-                  className="absolute inset-0 z-20 flex items-center justify-center bg-[#3b2a20]/45 p-4 backdrop-blur-xs"
+                  className="pt-scroll absolute inset-0 z-20 flex items-center justify-center bg-[#3b2a20]/45 p-4 backdrop-blur-xs"
                 >
                   <div className="pt-card flex w-full max-w-[305px] flex-col items-center gap-2.5 rounded-2xl p-4 sm:p-5 text-center">
                     <div
@@ -1414,7 +1441,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
 
                     <button
                       type="button"
-                      onClick={() => setScreenSync('menu')}
+                      onClick={returnToMenu}
                       className="pt-btn w-full rounded-xl bg-[#fffaf0] py-2 text-xs font-bold text-[#3b2a20] cursor-pointer"
                     >
                       All Rivals
@@ -1427,14 +1454,15 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
 
           {/* Bottom Dual-Action Tactical Control Deck (shown during flight/pause) or compact guide pill in Menu */}
           {(screen === 'playing' || screen === 'paused') ? (
-            <div className="flex w-full shrink-0 items-stretch justify-between gap-1.5 sm:gap-2 px-0.5 pb-0.5">
+            <div className="pt-controls flex w-full shrink-0 items-stretch justify-between gap-1.5 sm:gap-2 px-0.5 pb-0.5">
               {/* DHEEL Button (Slack / Wind Climb / Dodge Rival Pull!) */}
               <button
                 type="button"
                 data-testid="pt-dheel"
-                disabled={screen !== 'playing'}
+                disabled={screen !== 'playing' || lastCut || hud.playerPct === 0}
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  if (dheelPointerRef.current !== null || e.button !== 0) return;
                   dheelPointerRef.current = e.pointerId;
                   try {
                     e.currentTarget.setPointerCapture(e.pointerId);
@@ -1467,26 +1495,26 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                     ? 'Hold Now!'
                     : hud.dheelActive
                       ? 'Soaring ↑'
-                      : 'Shift · Soar'}
+                      : 'Hold · Slack'}
                 </span>
               </button>
 
               {/* Center Compact Status & Tension Pod */}
               <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border-2 border-[#3b2a20] bg-[#fffaf0] px-2.5 py-1 text-[10.5px] font-bold shadow-[0_3px_0_#3b2a20]">
-                <span className="truncate text-[#e4572e]">
-                  {hud.duelLive
+                <span className="text-[#ad391e] leading-tight">
+                  {lastCut ? (canCatch ? 'Catch the loose kite!' : 'Kai Po Che!') : hud.duelLive
                     ? hud.inSweetSpot
                       ? 'NOW! Tap KHEENCH in green zone!'
                       : hud.rivalWarning
                         ? 'RIVAL PULL! Hold DHEEL!'
-                        : 'Crossed! Time the green bar…'
+                        : 'Crossed! Wait for green'
                     : hud.rivalsLeft === 1
-                      ? 'Drag or Swoop across string'
-                      : `Cross ${hud.rivalsLeft} strings or Swoop!`}
+                      ? 'Cross the rival line'
+                      : `Cross a line · ${hud.rivalsLeft} rivals`}
                 </span>
                 <div className="mt-0.5 flex items-center justify-between gap-1 text-[9.5px] font-semibold text-[#3b2a20]/70">
                   <span className="truncate">
-                    {hud.rivalExposed
+                    {lastCut ? (canCatch ? 'Steer into it' : 'Duel won') : hud.rivalExposed
                       ? '⚡ Counter 1.6x!'
                       : hud.hotManjha
                         ? '🔥 Hot Manjha +22%'
@@ -1494,9 +1522,9 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                           ? '▲ Upper Cut +18%'
                           : hud.slackCharge >= 60
                             ? '⚡ Whip Charged'
-                            : 'Space Cut · Shift Slack'}
+                            : 'Pull in green'}
                   </span>
-                  <span className="shrink-0 tabular-nums">{hud.windDir === 'E' ? '→' : '←'}{hud.windKnots}kt</span>
+                  <span className="hidden sm:inline shrink-0 tabular-nums">{hud.windDir === 'E' ? '→' : '←'}{hud.windKnots}kt</span>
                 </div>
               </div>
 
@@ -1504,7 +1532,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
               <button
                 type="button"
                 data-testid="pt-kheench"
-                disabled={screen !== 'playing'}
+                disabled={screen !== 'playing' || lastCut || hud.playerPct === 0}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   handleKheench();
@@ -1526,7 +1554,7 @@ export default function PatangClient({ fontClassName, availableAssets }: PatangC
                   {screen === 'playing' && hud.inSweetSpot ? 'PULL NOW!' : 'KHEENCH!'}
                 </span>
                 <span className="relative z-10 mt-0.5 block text-[9.5px] font-bold uppercase tracking-wide opacity-90">
-                  {!hud.duelLive
+                  {lastCut ? 'Line cut' : !hud.duelLive
                     ? 'Swoop Slash'
                     : hud.rivalExposed
                       ? 'Counter 1.6x!'

@@ -39,7 +39,7 @@ export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
   { id: 'bendroom', title: 'BENDROOM', unit: 'stars', storageKey: 'tappyard-bendroom-best' },
   { id: 'jam-out', title: 'Jam Out', unit: 'pts' },
   { id: 'tension', title: 'TENSION', unit: 'pts', storageKey: 'tappyard-tension-best' },
-  { id: 'patang', title: 'Patang', unit: 'stars' },
+  { id: 'patang', title: 'Patang', unit: 'pts', storageKey: 'pt.festival.best' },
   { id: 'gyroglide', title: 'GYROGLIDE', unit: 'stars' },
   { id: 'project-mender', title: 'Project Mender', unit: 'stars' },
   { id: 'slip-shatter', title: 'Slip Shatter', unit: 'pts', storageKey: 'tappyard-slipshatter-best' },
@@ -92,22 +92,6 @@ export function getGameBestScore(gameId: GameStatId): number {
       return typeof parsed.bestDrop === 'number' && Number.isFinite(parsed.bestDrop)
         ? Math.max(0, Math.floor(parsed.bestDrop))
         : 0;
-    } catch {
-      return 0;
-    }
-  }
-
-  if (gameId === 'patang') {
-    try {
-      const raw = localStorage.getItem('pt.v1');
-      if (!raw) return 0;
-      const parsed = JSON.parse(raw) as { best?: Record<string, number> };
-      if (!parsed.best || typeof parsed.best !== 'object') return 0;
-      let sum = 0;
-      for (const v of Object.values(parsed.best)) {
-        if (typeof v === 'number' && Number.isFinite(v) && v > 0) sum += Math.floor(v);
-      }
-      return sum;
     } catch {
       return 0;
     }
@@ -217,14 +201,6 @@ export function setGameBestScore(
     } catch {
       return cleanScore;
     }
-  }
-
-  if (gameId === 'patang') {
-    const current = getGameBestScore('patang');
-    if (!options?.silentSync && cleanScore > current) {
-      notifyLocalDataChanged('score');
-    }
-    return Math.max(current, cleanScore);
   }
 
   if (gameId === 'gyroglide' || gameId === 'project-mender') {

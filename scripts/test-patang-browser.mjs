@@ -132,75 +132,30 @@ async function navigate(urlPath) {
   await loaded;
 }
 
-async function playAndWinLevel(levelId, mobile) {
-  await until(`document.querySelector('[data-testid="pt-intro"]')`);
-  await evaluate(`document.querySelector('[data-testid="pt-start-duel"]').click()`);
-  await until(`document.querySelector('[data-screen="playing"]')`);
-
-  // Target zones aligned cleanly with each rival's horizontal orbit (anchor -> kite crossing)
-  const lanes =
-    levelId === 1
-      ? [0.75, 0.82, 0.65]
-      : levelId === 2
-        ? [0.76, 0.8, 0.7]
-        : [0.55, 0.62, 0.72, 0.82, 0.9];
-
-  const box = await evaluate(`(()=>{const r=document.querySelector('[data-testid="pt-canvas"]').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()`);
-  const deadline = Date.now() + 35000;
-  let laneTick = 0;
-
-  while (Date.now() < deadline) {
-    const screen = await evaluate(`document.querySelector('[data-screen]')?.getAttribute('data-screen')`);
-    if (screen === 'result') break;
-
-    const laneX = lanes[Math.floor(laneTick / 8) % lanes.length];
-    const px = Math.round(box.x + box.w * laneX);
-    const py = Math.round(box.y + box.h * (0.58 + (laneTick % 3) * 0.04));
-
-    if (mobile) {
-      await send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x: px, y: py, id: 1 }],
-      });
-      await send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x: px, y: py - 10, id: 1 }],
-      });
-      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    } else {
-      await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, x: px, y: py });
-      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', buttons: 1, x: px, y: py });
-      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', x: px, y: py });
-    }
-
-    // Watch live timing window tightly for a clean green-zone KHEENCH press
-    for (let s = 0; s < 5; s++) {
-      const ready = await evaluate(`
-        document.querySelector('[data-screen]')?.getAttribute('data-screen') === 'result'
-          ? 'DONE'
-          : document.body.innerText.includes('NOW! Tap KHEENCH in green zone!')
-            ? 'HIT'
-            : ''
-      `);
-      if (ready === 'DONE') break;
-      if (ready === 'HIT') {
-        if (mobile) {
-          const btn = await evaluate(`(()=>{const r=document.querySelector('[data-testid="pt-kheench"]').getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};})()`);
-          await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: btn.x, y: btn.y, id: 2 }] });
-          await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        } else {
-          await send('Input.dispatchKeyEvent', { type: 'keyDown', code: 'Space', key: ' ' });
-          await send('Input.dispatchKeyEvent', { type: 'keyUp', code: 'Space', key: ' ' });
-        }
-        break;
-      }
-      await new Promise((r) => setTimeout(r, 28));
-    }
-    laneTick++;
-  }
-
-  await until(`document.querySelector('[data-testid="pt-result"][data-outcome="win"]')`, 8000);
-  console.log(`${mobile ? 'Portrait mobile' : 'Desktop'} Duel ${levelId} won cleanly!`);
+const wait = ms => new Promise(resolve=>setTimeout(resolve,ms))
+const key = (code,down) => send('Input.dispatchKeyEvent',{type:down?'keyDown':'keyUp',code,key:code==='Space'?' ':code.slice(3)})
+async function click(selector) {
+  await until(`document.querySelector('${selector}')`)
+  await evaluate(`document.querySelector('${selector}').click()`)
+}
+async function center(selector, x=.5, y=.5, id=1) {
+  const rect = await evaluate(`document.querySelector('${selector}').getBoundingClientRect().toJSON()`)
+  return {id,x:rect.left+rect.width*x,y:rect.top+rect.height*y}
+}
+const touch = (type,...touchPoints) => send('Input.dispatchTouchEvent',{type,touchPoints})
+async function tap(selector) {
+  await until(`document.querySelector('${selector}')`)
+  await touch('touchStart',await center(selector))
+  await touch('touchEnd')
+}
+async function assertFlightVisible() {
+  await until("document.documentElement.classList.contains('pk-flying')")
+  assert.ok(await evaluate(`(() => {
+    const rect=document.querySelector('.pk-stage canvas').getBoundingClientRect()
+    return scrollY===0 && rect.height>innerHeight*.75 && rect.top>=0 &&
+      Math.abs(rect.bottom-innerHeight)<2 &&
+      document.getElementById('game-details').getBoundingClientRect().top>=innerHeight-1
+  })()`),'Expected full flight area with the guide below the viewport')
 }
 
 try {
@@ -214,30 +169,119 @@ try {
     urls: ['*googletagmanager.com*', '*clarity.ms*', '*supabase.co*', '*google-analytics.com*'],
   });
 
-  // 1) Desktop pass: beats Level 1, Level 2, Level 3 + Pause test
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
-  await navigate('/games/patang');
-  await until(`document.querySelector('[data-testid="pt-play-menu"]')`);
-  await evaluate(`localStorage.removeItem('pt.v1')`);
-  await evaluate(`document.querySelector('[data-testid="pt-play-menu"]').click()`);
+  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false})
+  await navigate('/games/patang')
+  await until("document.querySelector('.pk-sky canvas[data-engine^=three]')",30000)
+  assert.ok(await evaluate("!!document.querySelector('.pk-sky canvas').getContext('webgl2')"),'Expected a 3D canvas')
+  await click('[aria-label="How to fly"]')
+  await click('.pk-panel .pk-gold')
+  await click('[aria-label="Next kite"]')
+  await until("localStorage.getItem('pt.festival.sail')==='1'")
+  await click('.pk-modes .pk-gold')
+  await until("document.querySelector('[data-mode=festival]')")
+  await key('KeyD',true)
+  await until("document.querySelector('.pk-ready')",30000)
+  for (let i=0;i<10;i++) {
+    await key('Space',true)
+    await wait(105)
+    await key('Space',false)
+    await wait(310)
+    if (await evaluate("Number(localStorage.getItem('pt.festival.best'))>0")) break
+  }
+  await key('KeyD',false)
+  await until("document.querySelector('[data-cuts=\"1\"]')")
+  await click('[aria-label="Pause"]')
+  await click('.pk-panel .pk-gold')
+  await until("document.querySelector('.pk-play')")
+  await key('Space',true)
+  await until("document.querySelector('#pk-title')?.textContent==='String cut!'")
+  await key('Space',false)
+  await click('.pk-panel .pk-gold')
+  await until("document.querySelector('[data-cuts=\"0\"]')")
+  console.log('Festival cut, saved best, pause, overpull, break and replay passed.')
 
-  await playAndWinLevel(1, false);
-  await evaluate(`document.querySelector('[data-testid="pt-next-level"]').click()`);
-  await playAndWinLevel(2, false);
-  await evaluate(`document.querySelector('[data-testid="pt-next-level"]').click()`);
-  await playAndWinLevel(3, false);
+  await send('Emulation.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36',platform:'Android'})
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:3,mobile:true})
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5})
+  await navigate('/games/patang')
+  await until("document.querySelector('.pk-select span')?.textContent==='Neel'")
+  await until("document.querySelector('.pk-record strong')?.textContent==='1 cut'")
+  await evaluate("window.scrollTo({top:90,behavior:'instant'})")
+  await until('scrollY>60')
+  await tap('.pk-modes .pk-glass')
+  await until("document.querySelector('[data-mode=free]')")
+  await assertFlightVisible()
+  await until("document.querySelector('.pk-stage canvas[data-engine^=three]')")
+  const swipe = await center('.pk-sky canvas',.55,.76)
+  await touch('touchStart',swipe)
+  for(let n=1;n<=7;n++) await touch('touchMove',{...swipe,y:swipe.y-66*n})
+  await touch('touchEnd')
+  await assertFlightVisible()
+  const steer = await center('.pk-sky canvas',.73,.4)
+  const slack = await center('.pk-hands .pk-glass',.5,.5,2)
+  const pull = await center('.pk-hands .pk-gold',.5,.5,2)
+  assert.ok(pull.y<844 && slack.x>0 && pull.x<390)
+  await touch('touchStart',steer)
+  await touch('touchMove',{...steer,x:steer.x-45})
+  await touch('touchStart',{...steer,x:steer.x-45},slack)
+  await until("document.querySelector('.pk-hands .pk-glass')?.dataset.active==='true'")
+  await until("parseInt(document.querySelector('.pk-line').textContent)>58")
+  // With a partial touchEnd, Chrome releases the specified finger.
+  await touch('touchEnd',slack)
+  await touch('touchStart',steer,pull)
+  await until("document.querySelector('.pk-hands .pk-gold')?.dataset.active==='true'")
+  await until("parseInt(document.querySelector('.pk-line').textContent)<54")
+  await touch('touchEnd')
+  await assertFlightVisible()
+  const loss = await evaluate(`(() => {
+    const ext=document.querySelector('.pk-stage canvas').getContext('webgl2').getExtension('WEBGL_lose_context')
+    if (!ext) return false
+    ext.loseContext()
+    return true
+  })()`)
+  assert.ok(loss)
+  await until("document.querySelector('.pk-stage canvas[data-engine=canvas2d]')")
+  await assertFlightVisible()
+  await tap('[aria-label="Pause"]')
+  await until("!document.documentElement.classList.contains('pk-flying')")
+  await click('.pk-panel button:last-child')
+  await until("document.querySelector('.pk-modes')")
+  console.log('Portrait selection, persistence, steering with two-finger reel controls and return home passed.')
 
-  const saved = await evaluate(`JSON.parse(localStorage.getItem('pt.v1') || '{}')`);
-  assert.ok(saved.best && saved.best['1'] >= 1 && saved.best['2'] >= 1 && saved.best['3'] >= 1, 'Expected pt.v1 stars for levels 1..3');
-  console.log('Verified pt.v1 persistence:', JSON.stringify(saved));
-
-  // 2) Portrait mobile touch pass (Duel 1 + Pause via P)
-  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await navigate('/games/patang');
-  await until(`document.querySelector('[data-testid="pt-play-menu"]')`);
-  await evaluate(`document.querySelector('[data-testid="pt-play-menu"]').click()`);
-  await playAndWinLevel(1, true);
+  // Simulate an Android browser that cannot create a WebGL context at all.
+  const noGL=await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+    const original=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(kind,...args) {
+      return kind==='webgl2' ? null : original.call(this,kind,...args)
+    }
+  `})
+  await send('Emulation.setDeviceMetricsOverride',{width:360,height:720,deviceScaleFactor:3,mobile:true})
+  await navigate('/games/patang')
+  await until("document.querySelector('.pk-stage canvas[data-engine=canvas2d]')")
+  const visibleSail = `(() => {
+    const c=document.querySelector('.pk-stage canvas')
+    const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+    let blue=0
+    for(let i=0;i<pixels.length;i+=16)
+      if(pixels[i+3]>150 && pixels[i+2]>pixels[i]+50) blue++
+    return blue>220
+  })()`
+  await until(visibleSail)
+  await tap('.pk-modes .pk-gold')
+  await until("document.querySelector('[data-mode=festival]')")
+  await assertFlightVisible()
+  await until(visibleSail)
+  await key('KeyD',true)
+  await until("document.querySelector('.pk-ready')")
+  await key('KeyD',false)
+  await tap('[aria-label="Pause"]')
+  await until("document.querySelector('.pk-panel')")
+  await click('.pk-panel button:last-child')
+  await until("document.querySelector('.pk-modes')")
+  await evaluate("scrollTo({top:600,behavior:'instant'})")
+  await until('scrollY>=500')
+  await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:noGL.identifier})
+  console.log('Android Chrome emulation passed: scroll lock, graphics loss, no-WebGL kite visibility, guide access.')
 
   // 3) Guides load cleanly with zero console errors
   for (const guidePath of ['/guides/patang-kite-fighting-tips', '/guides/uttarayan-kite-festival-guide']) {

@@ -1,6 +1,7 @@
 // Pure geometry, timing, simulation, storage & seasonal date helpers (no DOM dependencies)
 
 import { KITE_PATTERNS, MANJHA_KITS, PATANG_CONFIG } from './config';
+import { fly, hand, lineCurve, linePoint, nearestLine, type LineCurve } from './flight';
 import type {
   ActiveDuel,
   KiteEntity,
@@ -60,51 +61,35 @@ function closestPointOnSeg(
   return { point: { x: cx, y: cy }, dist: Math.hypot(px - cx, py - cy) };
 }
 
-/** Intersection check covering both straight chord and visible quadratic sagged curve. */
-function checkStringCross(
-  ax: number,
-  ay: number,
-  px: number,
-  py: number,
-  rx1: number,
-  ry1: number,
-  rx2: number,
-  ry2: number,
-  tolerancePx = 0,
-): Point2D | null {
-  const straight = segHit(ax, ay, px, py, rx1, ry1, rx2, ry2);
-  if (straight) return straight;
+// Subdivide each visible line to subpixel accuracy. Only grant a short
+// near-contact window at the bridle during a dash or a recent crossing.
+function sampleLine(line: LineCurve) {
+  return Array.from({ length: 13 }, (_, i) => linePoint(line, i / 12));
+}
 
-  // Test the visibly rendered curved sag midpoint (~+14px sag)
-  const pmx = (ax + px) * 0.5;
-  const pmy = (ay + py) * 0.5 + 10;
-  const rmx = (rx1 + rx2) * 0.5;
-  const rmy = (ry1 + ry2) * 0.5 + 10;
-
-  const pSegs: [number, number, number, number][] = [
-    [ax, ay, pmx, pmy],
-    [pmx, pmy, px, py],
-  ];
-  const rSegs: [number, number, number, number][] = [
-    [rx1, ry1, rmx, rmy],
-    [rmx, rmy, rx2, ry2],
-  ];
-  for (const [a1, a2, b1, b2] of pSegs) {
-    for (const [c1, c2, d1, d2] of rSegs) {
-      const h = segHit(a1, a2, b1, b2, c1, c2, d1, d2);
-      if (h) return h;
+function checkStringCross(a: Point2D[], b: Point2D[], tolerance: number) {
+  for (let i = 1; i < a.length; i++) {
+    const u = a[i-1], v = a[i];
+    for (let j = 1; j < b.length; j++) {
+      const w = b[j-1], z = b[j];
+      const hit = segHit(u.x, u.y, v.x, v.y, w.x, w.y, z.x, z.y);
+      if (hit) return hit;
     }
   }
-
-  // Optional near-miss snap during Swoop Dash!
-  if (tolerancePx > 0) {
-    const mid = closestPointOnSeg((rx1 + rx2) * 0.5, (ry1 + ry2) * 0.5, ax, ay, px, py);
-    if (mid.dist <= tolerancePx) return mid.point;
-    const pMid = closestPointOnSeg((ax + px) * 0.5, (ay + py) * 0.5, rx1, ry1, rx2, ry2);
-    if (pMid.dist <= tolerancePx) return pMid.point;
+  if (tolerance <= 0) return null;
+  let nearest = null;
+  for (const [own, other] of [[a, b], [b, a]]) {
+    const tip = own[own.length-1];
+    for (let i = 1; i < other.length; i++) {
+      const u = other[i-1], v = other[i];
+      const { dist, point } = closestPointOnSeg(tip.x, tip.y, u.x, u.y, v.x, v.y);
+      if (dist < tolerance) {
+        tolerance = dist;
+        nearest = point;
+      }
+    }
   }
-
-  return null;
+  return nearest;
 }
 
 /** Timing gauge marker in 0..1. */
@@ -163,6 +148,9 @@ export function createPlayerKite(): KiteEntity {
     vx: 0,
     vy: 0,
     bankAngle: 0,
+    lineLength: 0,
+    tension: 0.32,
+    tailBend: 0,
     s: PATANG_CONFIG.PLAYER_MAX_STRING,
     maxS: PATANG_CONFIG.PLAYER_MAX_STRING,
     cut: false,
@@ -187,6 +175,7 @@ export function createRivalState(spec: RivalSpec, index: number): RivalState {
     alive: true,
     tactic: 'cruise',
     tacticTimer: 1.8 + index * 0.9,
+    contactGrace: 0,
     catchable: false,
     caught: false,
     x: clamp(spec.hx, PATANG_CONFIG.KITE_CLAMP.minX, PATANG_CONFIG.KITE_CLAMP.maxX),
@@ -194,6 +183,9 @@ export function createRivalState(spec: RivalSpec, index: number): RivalState {
     vx: 0,
     vy: 0,
     bankAngle: -0.1,
+    lineLength: 0,
+    tension: 0.32,
+    tailBend: 0,
     s: spec.S,
     maxS: spec.S,
     cut: false,
@@ -223,8 +215,6 @@ export function createInitialSimulation(
     target: { x: PATANG_CONFIG.PLAYER_START_X, y: PATANG_CONFIG.PLAYER_START_Y },
     rivals: level.rivals.map((spec, idx) => createRivalState(spec, idx)),
     duels: [],
-    lastDuelRivals: [],
-    pechaGraceTimer: 0,
     gust: {
       active: false,
       x: 180,
@@ -246,6 +236,7 @@ export function createInitialSimulation(
     dashTimer: 0,
     dashCooldown: 0,
     windX: windAt(0),
+    windTravel: 0,
     spoolAngle: 0,
     combo: 0,
     perfectPulls: 0,
@@ -305,7 +296,10 @@ export function setPatangDheel(
   }
   const turnedOn = !state.dheelActive && active;
   state.dheelActive = active;
-  if (!turnedOn) return false;
+  return turnedOn && dodgePull(state, rng);
+}
+
+function dodgePull(state: PatangSimulationState, rng: () => number) {
 
   // Immediate dodge check if a crossed rival is winding up or pulling!
   let dodged = false;
@@ -371,17 +365,15 @@ export function triggerSwoopKheench(
   state.dheelActive = false;
   state.dashTimer = PATANG_CONFIG.SWOOP_DASH_SEC;
   state.dashCooldown = PATANG_CONFIG.SWOOP_COOLDOWN_SEC;
-  state.spoolAngle += 3.6;
+  state.spoolSpeed = 18;
   state.manjhaHeat = clamp(state.manjhaHeat + 10, 0, 100);
 
   // Pull sharply toward nearest alive rival's string mid-section so open-sky KHEENCH engages!
-  const targetRival = state.rivals.find((r) => r.alive);
+  const aim = nearestLine(state);
   const p = state.player;
-  if (targetRival) {
-    const midX = targetRival.spec.ax * 0.42 + targetRival.x * 0.58;
-    const midY = PATANG_CONFIG.RIVAL_AY * 0.42 + targetRival.y * 0.58;
-    const dx = midX - p.x;
-    const dy = midY - p.y;
+  if (aim) {
+    const dx = aim.x - p.x;
+    const dy = aim.y - p.y;
     const dist = Math.hypot(dx, dy) || 1;
     const step = Math.min(48, Math.max(20, dist * 0.55));
     state.target = clampPlayerTarget(p.x + (dx / dist) * step, p.y + (dy / dist) * step);
@@ -418,7 +410,7 @@ export function triggerKheench(
 
   state.dheelActive = false;
   state.cooldown = PATANG_CONFIG.KHEENCH_COOLDOWN_SEC;
-  state.spoolAngle += 4.2;
+  state.spoolSpeed = 18;
 
   const isLivePlay = state.time > 0;
   const effZone = getEffectiveZone(state);
@@ -492,10 +484,12 @@ export function triggerKheench(
 
     // Physical pull impulse + recoil on player's kite & rooftop flyer (snap feel!)
     if (isLivePlay) {
-      state.player.vx -= 52;
-      state.player.vy += 32;
+      const anchor = hand(state);
+      const dx = anchor.x - state.player.x, dy = anchor.y - state.player.y;
+      const impulse = (whipBoost ? 205 : 145) / Math.max(1, Math.hypot(dx, dy));
+      state.player.vx += dx * impulse;
+      state.player.vy += dy * impulse;
       state.pullRecoil = 1;
-      state.spoolSpeed = 18;
       state.manjhaHeat = clamp(state.manjhaHeat + 18, 0, 100);
       state.hotManjha = state.manjhaHeat >= PATANG_CONFIG.HOT_MANJHA_THRESHOLD;
     }
@@ -665,7 +659,7 @@ export function stepPatangSimulation(
       continue;
     }
     pt.vy += (pt.kind === 'confetti' ? 85 : pt.kind === 'string' ? 35 : 140) * dt;
-    pt.x += pt.vx * dt;
+    pt.x += (pt.vx + (pt.kind === 'spark' ? 0 : state.windX * 0.7)) * dt;
     pt.y += pt.vy * dt;
     pt.rot += pt.spin * dt;
   }
@@ -687,52 +681,26 @@ export function stepPatangSimulation(
 
   const wind = windAt(state.time);
   state.windX = wind;
-  const { minX, maxX, minY, maxY } = PATANG_CONFIG.KITE_CLAMP;
+  state.windTravel += wind * dt;
   const kit = MANJHA_KITS[state.kitId] ?? MANJHA_KITS.bareilly;
 
   // Player kite update (active or falling if cut)
   const p = state.player;
   if (!p.cut) {
-    const prevX = p.x;
-    const prevY = p.y;
-    const followRate =
-      PATANG_CONFIG.PLAYER_FOLLOW_RATE *
-      (state.dashTimer > 0 ? 1.8 : state.dheelActive ? 1.24 : 1);
-    const follow = Math.min(1, dt * followRate);
-    const windMul = state.dheelActive
-      ? PATANG_CONFIG.WIND_PLAYER_SCALE * 1.45
-      : PATANG_CONFIG.WIND_PLAYER_SCALE;
-    const dheelLift = state.dheelActive ? -28 * dt : 0;
-
     if (state.dheelActive) {
-      state.target = clampPlayerTarget(state.target.x, state.target.y + dheelLift);
+      state.target = clampPlayerTarget(state.target.x, state.target.y - 28 * dt);
       state.slackCharge = clamp(state.slackCharge + 40 * kit.dheelGainMult * dt, 0, 100);
       state.manjhaHeat = Math.max(0, state.manjhaHeat - 34 * dt);
-      state.spoolSpeed = -9.5;
     } else {
       state.slackCharge = clamp(state.slackCharge + 4.5 * dt, 0, 100);
       state.manjhaHeat = Math.max(0, state.manjhaHeat - (state.duels.length > 0 ? 4 : 14) * dt);
-      const reelPull = state.dashTimer > 0 ? 15 : 1.5;
-      state.spoolSpeed = state.spoolSpeed > reelPull ? state.spoolSpeed * Math.max(0, 1 - dt * 5) + reelPull * dt * 5 : reelPull;
     }
-    state.spoolAngle += state.spoolSpeed * dt;
     state.hotManjha = state.manjhaHeat >= PATANG_CONFIG.HOT_MANJHA_THRESHOLD;
-
-    p.x = clamp(p.x + (state.target.x - p.x) * follow + wind * windMul * dt, minX, maxX);
-    p.y = clamp(p.y + (state.target.y - p.y) * follow + dheelLift * 0.5, minY, maxY);
-    p.vx = (p.x - prevX) / dt;
-    p.vy = (p.y - prevY) / dt;
-
-    // Aerodynamic nose bank: leans along velocity vector, noses up on DHEEL, sharp inward bite on KHEENCH/SWOOP
-    const targetBank = state.dheelActive
-      ? clamp(p.vx * 0.0022 - 0.14, -0.58, 0.45)
-      : state.pullRecoil > 0.15 || state.dashTimer > 0
-        ? clamp(p.vx * 0.0036 + 0.24, -0.68, 0.68)
-        : clamp(p.vx * 0.0028 + wind * 0.003, -0.62, 0.62);
-    p.bankAngle += (targetBank - p.bankAngle) * Math.min(1, dt * PATANG_CONFIG.BANK_RESPONSE);
+    fly(state, state.target, dt);
   } else {
-    p.cutVy += 190 * dt;
-    p.x += p.cutVx * dt + wind * 0.45 * dt;
+    p.cutVy = Math.min(105, p.cutVy + 145 * dt);
+    p.cutVx += (wind - p.cutVx) * dt * 1.4;
+    p.x += (p.cutVx + Math.sin(p.cutRot) * 25) * dt;
     p.y += p.cutVy * dt;
     p.cutRot += p.cutSpin * dt;
     p.alpha = Math.max(0, p.alpha - dt * 0.72);
@@ -741,8 +709,6 @@ export function stepPatangSimulation(
   // Rival kites update (alive motion + gentle glide-down catchable tumble when severed)
   for (const r of state.rivals) {
     if (r.alive) {
-      const prevX = r.x;
-      const prevY = r.y;
       const sp = r.spec;
       const lungeX = r.tactic === 'pulling' ? -14 : r.tactic === 'dheel' ? 16 : 0;
       const windupJitter = r.tactic === 'windup' ? Math.sin(state.time * 48) * 3.5 : 0;
@@ -756,20 +722,15 @@ export function stepPatangSimulation(
         sp.hy +
         Math.sin(state.time * sp.sp * 1.3 + sp.ph) * sp.ampy +
         (r.tactic === 'dheel' ? -18 : r.tactic === 'pulling' ? 10 : 0);
-      const rFollow = Math.min(1, dt * PATANG_CONFIG.RIVAL_FOLLOW_RATE);
-      r.x = clamp(r.x + (tx - r.x) * rFollow + wind * PATANG_CONFIG.WIND_RIVAL_SCALE * dt, minX, maxX);
-      r.y = clamp(r.y + (ty - r.y) * rFollow, minY, maxY);
-      r.vx = (r.x - prevX) / dt;
-      r.vy = (r.y - prevY) / dt;
-      const rBank = clamp(r.vx * 0.003 + (r.tactic === 'pulling' ? -0.22 : r.tactic === 'dheel' ? 0.16 : 0), -0.62, 0.62);
-      r.bankAngle += (rBank - r.bankAngle) * Math.min(1, dt * PATANG_CONFIG.BANK_RESPONSE);
+      fly(state, { x: tx, y: ty }, dt, r);
     } else if (r.cut && !r.caught) {
       if (r.stubTimer && r.stubTimer > 0) {
         r.stubTimer = Math.max(0, r.stubTimer - dt);
       }
       // Parachute glide-down above rooftops so skilled players can intercept ("LUTIYO!")
-      r.cutVy = Math.min(72, r.cutVy + 68 * dt);
-      r.x = clamp(r.x + (r.cutVx + Math.sin(state.time * 4 + r.seed) * 18 + wind * 0.35) * dt, 18, 342);
+      r.cutVy = Math.min(72, r.cutVy + (64 + Math.sin(2*r.cutRot) * 30) * dt);
+      r.cutVx += (wind * 0.8 - r.cutVx) * dt * 1.25;
+      r.x = clamp(r.x + (r.cutVx + Math.sin(r.cutRot) * 24) * dt, 18, 342);
       r.y += r.cutVy * dt;
       r.cutRot += r.cutSpin * dt;
       if (r.y > PATANG_CONFIG.GY - 16) {
@@ -898,22 +859,21 @@ export function stepPatangSimulation(
 
   // Detect segment & curve intersections between player string and alive rival strings
   const prevDuelCount = state.duels.length;
-  const tol = state.dashTimer > 0 ? 18 : 0;
-  let activeDuels: ActiveDuel[] = [];
+  const activeDuels: ActiveDuel[] = [];
   if (!p.cut) {
+    const playerLine = sampleLine(lineCurve(state));
     for (const r of state.rivals) {
       if (!r.alive) continue;
-      const hit = checkStringCross(
-        PATANG_CONFIG.AX,
-        PATANG_CONFIG.AY,
-        p.x,
-        p.y,
-        r.spec.ax,
-        PATANG_CONFIG.RIVAL_AY,
-        r.x,
-        r.y,
-        tol,
-      );
+      const rivalLine = sampleLine(lineCurve(state, r));
+      let hit = checkStringCross(playerLine, rivalLine, state.dashTimer > 0 ? 9 : 0);
+      // Contact with one rival must not extend the grace period of another.
+      if (hit) r.contactGrace = PATANG_CONFIG.PECHA_GRACE_SEC;
+      else if (!state.dheelActive && r.contactGrace > 0) {
+        hit = checkStringCross(playerLine, rivalLine, 12);
+        r.contactGrace = hit ? Math.max(0, r.contactGrace - dt) : 0;
+      } else {
+        r.contactGrace = 0;
+      }
       if (hit) {
         const adv: 'upper' | 'neutral' = p.y < r.y - 12 ? 'upper' : 'neutral';
         activeDuels.push({ rivalIndex: r.index, hitPoint: hit, advantage: adv });
@@ -948,34 +908,6 @@ export function stepPatangSimulation(
     }
   }
 
-  // Sticky Pecha grace window prevents timing gauge dropping mid-click across slight wobble
-  if (activeDuels.length > 0) {
-    state.pechaGraceTimer = PATANG_CONFIG.PECHA_GRACE_SEC;
-    state.lastDuelRivals = activeDuels;
-  } else if (state.pechaGraceTimer > 0 && !state.dheelActive && !p.cut) {
-    const aliveWarm = state.lastDuelRivals
-      .filter((d) => state.rivals[d.rivalIndex]?.alive)
-      .map((d) => {
-        const r = state.rivals[d.rivalIndex];
-        return {
-          rivalIndex: d.rivalIndex,
-          advantage: d.advantage,
-          hitPoint: {
-            x: clamp((p.x + r.x) * 0.5, 24, 336),
-            y: clamp((p.y + r.y) * 0.5 + 32, 64, 320),
-          },
-        };
-      });
-    if (aliveWarm.length > 0) {
-      state.pechaGraceTimer = Math.max(0, state.pechaGraceTimer - dt);
-      activeDuels = aliveWarm;
-    } else {
-      state.pechaGraceTimer = 0;
-    }
-  } else {
-    state.pechaGraceTimer = 0;
-  }
-
   state.duels = activeDuels;
   if (prevDuelCount === 0 && activeDuels.length > 0) {
     events.duelStarted = true;
@@ -996,8 +928,7 @@ export function stepPatangSimulation(
     if (r.tactic === 'windup') {
       // Holding DHEEL dodges the rival lunge cleanly!
       if (state.dheelActive && activeRivalIndices.has(r.index)) {
-        setPatangDheel(state, true, rng);
-        events.dheelDodged = true;
+        events.dheelDodged = dodgePull(state, rng);
         continue;
       }
       if (r.tacticTimer <= 0) {
@@ -1044,7 +975,10 @@ export function stepPatangSimulation(
   // Advance gauge & apply passive duel friction
   if (activeDuels.length > 0) {
     state.clock += dt;
-    state.manjhaHeat = clamp(state.manjhaHeat + PATANG_CONFIG.MANJHA_SAW_HEAT_RATE * dt, 0, 100);
+    // Slack line slides with little abrasion. A fast, loaded reel bites harder.
+    const friction = state.dheelActive ? 0.26 :
+      0.88 + p.tension * 0.28 + Math.min(0.22, Math.abs(state.spoolSpeed) * 0.012);
+    state.manjhaHeat = clamp(state.manjhaHeat + PATANG_CONFIG.MANJHA_SAW_HEAT_RATE * friction * dt, 0, 100);
     state.hotManjha = state.manjhaHeat >= PATANG_CONFIG.HOT_MANJHA_THRESHOLD;
     const heatMult = state.hotManjha ? PATANG_CONFIG.HOT_MANJHA_DPS_MULT : 1;
     const rivalDps =
@@ -1056,7 +990,7 @@ export function stepPatangSimulation(
       if (!r || !r.alive) continue;
       const playerFrictionMult = state.dheelActive ? 0.35 : 1;
       const advMult = d.advantage === 'upper' ? PATANG_CONFIG.UPPER_CUT_BONUS : 1;
-      r.s = Math.max(0, r.s - rivalDps * advMult * dt);
+      r.s = Math.max(0, r.s - rivalDps * advMult * friction * dt);
       p.s = Math.max(
         0,
         p.s - PATANG_CONFIG.PLAYER_PASSIVE_DPS * r.spec.aggr * playerFrictionMult * dt,
@@ -1093,10 +1027,11 @@ export function stepPatangSimulation(
       r.cut = true;
       r.catchable = true;
       r.caught = false;
-      r.stubPoint = { x: (r.spec.ax + r.x) * 0.5, y: (PATANG_CONFIG.RIVAL_AY + r.y) * 0.5 + 10 };
+      r.stubPoint = activeDuels.find(d => d.rivalIndex === r.index)?.hitPoint ?? linePoint(lineCurve(state, r), 0.5);
       r.stubTimer = 0.72;
-      r.cutVx = (r.x > 180 ? -22 : 26) + (rng() - 0.5) * 24;
-      r.cutVy = -26;
+      r.cutRot = r.bankAngle;
+      r.cutVx = r.vx * 0.65 + (rng() - 0.5) * 24;
+      r.cutVy = r.vy * 0.35 - 26;
       r.cutSpin = (rng() > 0.5 ? 1 : -1) * (2.4 + rng() * 1.6);
       events.cutsCount += 1;
       newCutsThisTick += 1;
@@ -1118,11 +1053,11 @@ export function stepPatangSimulation(
       });
 
       // Severed cotton string curl ribbon
+      const severed = lineCurve(state, r);
       for (let s = 0; s < 7; s++) {
         const ratio = (s + 1) / 8;
         addParticle(state.particles, {
-          x: r.spec.ax * ratio + r.x * (1 - ratio),
-          y: PATANG_CONFIG.RIVAL_AY * ratio + r.y * (1 - ratio),
+          ...linePoint(severed, ratio),
           vx: (rng() - 0.4) * 28,
           vy: 18 + rng() * 24,
           life: 0.9 + rng() * 0.4,
@@ -1168,8 +1103,9 @@ export function stepPatangSimulation(
   } else if (p.s <= 0) {
     p.s = 0;
     p.cut = true;
-    p.cutVx = -35;
-    p.cutVy = -28;
+    p.cutRot = p.bankAngle;
+    p.cutVx = p.vx * 0.45;
+    p.cutVy = p.vy * 0.25 - 28;
     p.cutSpin = -3.8;
     events.playerCut = true;
     state.outcome = 'lose';

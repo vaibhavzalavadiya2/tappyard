@@ -111,16 +111,16 @@ export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
   patang: {
     id: 'patang',
     tagline: 'Indian Kite Fighting Game',
-    heroTag: 'NEW KITE DUELS',
-    controlsShort: 'Drag Sky / Space KHEENCH',
+    heroTag: 'UTTARAYAN',
+    controlsShort: 'Drag to steer · E / Space',
     controlsLines: [
-      'Drag anywhere in the sky with thumb or mouse (or WASD / Arrows) to cross rival strings',
-      'Wait for the duel gauge marker to enter green, then press KHEENCH (or Space)',
-      'Mistiming a pull loses 12% string (DHEEL!); cut every rival kite for 1–3 stars',
+      'Drag on the sky or use WASD or arrows to turn and cross strings.',
+      'Tap Kheench (Space) when the strings spark. Release between pulls.',
+      'Hold Dheel (E) to slip a rival attack, then chase a falling kite to repair your string.',
     ],
-    sessionInfo: '3 Rooftop Duels · Touch & Keys',
+    sessionInfo: 'Festival & Free Flight · Touch & Keys',
     hasDailyMode: false,
-    scoreUnit: 'stars',
+    scoreUnit: 'pts',
     nextGameId: 'tension',
   },
   tension: {

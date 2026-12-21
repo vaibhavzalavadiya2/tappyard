@@ -219,7 +219,7 @@ export default function HomeSeoSections() {
                 className="p-3 rounded-xl bg-[#0B0F19]/65 border border-[#263044] hover:border-[#F59E0B]/50 text-[#A1AEC2] hover:text-white transition-colors"
               >
                 <span className="font-semibold text-[#F59E0B] block mb-0.5">Patang Kite Fighting Tips</span>
-                <span className="text-[11px] text-[#A1AEC2]">Green-zone KHEENCH timing &amp; Kai Po Che duels →</span>
+                <span className="text-[11px] text-[#A1AEC2]">Kheench, Dheel &amp; Festival streaks →</span>
               </Link>
               <Link
                 prefetch={false}

@@ -1,0 +1,156 @@
+.pk-sky {
+  --gold:#ffcc58;
+  --ink:#082938;
+  --glass:#092536ad;
+  --edge:clamp(16px,3cqw,45px);
+  --side:8cqw;
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  container-type:size;
+  width:100%;
+  flex:none;
+  height:calc(100vh - 48px);
+  height:calc(100dvh - 48px);
+  overflow-anchor:none;
+  -webkit-touch-callout:none;
+  background:var(--ink);
+  color:#fff7e4;
+  font:600 17px/1.2 var(--font-mukta),sans-serif;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+@media (min-width:640px) { .pk-sky { height:calc(100vh - 56px);height:calc(100dvh - 56px) } }
+.pk-stage,.pk-sky canvas,.pk-shade,.pk-scrim {position:absolute;inset:0;width:100%;height:100%;outline:none}
+/* Lock the document only for a live flight. Pausing restores the guide. */
+html.pk-flying,html.pk-flying body {
+  overflow:hidden;
+  overscroll-behavior:none;
+  overflow-anchor:none;
+  scroll-behavior:auto;
+}
+html.pk-flying .pk-sky,.pk-hands {touch-action:none;overscroll-behavior:none}
+.pk-panel {overscroll-behavior:contain}
+.pk-stage {background:#076380 url('/games/patang/ahmedabad.webp') 66% 72% / cover no-repeat}
+.pk-shade {pointer-events:none;background:linear-gradient(#06213b60,transparent 20%,transparent 70%,#031723bd)}
+.pk-sky[data-mode=home] .pk-shade {
+  background:linear-gradient(90deg,#012137a6,transparent 65%),linear-gradient(transparent 70%,#011724d6);
+}
+.pk-sky button {
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  cursor:pointer;transition:background-color .15s,box-shadow .15s,transform .15s;
+  touch-action:manipulation;
+}
+.pk-sky button:focus-visible {outline:3px solid white;outline-offset:4px}
+.pk-sky svg {width:21px;height:21px;flex:none}
+.pk-tools,.pk-select,.pk-record,.pk-stats {position:absolute;display:flex;align-items:center;gap:10px}
+.pk-tools {right:var(--edge);top:var(--edge);z-index:2}
+.pk-tools button,.pk-select button,.pk-close {width:46px;height:46px;border-radius:50%}
+.pk-glass,.pk-tools button,.pk-select,.pk-stats,.pk-play p,.pk-close {
+  background:var(--glass);border:1px solid #ffffff47;backdrop-filter:blur(14px);box-shadow:0 6px 24px #021c3017;
+}
+.pk-intro {position:absolute;left:var(--side);top:46%;transform:translateY(-50%)}
+.pk-location {display:flex;align-items:center;gap:13px;font-size:clamp(13px,1.05cqw,20px);text-transform:uppercase;letter-spacing:.2em;color:#ffe2a3;font-weight:700}
+.pk-location i {height:4px;width:4px;background:currentColor;transform:rotate(45deg)}
+.pk-intro .pk-title,.pk-panel h2,.pk-cheer {font:400 52px/1 var(--font-yatra-one),Georgia,serif;text-shadow:0 4px 24px #04223642}
+.pk-intro .pk-title {font-size:min(12cqw,24cqh);letter-spacing:-.045em;margin:2cqh 0 4cqh -0.04em;text-shadow:0 .035em #ae4b26,0 .07em #52212880,0 12px 40px #061c3b55}
+.pk-modes {display:grid;gap:14px;width:clamp(250px,21cqw,345px)}
+.pk-gold,.pk-glass {border-radius:17px;min-height:clamp(52px,7.6cqh,72px);font-size:clamp(19px,1.55cqw,26px);font-weight:700;padding:0 24px}
+.pk-gold {background:linear-gradient(#ffdb73,#ffb43e);color:#382106;border:1px solid #ffe3a0;box-shadow:0 4px #b8581b,0 9px 23px #63191435}
+.pk-modes .pk-gold svg:last-child {margin-left:auto}
+.pk-modes .pk-glass {justify-content:flex-start}
+@media (hover:hover) {
+  .pk-sky button:hover {transform:translateY(-2px);background-color:#17455a}
+  .pk-sky .pk-gold:hover {filter:brightness(1.08)}
+}
+.pk-sky button:active,.pk-hands button[data-active=true] {transform:translateY(3px) scale(.97);box-shadow:0 0 0 3px #fff8d890}
+.pk-record {bottom:calc(var(--edge) + 14px);left:var(--side);text-shadow:0 1px 6px #000;font-size:18px}
+.pk-record svg,.pk-record strong {color:var(--gold)}
+.pk-select {bottom:var(--edge);right:var(--edge);border-radius:32px;font-size:20px}
+.pk-select span {min-width:57px}
+.pk-select i {border:2px solid ivory;width:15px;height:15px;transform:rotate(45deg)}
+.pk-stats {top:var(--edge);left:var(--edge);border-radius:24px;height:46px;padding:0 19px;gap:20px;pointer-events:none}
+.pk-stats b {color:var(--gold);font-size:20px}
+.pk-stats span {display:flex;gap:6px;align-items:center}
+.pk-string {font-size:14px;min-width:86px}
+.pk-string i {display:block;background:var(--gold);height:4px;border-radius:5px;margin-top:2px}
+.pk-play {position:absolute;bottom:max(3.5cqh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:grid;gap:12px;justify-items:center;pointer-events:none}
+.pk-play p {padding:9px 19px;border-radius:24px;text-align:center;white-space:nowrap}
+.pk-play p.pk-alert {background:#902f1e}
+.pk-play p.pk-ready {background:#155242}
+.pk-hands {display:flex;align-items:center;justify-content:center;gap:24px}
+.pk-hands button {pointer-events:auto;touch-action:none;min-width:206px}
+.pk-hands kbd {font:600 14px/1.2 var(--font-mukta),sans-serif;border:1px solid;border-radius:6px;padding:3px 6px;opacity:.75}
+.pk-line {text-align:center;white-space:nowrap;min-width:64px;text-shadow:0 2px 6px #090919;font-size:24px;font-weight:700}
+.pk-line small {display:block;letter-spacing:.09em;font-size:12px;text-transform:uppercase}
+.pk-cheer {position:absolute;top:15%;width:100%;text-align:center;font-size:min(10cqw,9cqh);color:#ffe08a;text-shadow:0 3px #9d3a1a,0 6px 24px #5b201f;pointer-events:none}
+.pk-scrim {display:grid;place-items:center;background:#031b2b73;backdrop-filter:blur(7px);padding:16px}
+.pk-panel {position:relative;width:min(100%,425px);max-height:100%;overflow:auto;background:#082938f5;border:1px solid #ffffff45;box-shadow:0 20px 64px #03111a52;border-radius:28px;padding:32px;display:grid;gap:17px}
+.pk-panel h2 {font-size:42px}
+.pk-panel p {line-height:1.45;font-weight:400}
+.pk-panel b {color:var(--gold)}
+.pk-close {position:absolute;top:18px;right:18px}
+@container (max-aspect-ratio: .92) {
+  .pk-sky[data-mode=home] .pk-shade {background:linear-gradient(#0625396b,transparent 40%,transparent 55%,#102336b8)}
+  .pk-intro {inset:0;transform:none;display:flex;flex-direction:column;align-items:center;padding-top:9cqh;pointer-events:none}
+  .pk-intro .pk-title {font-size:min(22cqw,12cqh);margin-top:.8cqh}
+  .pk-location {font-size:12px;gap:9px}
+  .pk-modes {position:absolute;bottom:10cqh;gap:10px;width:min(74cqw,325px);pointer-events:auto}
+  .pk-select {top:60cqh;bottom:auto;left:50%;right:auto;transform:translateX(-50%);font-size:18px}
+  .pk-select button {height:40px}
+  .pk-record {bottom:2.2cqh;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:16px}
+  .pk-modes button {min-height:clamp(43px,7.6cqh,64px)}
+}
+@container (max-width:710px) {
+  .pk-stats {gap:9px;padding:0 11px;border-radius:20px;height:40px;font-size:13px}
+  .pk-stats b {font-size:16px}
+  .pk-string {font-size:12px;min-width:59px}
+  .pk-tools {gap:6px}
+  .pk-tools button {width:40px;height:40px}
+  .pk-stats svg {width:16px}
+  .pk-hands {gap:2cqw}
+  .pk-hands button {min-width:36cqw;padding:0 7px;gap:6px;font-size:18px}
+  .pk-hands kbd {display:none}
+  .pk-line {font-size:20px;min-width:17cqw}
+  .pk-play p {font-size:15px;padding:8px 12px}
+  .pk-panel {padding:23px}
+  .pk-panel h2 {font-size:34px}
+}
+@container (max-width:359px) {
+  .pk-stats span {display:none}
+  .pk-select {top:58cqh}
+  .pk-modes {bottom:9cqh}
+}
+@container (max-height:480px) {
+  .pk-intro .pk-title {font-size:min(11cqw,21cqh)}
+  .pk-intro {top:41%}
+  .pk-gold,.pk-glass {min-height:41px;font-size:17px;border-radius:12px}
+  .pk-modes {gap:9px;width:215px}
+  .pk-play {gap:4px;bottom:8px}
+  .pk-play p {font-size:14px;padding:5px 15px}
+  .pk-record {bottom:15px}
+  .pk-select {bottom:10px}
+  .pk-stats,.pk-tools {top:8px}
+}
+@media (pointer:coarse) { .pk-hands kbd {display:none} }
+/* Older Android WebViews can lack dynamic viewport and container units. */
+@supports not (width:1cqw) {
+  .pk-sky {--edge:14px;--side:7vw}
+  .pk-intro .pk-title {font-size:12vw;margin:10px 0 24px}
+  .pk-modes {width:245px}
+  .pk-gold,.pk-glass {min-height:46px;font-size:18px}
+  .pk-play {bottom:16px}
+  .pk-hands {gap:6px}
+  .pk-hands button {min-width:35vw;padding:0 6px;gap:5px}
+  .pk-stats {font-size:13px;gap:5px;padding:0 9px}
+  .pk-stats span {display:none}
+  @media (orientation:portrait) {
+    .pk-intro {inset:0;transform:none;display:flex;flex-direction:column;align-items:center;padding-top:10vh;pointer-events:none}
+    .pk-intro .pk-title {font-size:min(21vw,11vh)}
+    .pk-select {top:59%;bottom:auto;left:50%;right:auto;transform:translateX(-50%)}
+    .pk-modes {position:absolute;bottom:9%;pointer-events:auto;gap:8px}
+    .pk-record {bottom:2%;left:50%;transform:translateX(-50%);white-space:nowrap}
+  }
+}
+

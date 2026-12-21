@@ -24,6 +24,8 @@ class PatangAudioEngine {
   private loading = new Set<PatangSfxKey>();
   private windNode: AudioBufferSourceNode | null = null;
   private windGain: GainNode | null = null;
+  private windFilter: BiquadFilterNode | null = null;
+  private windLevel = -1;
   private synthNoiseBuf: AudioBuffer | null = null;
 
   constructor() {
@@ -165,6 +167,7 @@ class PatangAudioEngine {
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
         filter.frequency.value = 390;
+        this.windFilter = filter;
         filter.Q.value = 0.8;
         src.connect(filter);
         filter.connect(gain);
@@ -179,12 +182,24 @@ class PatangAudioEngine {
     }
   }
 
+  public updateWind(wind: number, tension: number): void {
+    if (!this.ctx || !this.windGain || this.muted) return;
+    const level = Math.round(Math.min(1, Math.abs(wind) / 45 + tension * 0.2) * 20);
+    if (level === this.windLevel) return;
+    this.windLevel = level;
+    const now = this.ctx.currentTime;
+    this.windGain.gain.setTargetAtTime(0.034 + level * 0.004, now, 0.16);
+    this.windFilter?.frequency.setTargetAtTime(240 + level * 24, now, 0.14);
+  }
+
   public stopWindLoop(): void {
     try {
       this.windNode?.stop();
     } catch {}
     this.windNode = null;
     this.windGain = null;
+    this.windFilter = null;
+    this.windLevel = -1;
   }
 
   private synthTone(

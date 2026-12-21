@@ -325,22 +325,20 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
     gameTitle: 'Patang',
     category: 'Arcade',
     canonicalUrl: 'https://tappyard.com/games/patang',
-    introHeading: 'Play Patang — Free Indian Kite Fighting Game & Uttarayan Rooftop Duels',
+    introHeading: 'Play Patang — Indian Kite Fighting Above Ahmedabad',
     introText:
-      'Patang brings sunlit Gujarat rooftop kite fighting directly to your browser in a crisp paper-and-ink arcade duel. Fly across warm morning wind gusts, guide your kite over neighboring terraces to cross a rival manja string, wait for the duel gauge marker to glide into the green sweet spot, and snap KHEENCH to cut opponents clean out of the sky while shouting Kai Po Che!',
+      'Fly a paper kite in first person above Ahmedabad at sunset. Your left hand guides the string while your right hand pulls it in or feeds it out. Choose your sail and play a Festival run on one string, or switch to Free Flight for an open sky where you can practice turns without losing a kite.',
     howToPlay:
-      'Every duel begins from the left terrace while one to three rivals fly across neighboring pol rooftops. Steer your kite across a rival string to lock into a live pech (duel), turning both lines bright red and revealing the timing gauge. Press KHEENCH (or Space) while the moving marker sits inside the green zone to strike -34 damage and stack a combo. Pulling outside green triggers DHEEL (-12% string and resets your combo). Cut every rival kite cleanly to win up to 3 stars based on your remaining string (>=70% for 3 stars, >=40% for 2 stars).',
+      'Start by watching the nose of your patang. The camera follows your turns. Lines can pass at different heights, so check for the spark before pulling. Steer to the far side of a rival so your lines cross. A spark marks the pech, the point where the strings meet. Pull in short bursts to wear away their line. When their badge turns red, give them slack. A clean escape can damage their string too. After a cut, chase the loose kite for a repair before your next opponent arrives.',
     controls: {
-      touch:
-        'Use your left thumb to drag anywhere across the sky canvas to fly your patang with realistic wind lag, and tap the tactile KHEENCH button with your right thumb during live crossings.',
-      keyboardMouse:
-        'Click and drag on the canvas or steer with Arrow keys / WASD, then hit Space (or click KHEENCH) when the gauge needle hits green. Press P or Esc to pause and M to mute.',
+      touch: 'Drag on the sky to guide the kite. Use a second finger to hold Dheel or tap Kheench while steering.',
+      keyboardMouse: 'Drag with the mouse or use WASD or arrow keys. Press Space to pull, E to give slack, P or Escape to pause and M for sound.',
     },
     tips: [
-      'Climb slightly above a rival string before cutting down across it so wind drift works with your angle instead of pushing you clear.',
-      'Hold your nerve during fast gauge speeds: taking one mistimed DHEEL pull costs 12% manja and resets your passive combo bonus.',
-      'In multi-kite rounds like Pinku and Gang, cross only one rival string at a time along the outer lane instead of feeding two drains at once.',
-      'Chain accurate KHEENCH strikes cleanly to boost your passive duel edge before your opponent recovers height.',
+      'Practice letting the kite turn under slack, then pull when its nose points where you want to go.',
+      'Follow the string down from the rival kite. Aim just beyond it to start a crossing.',
+      'Watch your line length. Holding a pull for too long puts the string under strain.',
+      'Catch a loose kite by steering into it as it falls. You can recover up to 22 percent of your string.',
     ],
     supportingPageLink: {
       href: '/guides/patang-kite-fighting-tips',
@@ -351,37 +349,30 @@ export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
       href: '/guides/uttarayan-kite-festival-guide',
       anchorText: 'Explore Gujarat Uttarayan Kite Festival Guide (15 Jan 2027)',
     },
-    creatorNote: {
-      heading: 'Why I made this',
-      placeholderNotice: 'Placeholder copy for owner voice',
-      body: '[PLACEHOLDER FOR OWNER — rewrite in your own voice] Growing up around Uttarayan rooftops, half the thrill is the chatter between terraces—elder neighbors sharing chai, tangled manja spools, and shouting Kai Po Che! across the lane. Patang on TAPPYARD is being crafted as a warm daylight tribute to that rooftop festival energy, with custom hand-drawn kites and voice lines coming from real memories.',
-      aboutHref: '/about',
-      aboutLabel: 'Meet the maker on About TAPPYARD',
-    },
     faqs: [
       {
         question: 'How do you cut an opponent kite in Patang online?',
         answer:
-          'Steer your kite until your string crosses an opponent string in midair. When both lines turn red and spark, the timing gauge appears. Hit KHEENCH or press Space while the moving needle sits inside the green zone to deal heavy string damage until the rival kite snaps and falls.',
+          'Cross the two lines and tap Kheench or Space when you see sparks. Pause between pulls, then repeat until the strength bar under the rival disappears.',
       },
       {
         question: 'What do KHEENCH, DHEEL, and KAI PO CHE mean in this Indian kite flying game?',
         answer:
-          'KHEENCH means pulling your abrasive manja string sharply during a pech duel. DHEEL means releasing tension or losing string control when timed off-beat. KAI PO CHE! is the classic Gujarati victory shout echoed across rooftops the instant a rival kite is cut.',
+          'Kheench means pull and Dheel means give slack. Kai Po Che is the victory call you hear on the rooftops after a cut.',
       },
       {
-        question: 'How are stars calculated at the end of a Patang duel?',
+        question: 'How do I set a Festival record?',
         answer:
-          'Stars reflect only your own string mastery in that round: finishing with 70% or more string remaining awards 3 stars, 40% to 69% awards 2 stars, and winning below 40% awards 1 star.',
+          'Each rival cut adds a point. Keep going on one string to set your best streak. Free Flight is unscored.',
       },
       {
         question: 'Can I play Patang on both mobile touchscreens and desktop keyboards?',
         answer:
-          'Yes. Patang runs natively in portrait and widescreen browsers using two-thumb mobile controls (left thumb steers the sky, right thumb taps KHEENCH) as well as mouse drag, WASD or Arrow keys, and Spacebar.',
+          'Yes. Patang uses WebGL 2 for its 3D rooftop, kites and hands. Play in portrait or widescreen using two-thumb mobile controls (left thumb steers the sky, right thumb taps KHEENCH) as well as mouse drag, WASD or Arrow keys, and Spacebar.',
       },
     ],
     about: {
-      genre: 'Indian Kite Fighting & Arcade Timing Game',
+      genre: 'Indian Kite Fighting & Free Flight',
       platform: 'Web browser (Mobile, Tablet, Desktop)',
       price: 'Free (Zero Downloads or Installs)',
       developer: 'TAPPYARD',
