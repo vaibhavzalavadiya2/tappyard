@@ -1,4 +1,8 @@
 import {
+  trackGamePause,
+  trackGameResume,
+} from '@/lib/analytics';
+import {
   FIREWORK_PALETTES,
   WHEELIE_CONFIG,
   clamp,
@@ -359,10 +363,12 @@ export class WheelieBloomEngine {
       this.input?.releaseAll();
       this.phase = 'paused';
       this.audio.updateContinuous({ active: false, holding: false, charge: 0, speedRatio: 0 });
+      if (this.tutorialStep >= 3) trackGamePause('wheelie-bloom');
       this.emitHud(true);
     } else if (this.phase === 'paused') {
       this.phase = this.tutorialStep < 3 ? 'tutorial' : 'playing';
       this.lastTs = performance.now();
+      if (this.tutorialStep >= 3) trackGameResume('wheelie-bloom');
       this.emitHud(true);
     }
   }

@@ -43,6 +43,7 @@ class Session {
   pressed = new Set<string>()
   selected = readSail()
   best = getGameBestScore('patang')
+  redraw: () => void = () => {}
   pendingTug = false
 
   clear() {
@@ -86,6 +87,7 @@ export default function PatangSky({fontClassName,availableAssets}: {fontClassNam
     const game = session.current!
     game.selected = (game.selected + delta + sails.length)%sails.length
     setSelected(game.selected)
+    game.redraw()
     try { localStorage.setItem(sailKey,String(game.selected)) } catch {}
     audio.unlock()
     audio.playSpoolClick(delta<0)
@@ -98,6 +100,7 @@ export default function PatangSky({fontClassName,availableAssets}: {fontClassNam
     game.flight = new Flight(mode, Math.random()*12)
     setPanel(null)
     setHud(snapshot(game.flight))
+    game.redraw()
     audio.unlock()
     audio.startWindLoop()
     audio.playSwoop()
@@ -111,6 +114,7 @@ export default function PatangSky({fontClassName,availableAssets}: {fontClassNam
     game.panel = null
     setPanel(null)
     setHud(null)
+    game.redraw()
   }
 
   const openPanel = useCallback((p:Panel) => {
@@ -118,6 +122,7 @@ export default function PatangSky({fontClassName,availableAssets}: {fontClassNam
     game.clear()
     game.panel = p
     setPanel(p)
+    game.redraw()
     if (p) audio.stopWindLoop()
     else if (game.flight) audio.startWindLoop()
   },[])
@@ -149,67 +154,88 @@ export default function PatangSky({fontClassName,availableAssets}: {fontClassNam
   useEffect(() => {
     const game = session.current = new Session()
     audio.configureAssets(availableAssets)
-    const sky = mountDisplay(stage.current!)
-    let frame = 0, last = performance.now(), accumulated = 0, time = 0, lastUI = 0, lastClick = 0
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-    let lastPaint = -100
-    const tick = (now:number) => {
+    let frame = 0, last = 0, next = 0, accumulated = 0, time = 0, lastUI = 0, lastClick = 0
+    let inView = true, focused = true, dirty = true
+    const interval = 1000 / 60
+    const visible = () => focused && inView && !document.hidden
+    function stop() {
+      cancelAnimationFrame(frame)
+      frame = last = next = 0
+    }
+    function schedule() {
+      if (!frame && visible()) frame = requestAnimationFrame(tick)
+    }
+    game.redraw = () => {
+      stop()
+      dirty = true
+      schedule()
+    }
+    const sky = mountDisplay(stage.current!,game.redraw)
+    function tick(now:number) {
+      frame = 0
+      if (!visible()) return
       const f = game.flight
-      const dt = Math.min(.1,(now-last)/1000)
+      if (!f || game.panel) {
+        if (dirty) sky.paint(time,game.selected,f,null)
+        dirty = false
+        accumulated = 0
+        return
+      }
+      // Keep 120 Hz physics independent of high-refresh displays. Carry the
+      // next deadline forward to avoid falling to 30 fps on a 60 Hz screen.
+      if (now < next - .7) {
+        schedule()
+        return
+      }
+      next = (next && now-next < interval ? next : now) + interval
+      const dt = last ? Math.min(.1,(now-last)/1000) : 0
       last = now
-      if (!game.panel) {
-        time += dt * (!f && reduce.matches ? .12 : 1)
-        if (f) {
-          accumulated += dt
-          const input=game.input.aim ? {...game.input,aim:sky.steering(game.input.aim,f)} : game.input
-          while(accumulated >= STEP) {
-            f.step(game.pendingTug ? {...input,pull:true} : input)
-            game.pendingTug = false
-            accumulated -= STEP
-          }
-          for (const ev of f.events) {
-            switch(ev) {
-              case 'warn': audio.playRivalWarn(); break
-              case 'cross': audio.playDuelCross(); break
-              case 'hit': audio.playKheenchHit('normal',1); break
-              case 'pull': audio.playSwoop(); break
-              case 'dodge': audio.playDheelDodge(); break
-              case 'catch': audio.playKiteCatch(); break
-              case 'hurt': audio.playSawSpark(true); break
-              case 'lost': audio.playPlayerCut(); break
-              case 'cut':
-                audio.playRivalCut()
-                if (f.cuts > game.best) {
-                  if (f.cuts > getGameBestScore('patang')) addWalletDiamonds(1)
-                  game.best = setGameBestScore('patang',f.cuts)
-                  setBest(game.best)
-                }
-                break
+      time += dt
+      accumulated += dt
+      const input=game.input.aim ? {...game.input,aim:sky.steering(game.input.aim,f)} : game.input
+      while(accumulated >= STEP) {
+        f.step(game.pendingTug ? {...input,pull:true} : input)
+        game.pendingTug = false
+        accumulated -= STEP
+      }
+      for (const ev of f.events) {
+        switch(ev) {
+          case 'warn': audio.playRivalWarn(); break
+          case 'cross': audio.playDuelCross(); break
+          case 'hit': audio.playKheenchHit('normal',1); break
+          case 'pull': audio.playSwoop(); break
+          case 'dodge': audio.playDheelDodge(); break
+          case 'catch': audio.playKiteCatch(); break
+          case 'hurt': audio.playSawSpark(true); break
+          case 'lost': audio.playPlayerCut(); break
+          case 'cut':
+            audio.playRivalCut()
+            if (f.cuts > game.best) {
+              if (f.cuts > getGameBestScore('patang')) addWalletDiamonds(1)
+              game.best = setGameBestScore('patang',f.cuts)
+              setBest(game.best)
             }
-          }
-          if (now-lastClick>145 && (game.input.slack || game.input.pull)) {
-            audio.playSpoolClick(game.input.slack)
-            lastClick = now
-          }
-          if (now-lastUI>66 || f.events.length) {
-            setHud(snapshot(f))
-            audio.updateWind(f.wind,f.tension)
-            lastUI = now
-          }
-          f.events.length = 0
-          if (f.over) {
-            game.finish()
-            game.panel = 'end'
-            setPanel('end')
-          }
-        } else accumulated = 0
+            break
+        }
       }
-      // The title and paused view can refresh less frequently than live play.
-      if ((f && !game.panel) || now-lastPaint >= (game.panel ? 150 : 32)) {
-        sky.paint(time,game.selected,f,game.input.aim)
-        lastPaint = now
+      if (now-lastClick>145 && (game.input.slack || game.input.pull)) {
+        audio.playSpoolClick(game.input.slack)
+        lastClick = now
       }
-      frame = requestAnimationFrame(tick)
+      if (now-lastUI>66 || f.events.length) {
+        setHud(snapshot(f))
+        audio.updateWind(f.wind,f.tension)
+        lastUI = now
+      }
+      f.events.length = 0
+      if (f.over) {
+        game.finish()
+        game.panel = 'end'
+        setPanel('end')
+      }
+      sky.paint(time,game.selected,f,game.input.aim)
+      dirty = false
+      if (!game.panel) schedule()
     }
     const down = (e:KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -227,19 +253,34 @@ export default function PatangSky({fontClassName,availableAssets}: {fontClassNam
       game.pressed.delete(e.code)
       game.sync()
     }
-    const blur = () => { if (game.flight && !game.panel) openPanel('pause') }
+    const visibility = () => {
+      if (!visible()) {
+        stop()
+        if (game.flight && !game.panel) openPanel('pause')
+      } else if (dirty || (game.flight && !game.panel)) schedule()
+    }
+    const blur = () => { focused = false; visibility() }
+    const focus = () => { focused = true; visibility() }
+    const intersection = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry])=>{
+      inView = entry.isIntersecting
+      visibility()
+    }) : null
+    intersection?.observe(stage.current!)
     window.addEventListener('keydown',down)
     window.addEventListener('keyup',up)
     window.addEventListener('blur',blur)
-    document.addEventListener('visibilitychange',blur)
-    frame = requestAnimationFrame(tick)
+    window.addEventListener('focus',focus)
+    document.addEventListener('visibilitychange',visibility)
+    schedule()
     return () => {
-      cancelAnimationFrame(frame)
+      stop()
+      intersection?.disconnect()
       sky.dispose()
       window.removeEventListener('keydown',down)
       window.removeEventListener('keyup',up)
       window.removeEventListener('blur',blur)
-      document.removeEventListener('visibilitychange',blur)
+      window.removeEventListener('focus',focus)
+      document.removeEventListener('visibilitychange',visibility)
       game.finish()
     }
   },[availableAssets,openPanel,toggleSound])

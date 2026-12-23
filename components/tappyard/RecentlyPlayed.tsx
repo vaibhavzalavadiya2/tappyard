@@ -19,6 +19,7 @@ import {
   type GameStatId,
 } from '@/lib/highScores';
 import { DATA_CHANGED_EVENT, PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
+import { trackGameClick } from '@/lib/analytics';
 import GameThumbnail from './GameThumbnail';
 import {
   ArrowRight,
@@ -221,6 +222,7 @@ export default function RecentlyPlayed({ onSeeAll }: RecentlyPlayedProps) {
               <Link
                 key={game.id}
                 href={game.route}
+                onClick={() => trackGameClick(game.id, 'continue_playing', 'homepage_continue')}
                 className={`${
                   isSingle
                     ? 'w-full sm:w-[300px]'

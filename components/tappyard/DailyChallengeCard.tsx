@@ -6,6 +6,7 @@ import { GAMES_CATALOGUE } from '@/data/games';
 import { getGameUiMeta } from '@/data/gameMeta';
 import { getGameDailyStatus } from '@/lib/dailyStatus';
 import { DATA_CHANGED_EVENT, PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
+import { trackGameClick } from '@/lib/analytics';
 import GameThumbnail from './GameThumbnail';
 import { ArrowRight, CalendarCheck2, Clock } from 'lucide-react';
 
@@ -100,6 +101,7 @@ export default function DailyChallengeCard() {
   return (
     <Link
       href={dailyGame.route}
+      onClick={() => trackGameClick(dailyGame.id, 'daily_challenge', 'homepage_daily')}
       className="group/daily flex h-full flex-col rounded-xl bg-[#141B2B] border border-[#A855F7]/50 hover:border-[#EC4899]/75 overflow-hidden transition-[transform,border-color,box-shadow] duration-200 lg:hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(168,85,247,0.16)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A855F7]"
     >
       {/* Matching 16:10 Full-Bleed Artwork Window (same visual rhythm as Featured GameCards) */}

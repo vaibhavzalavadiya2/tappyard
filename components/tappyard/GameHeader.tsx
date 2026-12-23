@@ -17,6 +17,14 @@ import {
 import { GAMES_CATALOGUE } from '@/data/games';
 import { getGameUiMeta } from '@/data/gameMeta';
 import { subscribeWallet } from '@/lib/wallet';
+import {
+  trackFullscreenToggle,
+  trackGameClick,
+  trackGameOpen,
+  trackGameReady,
+  trackGameSessionEnd,
+  trackReturnToHome,
+} from '@/lib/analytics';
 import BrandIcon from './BrandIcon';
 import GameThumbnail from './GameThumbnail';
 
@@ -55,6 +63,28 @@ export default function GameHeader({
     ? GAMES_CATALOGUE.find((g) => g.id === gameMeta.nextGameId) || null
     : null;
   const nextMeta = nextGame ? getGameUiMeta(nextGame.id) : undefined;
+  const resolvedGameId = matchedGame?.id || gameId;
+
+  // Centralized game lifecycle analytics for every game rendering GameHeader
+  useEffect(() => {
+    if (!resolvedGameId) return;
+    trackGameOpen(resolvedGameId, {
+      gameName: title,
+      gameCategory: category,
+    });
+    const raf1 = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        trackGameReady(resolvedGameId);
+      });
+    });
+    const onPageHide = () => trackGameSessionEnd(resolvedGameId, 'pagehide');
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.removeEventListener('pagehide', onPageHide);
+      trackGameSessionEnd(resolvedGameId, 'unmount');
+    };
+  }, [resolvedGameId, title, category]);
 
   useEffect(() => {
     try {
@@ -94,8 +124,16 @@ export default function GameHeader({
         doc.webkitFullscreenElement ||
         doc.mozFullScreenElement ||
         doc.msFullscreenElement;
-      setIsFullscreen(Boolean(fsEl));
+      const entered = Boolean(fsEl);
+      setIsFullscreen(entered);
+      if (entered) {
+        trackFullscreenToggle(true, resolvedGameId);
+      } else if (fsInitDone) {
+        trackFullscreenToggle(false, resolvedGameId);
+      }
+      fsInitDone = true;
     };
+    let fsInitDone = false;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const doc = document as any;
@@ -122,7 +160,7 @@ export default function GameHeader({
       document.removeEventListener('mozfullscreenchange', checkFullscreenState);
       document.removeEventListener('MSFullscreenChange', checkFullscreenState);
     };
-  }, []);
+  }, [resolvedGameId]);
 
   const handleFullscreen = useCallback(() => {
     try {
@@ -209,6 +247,7 @@ export default function GameHeader({
         <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 min-w-0 flex-1">
           <Link
             href="/"
+            onClick={() => trackReturnToHome(resolvedGameId, 'header_back')}
             aria-label="Back to TAPPYARD home"
             className="order-1 typo-nav group/back shrink-0 whitespace-nowrap hidden min-[360px]:inline-flex items-center justify-center gap-1 md:gap-1.5 w-8 h-8 md:w-auto md:h-8 px-0 md:px-3 rounded-full text-xs text-slate-200 bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-pink-500/50 transition-all active:scale-95 shadow-xs cursor-pointer"
           >
@@ -224,6 +263,7 @@ export default function GameHeader({
 
           <Link
             href="/"
+            onClick={() => trackReturnToHome(resolvedGameId, 'header_all_games')}
             aria-label="Explore all games on TAPPYARD"
             className="order-3 md:order-2 shrink-0 whitespace-nowrap inline-flex items-center gap-1 md:gap-1.5 h-7 md:h-8 px-2 min-[360px]:px-2.5 md:px-3.5 rounded-full text-[11px] md:text-xs font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#A855F7] hover:from-[#9333EA] hover:to-[#EC4899] border border-purple-300/30 shadow-sm shadow-purple-500/30 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A855F7]"
           >
@@ -379,7 +419,10 @@ export default function GameHeader({
               </span>
               <Link
                 href={nextGame.route}
-                onClick={() => setInfoOpen(false)}
+                onClick={() => {
+                  trackGameClick(nextGame.id, 'play_next', 'game_header_next');
+                  setInfoOpen(false);
+                }}
                 className="group flex items-center gap-3 p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-pink-500/40 transition-all"
               >
                 <div className="w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-slate-950">

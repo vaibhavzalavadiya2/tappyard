@@ -1,6 +1,7 @@
 import { showToast } from './toast';
 import { addWalletDiamonds } from './wallet';
 import { notifyLocalDataChanged } from './syncEvents';
+import { trackShareClick } from './analytics';
 
 export interface ChallengeData {
   isChallenge: boolean;
@@ -55,6 +56,7 @@ export async function shareScoreChallenge({
   metric?: string;
 }) {
   const url = buildChallengeUrl(gameSlug, score, metric);
+  trackShareClick(gameSlug, score, 'challenge_share');
   const playerName = getPlayerName();
   const text = `🏆 ${playerName} scored ${score.toLocaleString()}${metric === 'm' ? 'm' : ` ${metric}`} in ${gameTitle} on TAPPYARD! Can you beat it? Play free:`;
 

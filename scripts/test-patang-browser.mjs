@@ -158,6 +158,65 @@ async function assertFlightVisible() {
   })()`),'Expected full flight area with the guide below the viewport')
 }
 
+// Optional, repeatable cold-start and rendering workload probe. No counters
+// or timers are injected into the shipped game.
+async function measureWork() {
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+    window.stats = {contexts:0,draws:0,rects:0,raf:0}
+    const observe=(obj,key,field)=>{
+      const original=obj[key]
+      obj[key]=function(...args){
+        stats[field]++
+        return original.apply(this,args)
+      }
+    }
+    for (const name of ['drawArrays','drawElements','drawElementsInstanced']) observe(WebGL2RenderingContext.prototype,name,'draws')
+    observe(CanvasRenderingContext2D.prototype,'fillRect','rects')
+    observe(window,'requestAnimationFrame','raf')
+    const get=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(kind,...args){
+      if(kind==='webgl2')stats.contexts++
+      return get.call(this,kind,...args)
+    }
+  `})
+  const sample=async label=>{
+    const start=await evaluate('({...stats,ms:performance.now()})')
+    await wait(1500)
+    const snapshot=await evaluate(`({...stats,ms:performance.now(),js:performance.getEntriesByType('resource').filter(r=>r.name.includes('.js') && r.name.startsWith(location.origin)).reduce((s,r)=>s+r.decodedBodySize,0)})`)
+    const draws=snapshot.draws-start.draws
+    console.log(label,JSON.stringify({...snapshot,draws,raf:snapshot.raf-start.raf,ms:Math.round(snapshot.ms-start.ms)}))
+    if (label==='Menu') assert.equal(snapshot.contexts,0,'Title should not start WebGL')
+    if (label==='Free flight') assert.ok(draws>0)
+    else assert.equal(draws,0,label+' should be idle')
+  }
+  await navigate('/games/patang')
+  await until("document.querySelector('.pk-stage canvas')",30000)
+  await sample('Menu')
+  await click('.pk-modes .pk-glass')
+  await until("document.querySelector('.pk-play') && stats.draws>0",30000)
+  await wait(500)
+  await sample('Free flight')
+  await click('[aria-label="Pause"]')
+  await until("document.querySelector('.pk-panel')")
+  await wait(350)
+  await sample('Paused')
+  await click('.pk-panel .pk-gold')
+  await until("document.querySelector('.pk-play')")
+  const other = await send('Target.createTarget',{url:'about:blank'},false)
+  try {
+    await send('Target.activateTarget',{targetId:other.targetId},false)
+    await until("document.hidden && document.querySelector('.pk-panel')")
+    await sample('Background tab')
+  } finally {
+    await send('Target.closeTarget',{targetId:other.targetId},false)
+  }
+  await until("!document.hidden && document.querySelector('.pk-panel')")
+  await click('.pk-panel button:last-child')
+  await until("document.querySelector('.pk-stage canvas[data-engine=canvas2d]')")
+  await sample('Returned to menu')
+  assert.deepEqual(errors,[])
+}
+
 try {
   const { targetInfos } = await send('Target.getTargets', {}, false);
   const targetId = targetInfos.find((t) => t.type === 'page').targetId;
@@ -170,15 +229,23 @@ try {
   });
 
   await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false})
+  if (process.argv.includes('--profile')) await measureWork()
+  else await testGameplay()
+} finally {
+  await cleanup()
+}
+
+async function testGameplay() {
   await navigate('/games/patang')
-  await until("document.querySelector('.pk-sky canvas[data-engine^=three]')",30000)
-  assert.ok(await evaluate("!!document.querySelector('.pk-sky canvas').getContext('webgl2')"),'Expected a 3D canvas')
+  await until("document.querySelector('.pk-sky canvas[data-engine=canvas2d]')",30000)
   await click('[aria-label="How to fly"]')
   await click('.pk-panel .pk-gold')
   await click('[aria-label="Next kite"]')
   await until("localStorage.getItem('pt.festival.sail')==='1'")
   await click('.pk-modes .pk-gold')
   await until("document.querySelector('[data-mode=festival]')")
+  await until("document.querySelector('.pk-sky canvas[data-engine^=three]')",30000)
+  assert.ok(await evaluate("!!document.querySelector('.pk-sky canvas').getContext('webgl2')"),'Expected a 3D canvas')
   await key('KeyD',true)
   await until("document.querySelector('.pk-ready')",30000)
   for (let i=0;i<10;i++) {
@@ -293,7 +360,9 @@ try {
 
   assert.deepEqual(errors, []);
   console.log('Patang end-to-end browser verification passed with 0 errors.');
-} finally {
+}
+
+async function cleanup() {
   server?.kill();
   try {
     await Promise.race([

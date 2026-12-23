@@ -1,44 +1,77 @@
 import { CanvasSky } from './canvasSky'
-import { Sky } from './scene'
+import type { Sky } from './scene'
 import type { Flight, Point } from './match'
 
-// Canvas context type cannot change after creation. Keep input and flight
-// attached to the stage while replacing just the drawing surface.
-export function mountDisplay(stage: HTMLDivElement) {
+// The menu only needs one light canvas. Import the 3D renderer on play
+// and let the flight run in CanvasSky while that chunk is in transit.
+export function mountDisplay(stage: HTMLDivElement, invalidate: () => void) {
   let canvas = document.createElement('canvas')
-  let view: Sky | CanvasSky
-  let closed = false
+  canvas.dataset.engine = 'canvas2d'
   stage.replaceChildren(canvas)
+  let view: Sky | CanvasSky = new CanvasSky(canvas)
+  let closed = false
+  let loading = false
+  let disabled = false
+  let render3D: typeof Sky | undefined
 
-  function fallback() {
-    if (closed || view instanceof CanvasSky) return
+  function release() {
     canvas.removeEventListener('webglcontextlost',fallback)
-    view?.dispose()
+    view.dispose()
+    canvas.remove()
+  }
+
+  function lightweight() {
+    if (closed || view instanceof CanvasSky) return
+    release()
     canvas = document.createElement('canvas')
     canvas.dataset.engine = 'canvas2d'
     stage.replaceChildren(canvas)
     view = new CanvasSky(canvas)
   }
 
-  try {
-    const context = canvas.getContext('webgl2',{
-      alpha:false, antialias:!matchMedia('(pointer: coarse)').matches,
-    })
-    if (context && !context.isContextLost()) {
-      view = new Sky(canvas,context)
+  function fallback() {
+    disabled = true
+    lightweight()
+    invalidate()
+  }
+
+  function upgrade() {
+    if (disabled || loading || !(view instanceof CanvasSky)) return
+    if (!render3D) {
+      loading = true
+      import('./scene').then(module => {
+        render3D = module.Sky
+        loading = false
+      }, () => { disabled = true })
+      return
+    }
+    const next = document.createElement('canvas')
+    try {
+      const context = next.getContext('webgl2',{alpha:false,antialias:false})
+      if (!context || context.isContextLost()) {
+        disabled = true
+        return
+      }
+      stage.appendChild(next)
+      const scene = new render3D(next,context)
+      release()
+      canvas = next
+      view = scene
       canvas.addEventListener('webglcontextlost',fallback)
-    } else fallback()
-  } catch {
-    fallback()
+    } catch {
+      next.remove()
+      disabled = true
+    }
   }
 
   const resize = () => {
-    if(closed) return
+    if (closed) return
     try { view.resize() }
     catch(error) {
       if (view instanceof CanvasSky) throw error
       fallback()
     }
+    invalidate()
   }
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
   observer?.observe(stage)
@@ -46,6 +79,8 @@ export function mountDisplay(stage: HTMLDivElement) {
   return {
     steering: (aim:Point,run:Flight) => view.steering(aim,run),
     paint(t:number,selected:number,run:Flight|null,aim:Point|null) {
+      if (run) upgrade()
+      else lightweight()
       try { view.paint(t,selected,run,aim) }
       catch(error) {
         if (view instanceof CanvasSky) throw error
@@ -57,9 +92,7 @@ export function mountDisplay(stage: HTMLDivElement) {
       closed = true
       observer?.disconnect()
       window.removeEventListener('resize',resize)
-      canvas.removeEventListener('webglcontextlost',fallback)
-      view.dispose()
-      canvas.remove()
+      release()
     },
   }
 }

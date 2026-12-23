@@ -1,11 +1,14 @@
 import { clamp, type Flight, type Point } from './match'
-import { drawSail, makePaper } from './sail'
+import { drawSail, makePaper, sails } from './sail'
 
 // Lightweight view for a failed or lost WebGL context. Flight still owns
 // motion, collisions, the reel and all scoring, including during a switch.
 export class CanvasSky {
   private c: CanvasRenderingContext2D
-  private paper = [0,1,2,3].map(i=>makePaper(i,512))
+  private paper: HTMLCanvasElement[] = []
+  private sail(index:number) {
+    return this.paper[index] ??= makePaper(index,512)
+  }
   private width = 1
   private height = 1
 
@@ -81,13 +84,19 @@ export class CanvasSky {
     for(let i=0;i<13;i++){
       const x=(i*.618%1+.032*Math.sin(t*.57+i))*w
       const y=(.46+i%5*.044+.02*Math.cos(t+i))*h
-      c.drawImage(this.paper[i%4],x,y,8+i%6,8+i%6)
+      c.save()
+      c.translate(x,y)
+      c.rotate(.72+.32*Math.cos(t+i))
+      c.fillStyle=sails[i%4].dark
+      c.globalAlpha=.73
+      c.fillRect(-4,-4,7+i%4,7+i%4)
+      c.restore()
     }
     if (!run) {
       const x=w*((portrait?.5:.705)+.02*Math.sin(t)),y=h*(.397+.02*Math.cos(t))
       const size=portrait?Math.min(w*.62,h*.31):Math.min(w*.4,h*.6)
       this.cord({x,y},{x:w*.24,y:h*1.1},46,'#ffeeb5')
-      drawSail(c,this.paper[selected],selected,x,y,size,.28+.1*Math.sin(t),.42,t)
+      drawSail(c,this.sail(selected),selected,x,y,size,.28+.1*Math.sin(t),.42,t)
       return
     }
     run.edge=Math.min(.62,.96*w/h*clamp(.58/Math.sqrt(w/h),.43,.69))
@@ -113,7 +122,7 @@ export class CanvasSky {
         if(spark) this.cord(spark,r,6,color)
         this.badge({x:r.x,y:r.y+size*.61+14},danger?'PULL!':run.name,run.enemy)
       }
-      drawSail(c,this.paper[i],i,r.x,r.y,size*.86,run.falling?t*5:.5*Math.cos(t*2),.32,t)
+      drawSail(c,this.sail(i),i,r.x,r.y,size*.86,run.falling?t*5:.5*Math.cos(t*2),.32,t)
     }
     this.cord(left,spark||player,32*(1-run.tension),run.strain?'#ff6944':'#fff6bf')
     this.cord(left,right,6+25*run.feeding,'#ffdf97')
@@ -127,7 +136,7 @@ export class CanvasSky {
       c.fillRect(spark.x-28,spark.y-28,56,56)
       this.cord(spark,player,4,'#fff6bf')
     }
-    drawSail(c,this.paper[selected],selected,player.x,player.y,size,run.heading,run.body.bank,t)
+    drawSail(c,this.sail(selected),selected,player.x,player.y,size,run.heading,run.body.bank,t)
     this.badge({x:player.x,y:player.y-size*.57-16},'YOU')
     const scale=Math.min(w/480,h/565)
     this.hand(left,1,scale,run.feeding)
@@ -141,7 +150,7 @@ export class CanvasSky {
   }
 
   dispose() {
-    for(const image of this.paper) image.width=image.height=0
+    this.paper.forEach(image=>{ image.width=image.height=0 })
     this.canvas.width=this.canvas.height=0
   }
 }

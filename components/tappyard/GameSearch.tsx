@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { GAMES_CATALOGUE, searchGames } from '@/data/games';
 import { getGameUiMeta } from '@/data/gameMeta';
+import { trackGameClick, trackSearchQuery } from '@/lib/analytics';
 import GameThumbnail from './GameThumbnail';
 import { Search, X, Flame, Play } from 'lucide-react';
 
@@ -75,6 +76,19 @@ export default function GameSearch({
     return searchGames(searchQuery, 'All');
   }, [searchQuery]);
 
+  const lastTrackedQueryRef = useRef('');
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2 || trimmed.toLowerCase() === lastTrackedQueryRef.current) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      lastTrackedQueryRef.current = trimmed.toLowerCase();
+      trackSearchQuery(trimmed, searchResults.length, variant);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, searchResults.length, variant]);
+
   const isMobile = variant === 'mobile';
 
   return (
@@ -118,6 +132,7 @@ export default function GameSearch({
               const target = searchResults[activeIdx >= 0 ? activeIdx : 0];
               if (target) {
                 e.preventDefault();
+                trackGameClick(target.id, 'search_dropdown', 'homepage_search');
                 setFocused(false);
                 router.push(target.route);
               }
@@ -212,7 +227,10 @@ export default function GameSearch({
                       role="option"
                       aria-selected={isHighlighted}
                       onMouseEnter={() => setActiveIdx(idx)}
-                      onClick={() => setFocused(false)}
+                      onClick={() => {
+                        trackGameClick(game.id, 'search_dropdown', 'homepage_search');
+                        setFocused(false);
+                      }}
                       className={`group flex items-center justify-between p-2 rounded-xl border transition-colors cursor-pointer ${
                         isHighlighted
                           ? 'bg-[#1a2338] border-[#A855F7]/60'

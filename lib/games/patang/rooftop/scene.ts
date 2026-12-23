@@ -69,7 +69,10 @@ export class Sky {
   private camera=new T.PerspectiveCamera(54,1,.025,220)
   private hands=new Hands()
   private compact=matchMedia('(pointer: coarse)').matches || window.innerWidth<720
-  private textures=papers(this.compact ? 512 : 1024)
+  private textures=papers(this.compact ? 256 : 512)
+  private quality=1
+  private sampleStart=0
+  private sampleCount=0
   private panorama:Ahmedabad
   private player=new Patang(this.textures)
   private rival=new Patang(this.textures)
@@ -85,7 +88,8 @@ export class Sky {
   private enemy=new Label()
   private spark=flare()
   private focus=new T.Mesh(new T.RingGeometry(.86,1,32),new T.MeshBasicMaterial({color:0xfff1ce,fog:false}))
-  private distant:T.Mesh[]=[]
+  private distant:T.InstancedMesh[]=[]
+  private kiteTransform=new T.Object3D()
   private w=1
   private h=1
   private half=.5
@@ -104,11 +108,13 @@ export class Sky {
       this.you.sprite,this.enemy.sprite,this.spark,this.focus)
     const quad=new T.PlaneGeometry(1,1)
     const mats=this.textures.map(map=>new T.MeshBasicMaterial({map,alphaTest:.4,side:T.DoubleSide}))
-    for(let i=0;i<29;i++) {
-      const kite=new T.Mesh(quad,mats[i%4])
-      kite.scale.setScalar(.54+.63*(i%5)/5)
-      this.distant.push(kite)
-      this.scene.add(kite)
+    // Batch the background fliers by paper design.
+    for (const mat of mats) {
+      const group=new T.InstancedMesh(quad,mat,this.compact ? 4 : 7)
+      group.frustumCulled=false
+      group.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      this.distant.push(group)
+      this.scene.add(group)
     }
     this.resize()
   }
@@ -119,9 +125,26 @@ export class Sky {
     this.half=clamp(.58/Math.sqrt(this.camera.aspect),.43,.69)
     this.camera.fov=2*Math.atan(this.half)*180/Math.PI
     this.camera.updateProjectionMatrix()
-    const pixels = this.compact ? 950000 : 1900000
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio,this.compact?1.5:1.8,Math.sqrt(pixels/(this.w*this.h))))
-    this.renderer.setSize(this.w,this.h,false)
+    const pixels = this.compact ? 680000 : 1250000
+    const ratio = Math.min(devicePixelRatio,this.compact ? 1.35 : 1.5,Math.sqrt(pixels/(this.w*this.h)))
+    const width = Math.round(this.w*ratio*this.quality)
+    const height = Math.round(this.h*ratio*this.quality)
+    if (this.canvas.width!==width || this.canvas.height!==height) this.renderer.setSize(width,height,false)
+  }
+
+  // Ignore the first second of shader warm-up. On sustained slow frames
+  // reduce only the drawing buffer, leaving camera, controls and physics intact.
+  private adapt(t:number) {
+    if (t<1 || this.quality<.72) return
+    if (!this.sampleStart) this.sampleStart=t
+    this.sampleCount++
+    if (t-this.sampleStart < 2) return
+    if (this.sampleCount/(t-this.sampleStart)<38) {
+      this.quality*=.84
+      this.resize()
+    }
+    this.sampleCount=0
+    this.sampleStart=t
   }
   private onScreen(x:number,y:number,depth:number,out:T.Vector3) {
     return out.set((2*x-1)*this.half*this.camera.aspect,(1-2*y)*this.half,-1)
@@ -162,10 +185,19 @@ export class Sky {
     this.up.set(0,1,0).applyQuaternion(camera.quaternion)
     this.right.set(1,0,0).applyQuaternion(camera.quaternion)
     const pixel=this.half/h
-    this.distant.forEach((kite,i)=>{
-      const a=i*2.398
-      kite.position.set(Math.sin(a)*38+Math.sin(t*.57+i)*2,7+9*(i%7)/7+Math.cos(i+t)*1.4,-39-i%8*3)
-      kite.rotation.set(.22,.45*Math.cos(a+t),.74*Math.cos(t*.89+i*1.5))
+    this.adapt(t)
+    const kite=this.kiteTransform
+    this.distant.forEach((group,k)=>{
+      for(let n=0;n<group.count;n++) {
+        const i=n*4+k
+        const a=i*2.398
+        kite.position.set(Math.sin(a)*38+Math.sin(t*.57+i)*2,7+9*(i%7)/7+Math.cos(i+t)*1.4,-39-i%8*3)
+        kite.rotation.set(.22,.45*Math.cos(a+t),.74*Math.cos(t*.89+i*1.5))
+        kite.scale.setScalar(.54+.63*(i%5)/5)
+        kite.updateMatrix()
+        group.setMatrixAt(n,kite.matrix)
+      }
+      group.instanceMatrix.needsUpdate=true
     })
     const active=!!run && run.mode==='festival'
     this.hands.group.visible=this.mine.mesh.visible=!!run
@@ -266,5 +298,6 @@ export class Sky {
     })
     this.panorama.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
   }
 }

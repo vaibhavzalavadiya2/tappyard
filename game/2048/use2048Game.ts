@@ -26,7 +26,11 @@ import {
 } from '@/lib/highScores';
 import { PROFILE_SYNCED_EVENT } from '@/lib/syncEvents';
 import { shareScoreChallenge } from '@/lib/challenge';
-import { trackGameRunEnd, trackGameRunStart } from '@/lib/analytics';
+import {
+  trackGameRestart,
+  trackGameRunEnd,
+  trackGameRunStart,
+} from '@/lib/analytics';
 
 export const UNDO_DIAMOND_COST = 5;
 
@@ -392,7 +396,11 @@ export function use2048Game(options: Use2048Options) {
 
     const initialTiles = createNewBoard();
     clearSaved2048State(storageKey);
+    const wasRunning = runStartedRef.current;
     runStartedRef.current = false;
+    if (wasRunning) {
+      trackGameRestart(gameSlug);
+    }
 
     stateRef.current = {
       ...stateRef.current,

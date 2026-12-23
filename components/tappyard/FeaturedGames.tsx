@@ -48,7 +48,7 @@ export default function FeaturedGames() {
         <div className="col-span-8 lg:col-span-9 grid grid-cols-2 lg:grid-cols-3 gap-3.5 lg:gap-4">
           {featuredThree.map((game, idx) => (
             <div key={game.id} className={idx === 2 ? 'hidden lg:block h-full' : 'h-full'}>
-              <GameCard game={game} />
+              <GameCard game={game} placement="featured" />
             </div>
           ))}
         </div>

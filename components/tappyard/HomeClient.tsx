@@ -22,6 +22,7 @@ import {
 } from '@/data/catalogFilters';
 import { getGameUiMeta } from '@/data/gameMeta';
 import { useHomeDiscovery } from '@/lib/homeDiscoveryStore';
+import { trackCategorySelect } from '@/lib/analytics';
 import { Crown } from 'lucide-react';
 
 const CATALOG_PRIORITY_ORDER = [
@@ -122,6 +123,13 @@ export default function HomeClient({ seoContent, footer }: HomeClientProps) {
       ? selectedFilter
       : 'All';
 
+  const handleSelectFilter = (filter: CatalogFilter, placement: string) => {
+    if (filter !== selectedFilter) {
+      trackCategorySelect(filter, placement);
+    }
+    setSelectedFilter(filter);
+  };
+
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedFilter('All');
@@ -148,7 +156,7 @@ export default function HomeClient({ seoContent, footer }: HomeClientProps) {
       <div className="flex-1 flex w-full max-w-[1920px] mx-auto">
         <DesktopSidebar
           selectedFilter={selectedFilter}
-          onSelectFilter={setSelectedFilter}
+          onSelectFilter={(f) => handleSelectFilter(f, 'sidebar')}
           gameCounts={gameCounts}
         />
 
@@ -193,7 +201,7 @@ export default function HomeClient({ seoContent, footer }: HomeClientProps) {
             <CategoryPills
               filters={filterList}
               selectedFilter={selectedFilter}
-              onSelect={setSelectedFilter}
+              onSelect={(f) => handleSelectFilter(f, 'pills')}
               gameCounts={gameCounts}
             />
 
@@ -260,9 +268,9 @@ export default function HomeClient({ seoContent, footer }: HomeClientProps) {
       <MobileBottomNav
         selectedFilter={selectedFilter}
         profileOpen={accountModalOpen}
-        onSelectDiscover={() => setSelectedFilter('All')}
-        onSelectDaily={() => setSelectedFilter('Daily')}
-        onSelectMyGames={() => setSelectedFilter('Favorites')}
+        onSelectDiscover={() => handleSelectFilter('All', 'mobile_nav')}
+        onSelectDaily={() => handleSelectFilter('Daily', 'mobile_nav')}
+        onSelectMyGames={() => handleSelectFilter('Favorites', 'mobile_nav')}
         onOpenProfile={() => setAccountModalOpen(true)}
       />
     </div>

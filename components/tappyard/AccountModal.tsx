@@ -18,6 +18,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { getWalletDiamonds, addWalletDiamonds } from '@/lib/wallet';
+import { trackDailyRewardClaim } from '@/lib/analytics';
 import { showToast } from '@/lib/toast';
 import { getPlayerName, setPlayerName } from '@/lib/challenge';
 import {
@@ -192,6 +193,7 @@ export default function AccountModal({ isOpen, onClose }: AccountModalProps) {
     setDiamonds(updated);
     setClaimedToday(true);
     localStorage.setItem('tappyard_last_daily_claim', today);
+    trackDailyRewardClaim(50);
     notifyLocalDataChanged('profile');
     notifyProfileSynced();
     showToast('🎉 Claimed 50 Daily Diamonds!', 'diamond');

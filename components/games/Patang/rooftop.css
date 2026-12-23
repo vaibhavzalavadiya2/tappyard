@@ -42,6 +42,11 @@ html.pk-flying .pk-sky,.pk-hands {touch-action:none;overscroll-behavior:none}
   cursor:pointer;transition:background-color .15s,box-shadow .15s,transform .15s;
   touch-action:manipulation;
 }
+/* Avoid re-blurring a moving WebGL buffer beneath every HUD control. */
+.pk-sky:not([data-mode=home]) :is(.pk-stats,.pk-tools button,.pk-play p,.pk-glass) {
+  --glass:#092536dc;
+  backdrop-filter:none;
+}
 .pk-sky button:focus-visible {outline:3px solid white;outline-offset:4px}
 .pk-sky svg {width:21px;height:21px;flex:none}
 .pk-tools,.pk-select,.pk-record,.pk-stats {position:absolute;display:flex;align-items:center;gap:10px}

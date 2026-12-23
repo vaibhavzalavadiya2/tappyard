@@ -13,6 +13,23 @@ function stroke(c: Brush, path: Path2D, color: string, width: number) {
   c.stroke(path)
 }
 
+// Reuse a seamless grain tile. Painting thousands of tiny rectangles for
+// each new sail used to dominate the main thread on the first frame.
+function paperGrain(c: Brush) {
+  const tile = document.createElement('canvas')
+  tile.width=tile.height=128
+  const brush = tile.getContext('2d')!
+  let seed = 88
+  const rnd = () => ((seed = Math.imul(1664525,seed)+1013904223 >>> 0)/4294967296)
+  for (let i=0;i<520;i++) {
+    brush.fillStyle = rnd() > .45 ? '#fffac51c' : '#4b141a19'
+    brush.fillRect(rnd()*128,rnd()*128,.5+rnd()*6,rnd()*2)
+  }
+  return c.createPattern(tile,'repeat')
+}
+
+let grain: CanvasPattern | null = null
+
 // Paint tissue once. Coordinates run from -500 to 500 with the knot at the origin.
 export function makePaper(index: number, resolution = 1024) {
   const surface = document.createElement('canvas')
@@ -52,9 +69,10 @@ export function makePaper(index: number, resolution = 1024) {
 
   let seed = 88
   const rnd = () => ((seed = Math.imul(1664525,seed)+1013904223 >>> 0)/4294967296)
-  for(let i=0;i<resolution*32;i++) {
-    c.fillStyle = rnd() > .45 ? '#fffac51c' : '#4b141a19'
-    c.fillRect(rnd()*1000-500,rnd()*1000-500,.5+rnd()*6,rnd()*2)
+  grain ??= paperGrain(c)
+  if (grain) {
+    c.fillStyle = grain
+    c.fillRect(-500,-500,1000,1000)
   }
   for(const side of [-1,1]) {
     c.save()
@@ -107,13 +125,14 @@ export function drawSail(c: Brush, paper: HTMLCanvasElement, index: number, x: n
   c.scale(width/1024, width/1024)
   const strips = width > 190 ? 64 : 24
   const step = 1024 / strips
+  const sourceStep = paper.width / strips
   const projected = (u: number) => u * (1 - .28 * bank * bank + .23 * bank * u/512)
   for(let i=0; i<strips; i++) {
     const u = i*step - 512
     const edge = Math.abs(u/512)
     const billow = edge*edge*(37 + 13 * Math.sin(t*5+u*.004)) + edge*4*Math.sin(t*13+u*.023)
     const h = 1024 - 78*edge*edge + 24*bank*u/512
-    c.drawImage(paper,i*step,0,step,1024,projected(u),-h/2+billow,projected(u+step)-projected(u)+.8,h)
+    c.drawImage(paper,i*sourceStep,0,sourceStep,paper.height,projected(u),-h/2+billow,projected(u+step)-projected(u)+.8,h)
   }
   const s = sails[index]
   for(let i=-9; i<=9; i++) {

@@ -20,6 +20,8 @@ export default function MicrosoftClarity({
 }: MicrosoftClarityProps) {
   if (!projectId) return null;
 
+  const allowDebug = process.env.NEXT_PUBLIC_GA_DEBUG === '1';
+
   return (
     <Script
       id="microsoft-clarity"
@@ -28,7 +30,10 @@ export default function MicrosoftClarity({
         __html: `
           (function(c,l,a,r,i,t,y){
               var host = window.location.hostname;
-              if (host !== 'tappyard.com' && host !== 'www.tappyard.com') return;
+              var isProd = ${allowDebug ? 'true' : "host === 'tappyard.com' || host === 'www.tappyard.com'"};
+              if (!isProd) return;
+              if (window.__TAPPYARD_CONSENT_DENIED__ === true) return;
+              try { if (window.localStorage.getItem('tappyard_analytics_consent') === 'denied') return; } catch(e) {}
               c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
               t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
               y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);

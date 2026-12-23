@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import type { GameItem } from '@/data/games';
 import { getGameUiMeta } from '@/data/gameMeta';
 import { useGameCardDiscovery } from '@/lib/homeDiscoveryStore';
+import { trackFavoriteToggle, trackGameCardView, trackGameClick } from '@/lib/analytics';
 import { UTTARAYAN_BANNER } from '@/lib/patangSeasonal';
 import GameThumbnail from './GameThumbnail';
 import { Heart, Play, Trophy } from 'lucide-react';
@@ -12,11 +14,34 @@ interface GameCardProps {
   game: GameItem;
   onPlay?: (game: GameItem) => void;
   priority?: boolean;
+  placement?: string;
 }
 
-export default function GameCard({ game, onPlay, priority = false }: GameCardProps) {
+export default function GameCard({
+  game,
+  onPlay,
+  priority = false,
+  placement = 'catalog',
+}: GameCardProps) {
+  const cardRef = useRef<HTMLElement>(null);
   const { bestScore, playedToday, favorited, showSeasonalBanner, toggleFavorite } =
     useGameCardDiscovery(game.id);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          trackGameCardView(game.id, placement);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [game.id, placement]);
 
   const meta = getGameUiMeta(game.id);
   const isNew = game.badge === 'NEW';
@@ -29,11 +54,17 @@ export default function GameCard({ game, onPlay, priority = false }: GameCardPro
       : null;
 
   return (
-    <article className="group/card relative flex h-full flex-col rounded-xl bg-[#141B2B] border border-[#263044] hover:border-[#A855F7]/65 overflow-hidden transition-[transform,border-color,box-shadow] duration-200 lg:hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(168,85,247,0.14)] active:scale-[0.985]">
+    <article
+      ref={cardRef}
+      className="group/card relative flex h-full flex-col rounded-xl bg-[#141B2B] border border-[#263044] hover:border-[#A855F7]/65 overflow-hidden transition-[transform,border-color,box-shadow] duration-200 lg:hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(168,85,247,0.14)] active:scale-[0.985]"
+    >
       {/* Top-right sibling favorite action (never nested inside <a>) */}
       <button
         type="button"
-        onClick={toggleFavorite}
+        onClick={() => {
+          const added = toggleFavorite();
+          trackFavoriteToggle(game.id, added, placement);
+        }}
         aria-pressed={favorited}
         aria-label={favorited ? `Remove ${game.title} from Favorites` : `Add ${game.title} to Favorites`}
         title={favorited ? 'Saved to Favorites' : 'Add to Favorites'}
@@ -49,7 +80,10 @@ export default function GameCard({ game, onPlay, priority = false }: GameCardPro
       {/* Primary semantic clickable game link covering the card */}
       <Link
         href={game.route}
-        onClick={() => onPlay?.(game)}
+        onClick={() => {
+          trackGameClick(game.id, placement, `homepage_${placement}`);
+          onPlay?.(game);
+        }}
         className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A855F7]"
       >
         {/* Crisp 16:10 Artwork Container */}
