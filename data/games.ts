@@ -27,6 +27,13 @@ export const GAME_CATEGORIES: GameCategory[] = ['Arcade', 'Puzzle', 'Relaxing', 
 
 export const GAMES_CATALOGUE: GameItem[] = [
   {
+    id: 'wildhatch', title: 'WILDHATCH', category: 'Arcade',
+    description: 'Catch an enemy attack to hatch a permanent hybrid. Fight across three lanes, collect 36 evolutions and challenge five bosses in WILDHATCH.',
+    thumbnail: 'wildhatch', route: '/games/wildhatch', sourceType: 'owned',
+    tags: ['Strategy', 'Evolution', 'Monsters', 'Lane battles'], accentColor: '#ffc247',
+    updatedAt: '2026-12-23T19:00:00+05:30',
+  },
+  {
     id: 'jelly-bounce',
     title: 'Jump Jelly Jump!',
     description:

@@ -1,6 +1,23 @@
 import type { GameContentData } from '@/components/tappyard/GameContentBelowFold';
 
 export const GAME_CONTENT_DATA: Record<string, GameContentData> = {
+  wildhatch: {
+    gameId: 'wildhatch', gameTitle: 'WILDHATCH', category: 'Arcade', canonicalUrl: 'https://tappyard.com/games/wildhatch',
+    introHeading: 'Play WILDHATCH — Your enemy creates your next monster',
+    introText: 'Lion and Eagle can hatch six different allies. The deciding ingredient comes from the other fort. Catch Fire to burn a group with Solar Griffin, or risk more damage to send Venomwing after the healer. Each hybrid joins your collection the instant the egg cracks, even if you lose the fight.',
+    howToPlay: 'Choose a portrait and tap one of the three paths. Each beast costs blue energy. Watch the enemy gate for a marked shot and tap the glowing socket in its lane before the ring closes. Move the egg if you change your mind. You get one catch per battle. The new command works only while your hatchling lives.',
+    controls: {
+      touch: 'Tap or drag a card into a lane. Tap a socket to arm the egg. Tap Egg again to recall it.',
+      keyboardMouse: 'Use 1–5 for cards, E for Egg, Up or Down to pick a lane and Enter to commit. Space uses the command. Escape cancels or pauses. M toggles sound.',
+    },
+    tips: ['A Turtle can hold a lane while a Lion closes in.', 'Let a weaker shot pass to save the egg for a later element.', 'On boss stages, defeat the boss before the bell to break the fort shield.'],
+    faqs: [
+      { question: 'Does hatching use up my parents?', answer: 'Both parents stay in your collection and can fight in the same squad.' },
+      { question: 'What happens if I close WILDHATCH?', answer: 'A battle starts over. Discoveries, gold, purchases and victories stay in this browser when local storage is available.' },
+      { question: 'How do I find another evolution?', answer: 'Open the Book to see a recipe clue. Prepare its pair in the Lab and replay a stage with the matching attack.' },
+    ],
+    about: { genre: 'Real-time strategy', platform: 'Mobile and desktop browsers', price: 'Free', developer: 'TAPPYARD', lastUpdated: 'December 2026' },
+  },
   'wheelie-bloom': {
     gameId: 'wheelie-bloom',
     gameTitle: 'Wheelie Bloom',

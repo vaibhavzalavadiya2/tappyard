@@ -35,6 +35,7 @@ const CATALOG_PRIORITY_ORDER = [
   'belt-sort',
   'project-mender',
   'patang',
+  'wildhatch',
   'jam-out',
   'gyroglide',
   'neon-ricochet',

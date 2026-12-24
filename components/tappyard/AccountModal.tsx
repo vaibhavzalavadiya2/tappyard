@@ -61,6 +61,7 @@ function readInitialBestScores(): Record<GameStatId, number> {
     'jam-out': 0,
     tension: 0,
     patang: 0,
+    wildhatch: 0,
     gyroglide: 0,
     'project-mender': 0,
     'slip-shatter': 0,

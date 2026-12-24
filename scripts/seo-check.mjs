@@ -224,6 +224,7 @@ const HTML_ROUTES = [
   { route: '/games/jam-out', file: 'games/jam-out.html', minWords: 150 },
   { route: '/games/tension', file: 'games/tension.html', minWords: 150 },
   { route: '/games/patang', file: 'games/patang.html', minWords: 150 },
+  { route: '/games/wildhatch', file: 'games/wildhatch.html', minWords: 150 },
   { route: '/games/gyroglide', file: 'games/gyroglide.html', minWords: 150 },
   { route: '/games/project-mender', file: 'games/project-mender.html', minWords: 150 },
   { route: '/games/slip-shatter', file: 'games/slip-shatter.html', minWords: 150 },

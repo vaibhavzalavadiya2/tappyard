@@ -5,6 +5,7 @@ import { loadProgress, saveProgress } from '@/lib/games/jelly-bounce/progress';
 import { notifyLocalDataChanged } from '@/lib/syncEvents';
 
 export type GameStatId =
+  | 'wildhatch'
   | 'jelly-bounce'
   | 'belt-sort'
   | 'neon-ricochet'
@@ -32,6 +33,7 @@ export interface GameStatMeta {
 }
 
 export const GAME_STAT_DEFINITIONS: GameStatMeta[] = [
+  { id: 'wildhatch', title: 'WILDHATCH', unit: 'stars', storageKey: 'tappyard.wildhatch.stars' },
   { id: 'jelly-bounce', title: 'Jump Jelly Jump!', unit: 'm' },
   { id: 'belt-sort', title: 'Conveyor Sort Rush', unit: 'pts', storageKey: 'tappyard-beltsort-best' },
   { id: 'neon-ricochet', title: 'Neon Ricochet', unit: 'pts', storageKey: 'tappyard-ricochet-best' },

@@ -13,6 +13,12 @@ export interface GameUiMeta {
 }
 
 export const GAME_UI_META: Record<GameStatId, GameUiMeta> = {
+  wildhatch: {
+    id: 'wildhatch', tagline: 'Your enemy creates your next monster.', heroTag: 'EVOLUTION STRATEGY',
+    controlsShort: 'Card + lane · Catch with egg',
+    controlsLines: ['Select a beast and a lane.', 'Arm the egg before a marked attack arrives.', 'Use the hatchling command.'],
+    sessionInfo: '90 seconds · 30 stages', hasDailyMode: false, scoreUnit: 'stars', nextGameId: 'patang',
+  },
   'wheelie-bloom': {
     id: 'wheelie-bloom',
     tagline: 'Clear the gaps. Stick the landing.',
@@ -296,6 +302,7 @@ export function getGameUiMeta(gameId: string): GameUiMeta | undefined {
 
 // Games that persist level, chapter, or lesson progression and can genuinely resume where left off
 const RESUME_CAPABLE_GAME_IDS = new Set<string>([
+  'wildhatch',
   'project-mender',
   'bendroom',
   'gyroglide',

@@ -17,6 +17,7 @@ const THUMB_ID_ALIASES: Record<string, string> = {
 };
 
 const KNOWN_GAME_THUMBS = new Set([
+  'wildhatch',
   'jelly-bounce',
   'belt-sort',
   'neon-ricochet',
